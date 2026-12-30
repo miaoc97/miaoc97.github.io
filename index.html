@@ -1176,21 +1176,16 @@ body:has(.gp-wrap dialog[open]){overflow:hidden}
 .gp-tools{display:flex;gap:.25rem;align-items:center;justify-content:space-between;padding:.55rem 0 .3rem;font-size:.8rem;color:var(--teal)}
 .gp-tools button{padding:.3rem 0;min-height:31px;line-height:1.5}
 .gp-tools button:hover{text-decoration:underline;text-underline-offset:4px}
-.gp-only span{font-size:.78rem;color:#89522b;font-variant-numeric:tabular-nums}
-.gp-only[aria-pressed="true"]{font-weight:600;color:#934917;text-decoration:underline;text-underline-offset:5px}
 .gp-part{color:#637d78;font-size:.78rem;font-weight:500;letter-spacing:.06em;margin:1rem .3rem .35rem;display:flex;align-items:center;gap:.7rem}
 .gp-part:after{content:"";height:1px;flex:1;background:var(--rule)}
 .gp-part:first-child{margin-top:.35rem}
 .gp-tree .gp-d0>button{padding:.55rem .35rem}
 .gp-tree .gp-link{padding:.45rem .5rem;gap:.5rem}
-.gp-ed{display:inline-block;vertical-align:middle;font:500 .79rem/1.7 system-ui,sans-serif;border-radius:4px;margin-left:.85rem;letter-spacing:.07em;padding:.02rem .5rem;background:#fbf1e3;color:#89522b;white-space:nowrap}
-.gp-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#bd7646;vertical-align:.28em;margin-left:.4rem}
 .gp-extra span{font-size:.78rem}
 @media(max-width:1100px){.gp-tools{font-size:.76rem}.gp-tree button{gap:.42rem}.gp-group{margin-left:.48rem}}
 @media(max-width:850px){.gp-tools button{min-height:38px}.gp-tools{font-size:.85rem}.gp-side-title{margin:.2rem 0 .4rem}}
 @media(max-height:620px){.gp-drawer .gp-stamp,.gp-extra span{display:none}.gp-drawer .gp-side-title{margin:.2rem 0}.gp-tools{padding:.2rem 0}}
 
-.gp-only span{margin-left:.22em}
 .gp-body .gp-table .gp-inline{max-width:none;overflow:visible;margin:0}
 .gp-body .gp-table .gp-inline .katex{padding:0}
 @media(max-width:640px){
@@ -1578,7 +1573,7 @@ function generalSubjects(){
 }
 // 《理论物理基础》 · one original passage per hash, loaded by subject.
 const gpReader=(()=>{
- const courses={"general/mechanics":{"name":"力学","file":"gp-general-mechanics.json","chapters":9,"points":87,"added":10},"general/thermal":{"name":"热学","file":"gp-general-thermal.json","chapters":7,"points":55,"added":7},"general/electromagnetism":{"name":"电磁学","file":"gp-general-electromagnetism.json","chapters":6,"points":62,"added":6},"general/atomic":{"name":"原子物理","file":"gp-general-atomic.json","chapters":4,"points":14,"added":10},"core/mechanics":{"name":"理论力学","file":"gp-core-mechanics.json","chapters":7,"points":55,"added":4},"core/electrodynamics":{"name":"电动力学","file":"gp-core-electrodynamics.json","chapters":5,"points":40,"added":7},"core/statistical":{"name":"统计力学","file":"gp-core-statistical.json","chapters":5,"points":45,"added":3},"math/appendix":{"name":"附录","file":"gp-math-appendix.json","chapters":3,"points":6,"added":4}};
+ const courses={"general/mechanics":{"name":"力学","file":"gp-general-mechanics.json","chapters":9,"points":87},"general/thermal":{"name":"热学","file":"gp-general-thermal.json","chapters":7,"points":55},"general/electromagnetism":{"name":"电磁学","file":"gp-general-electromagnetism.json","chapters":6,"points":62},"general/atomic":{"name":"原子物理","file":"gp-general-atomic.json","chapters":4,"points":14},"core/mechanics":{"name":"理论力学","file":"gp-core-mechanics.json","chapters":7,"points":55},"core/electrodynamics":{"name":"电动力学","file":"gp-core-electrodynamics.json","chapters":5,"points":40},"core/statistical":{"name":"统计力学","file":"gp-core-statistical.json","chapters":5,"points":45},"math/appendix":{"name":"附录","file":"gp-math-appendix.json","chapters":3,"points":6}};
  const txt=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const cache=new Map(),memo=new Map(),assets=new Map();
  const book=t1=>t('理论物理基础','Foundations of Theoretical Physics');
@@ -1631,7 +1626,7 @@ const gpReader=(()=>{
       <div class="gp-stamp">${icon('book',17)}${book()}</div>
       <div class="gp-side-title"><strong>${title}</strong><small>${t(unit.chapters+' 章 · '+unit.points+' 节',unit.chapters+' ch · '+unit.points+' sections')}</small></div>
       <label class="gp-find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle r="7.5" cx="10" cy="10"/><path d="m16 16 5 5"/></svg><input type="search" aria-label="${t('搜索本课程目录','Search contents')}" placeholder="${t('搜索本课程目录','Search contents')}"></label>
-      <div class="gp-tools"><button class="gp-locate" type="button">${t('定位当前节','Locate')}</button><button class="gp-only" type="button" aria-pressed="false">${t('只看补写','Added')} <span>${unit.added}</span></button><button class="gp-toggle" type="button"></button></div>
+      <div class="gp-tools"><button class="gp-locate" type="button">${t('定位当前节','Locate')}</button><button class="gp-toggle" type="button"></button></div>
      </div>
      <div class="gp-tree"></div>
      <div class="gp-extra">${isMath?'':`<a href="#${route}/related">${t('相关笔记','Related notes')}${chev()}</a>`}<span>${source()}</span></div>
@@ -1674,7 +1669,7 @@ const gpReader=(()=>{
   const code=item.code;
   const pager=(p,dir)=>p?`<a href="#${route}/${p.code}" class="gp-${dir}"><small>${dir==='prev'?t('上一节','Previous'):t('下一节','Next')}</small><span>${txt(p.title)}${p.children.length?' · '+t('引言','Intro'):''}</span></a>`:'<div></div>';
   area.innerHTML=`<div class="gp-path">${crumb.map(txt).join(chev('next',13))}</div>
-   <h1><span>${item.num||code}</span> ${txt(item.title)}${item.added?`<small class="gp-ed">${t('补写','Added')}</small>`:''}</h1>
+   <h1><span>${item.num||code}</span> ${txt(item.title)}</h1>
    <div class="gp-body" lang="zh-CN">${d.rows[code]}</div>
    <div class="gp-pager">${pager(d.all[i-1],'prev')}${pager(d.all[i+1],'next')}</div>`;
   typeset(area);
@@ -1689,13 +1684,13 @@ const gpReader=(()=>{
   const state=memo.get(route)||{open:new Set(),filter:'',scroll:0};
   memo.set(route,state);
   const active=code=>item.code===code||item.code.startsWith(code+'.');
-  const toggle=get('.gp-toggle'),only=get('.gp-only'),locate=get('.gp-locate');
+  const toggle=get('.gp-toggle'),locate=get('.gp-locate');
   const groups=[];
   function collect(xs){for(const n of xs)if(n.children.length){groups.push(n.code);collect(n.children)}}
   collect(d.tree);
   const follow=()=>groups.filter(active).forEach(c=>state.open.add(c));
   follow();
-  const leaf=(n,intro=false)=>`<a class="gp-link" href="#${route}/${n.code}" ${item.code===n.code?'aria-current="location"':''}><span>${intro?'·':n.num||n.code}</span><span>${intro?t('引言','Introduction'):txt(n.title)}${n.added&&!state.added?`<small class="gp-dot" aria-label="${t('补写','Added')}" title="${t('补写','Added')}"></small>`:''}</span></a>`;
+  const leaf=(n,intro=false)=>`<a class="gp-link" href="#${route}/${n.code}" ${item.code===n.code?'aria-current="location"':''}><span>${intro?'·':n.num||n.code}</span><span>${intro?t('引言','Introduction'):txt(n.title)}</span></a>`;
   const row=(n,depth=0)=>{
    if(!n.children.length)return leaf(n);
 
@@ -1703,21 +1698,19 @@ const gpReader=(()=>{
    return `<div class="gp-folder gp-d${depth}"><button data-code="${n.code}" aria-expanded="${on}"><span>${n.num||n.code}</span><span>${txt(n.title)}</span>${chev('next',14)}</button><div class="gp-group" ${on?'':'hidden'}>${n.body?leaf(n,true):''}${n.children.map(c=>row(c,depth+1)).join('')}</div></div>`
   };
   function label(){
-   only.setAttribute('aria-pressed',String(!!state.added));
-   toggle.textContent=(state.filter||state.added)?t('全部目录','All sections'):state.open.size?t('全部收起','Collapse all'):t('全部展开','Expand all');
+   toggle.textContent=state.filter?t('全部目录','All sections'):state.open.size?t('全部收起','Collapse all'):t('全部展开','Expand all');
   }
   function paint(){
    const q=state.filter.trim().toLowerCase();
    label();
-   if(q||state.added){
-    const results=d.all.filter(n=>(!state.added||n.added)&&[(n.num||n.code),...n.parents,n.title,n.alias||''].join(' ').toLowerCase().includes(q));
+   if(q){
+    const results=d.all.filter(n=>[(n.num||n.code),...n.parents,n.title,n.alias||''].join(' ').toLowerCase().includes(q));
     tree.innerHTML=results.map(n=>`<div class="gp-match"><small>${n.parents.map(txt).join(' / ')}</small>${leaf(n)}</div>`).join('')||`<p>${t('没有匹配的章节','No matching sections')}</p>`;
    }else tree.innerHTML=d.tree.map(c=>(c.group?`<div class="gp-part">${txt(c.group)}</div>`:'')+row(c)).join('');
   }
-  function all(){state.filter=input.value='';state.added=false;state.scroll=0}
-  only.onclick=()=>{state.added=!state.added;state.scroll=0;if(!state.added)follow();paint();tree.scrollTop=0};
+  function all(){state.filter=input.value='';state.scroll=0}
   toggle.onclick=()=>{
-   if(state.filter||state.added){all();follow()}
+   if(state.filter){all();follow()}
    else if(state.open.size)state.open.clear();
    else groups.forEach(c=>state.open.add(c));
    paint();tree.scrollTop=0
