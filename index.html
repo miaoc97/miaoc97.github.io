@@ -1435,6 +1435,11 @@ body:has(.q-player) #header,body:has(.q-player)>footer{display:none}
 @media(max-width:890px){.head .hamburger{margin-right:0}}
 @media(min-width:891px) and (max-width:1200px){.head:lang(en) .hamburger{margin-right:0}}
 
+.wp .wp-nick input::placeholder{font-size:.93rem}
+.wp .wp-nick input:lang(en){max-width:25rem}
+@media(max-width:440px){.wp .wp-nick{gap:.55rem}.wp .wp-nick input{padding-inline:.55rem}.wp .wp-nick input::placeholder{font-size:clamp(12px,3.45vw,14px)}}
+@media(max-width:370px){.wp .wp-nick{align-items:stretch;flex-direction:column;gap:.3rem}.wp .wp-nick input{width:100%;max-width:none;flex:none}.wp .wp-nick input::placeholder{font-size:12px}}
+
 /* Lecture notes */
 .gp-wrap{width:min(91%,1320px);margin:0 auto}
 .gp-route,.gp-back,.gp-tabs,.gp-open,.gp-side-title,.gp-find,.gp-path,.gp-top{display:flex;align-items:center}
@@ -3489,7 +3494,7 @@ function homeWishesHTML(){
  const block=parts.content.querySelector('.wp');
  const form=block.querySelector('.wp-form');
  form.querySelector('textarea').rows=2;
- form.querySelector('input[name=nickname]').placeholder=t('选填，留空即匿名','Optional');
+ form.querySelector('input[name=nickname]').placeholder=t('选填，留空即匿名，不能冒充苗老师','Optional. Do not impersonate Mr. Miao.');
  form.querySelector('.wp-send p').textContent=t('留言精选后才会公开，请勿填写隐私信息。','Only selected wishes go public. Please omit private details.');
  const take=s=>block.querySelector(s).outerHTML;
  return `<div class="wp hp-well">
@@ -4116,7 +4121,7 @@ function poolHTML(english=false,base=''){
 </svg>
   </div>
   <form class="wp-form" method="post">
-   <label class="wp-nick">${l('昵称','Name')}<input type="text" name="nickname" maxlength="20" autocomplete="off" placeholder="${l('选填，留空即匿名','Optional, leave blank to stay anonymous')}"></label>
+   <label class="wp-nick">${l('昵称','Name')}<input type="text" name="nickname" maxlength="20" autocomplete="off" placeholder="${l('选填，留空即匿名，不能冒充苗老师','Optional. Do not impersonate Mr. Miao.')}"></label>
    <div class="wp-caption"><label for="wp-note">${l('留言','Message')}</label><span class="wp-counter">0 / 500</span></div>
    <textarea id="wp-note" rows="4" maxlength="500" required name="message" placeholder="${l('写下你的心愿……','Write your wish…')}"></textarea>
    <input type="text" name="website" tabindex="-1" autocomplete="off" hidden>
@@ -4139,6 +4144,9 @@ function mountPool(root,base='',english=false){
  const count=get('.wp-counter'),status=get('.wp-status'),result=get('.wp-result'),list=get('.wp-entries');
  const more=get('.wp-more'),refresh=get('.wp-refresh'),submit=get('[type=submit]');
  const service=base+'/api/wishes';
+ const reservedName=s=>['苗乘','苗老师','mls'].includes(s.normalize('NFKC').replace(/[\u0001-\u0020\u007f-\u00a0\u00ad\u034f\u061c\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200f\u2028-\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e0fff}]/gu,'').toLowerCase());
+ const nameError=l('这个昵称仅限站主使用，不能冒充苗老师。请换个昵称或留空。','This name is reserved for the site owner. Choose another name or leave it blank.');
+ name.oninput=()=>{result.textContent='';result.classList.remove('wp-error')};
  function fallback(el){
   if(!base)return;
   const a=document.createElement('a');
@@ -4198,6 +4206,9 @@ function mountPool(root,base='',english=false){
  form.onsubmit=async event=>{
   event.preventDefault();
   if(submit.disabled)return;
+  if(reservedName(name.value)){
+   result.classList.add('wp-error');result.textContent=nameError;name.focus();return
+  }
   const message=msg.value.trim();
   if(!message){msg.setCustomValidity(l('请先写下留言。','Please write a message.'));msg.reportValidity();return}
   msg.readOnly=name.readOnly=submit.disabled=true;
@@ -4210,7 +4221,8 @@ function mountPool(root,base='',english=false){
    result.textContent=l('心愿已收到。留言经我阅读并精选后，会出现在「精选留言」里。','Received. Your message will appear below only if selected.');
   }catch(error){
    result.classList.add('wp-error');
-   if(error.message==='slow_down')result.textContent=l('留言重复或提交过于频繁，请稍后再试。','Duplicate or too many messages. Please try again later.');
+   if(error.message==='reserved_name')result.textContent=nameError;
+   else if(error.message==='slow_down')result.textContent=l('留言重复或提交过于频繁，请稍后再试。','Duplicate or too many messages. Please try again later.');
    else if(error.message==='invalid')result.textContent=l('请检查昵称和留言内容。','Please check your name and message.');
    else{result.textContent=l('暂时无法确认投递结果，已为你保留输入内容。','Could not confirm delivery. Your text is still here.');fallback(result)}
   }finally{msg.readOnly=name.readOnly=submit.disabled=false}
