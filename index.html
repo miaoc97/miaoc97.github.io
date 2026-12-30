@@ -112,6 +112,21 @@ body:has(.cm-code[open]){overflow:hidden}
  .cm-code{padding:1rem}
 }
 @media print{.cm-contacts .cm-entry button,.cm-code{display:none}}
+/* The cherry blossom artwork stays light even when the browser auto-darkens text. */
+.hero{color-scheme:only light}
+@media screen and (prefers-color-scheme:dark) and (forced-colors:none){
+ .hero .name{--profile-ink:#0a3033}
+ .hero .latin{--profile-ink:#153d41}
+ .hero .field{--profile-ink:#0b4f51}
+ .hero .intro{--profile-ink:#20383c}
+ .hero .cm-entry a,.hero .cm-chat{--profile-ink:#0c494c}
+ .hero .cm-entry button,.hero .cm-chat-hint{--profile-ink:#375b5d}
+ .hero .profile :is(.name,.latin,.field,.intro,.cm-entry a,.cm-entry button,.cm-chat,.cm-chat-name,.cm-chat-hint){
+  color:var(--profile-ink);
+  -webkit-text-fill-color:var(--profile-ink)
+ }
+ .hero .profile ::selection{background:#bce5de;color:#092f32;-webkit-text-fill-color:#092f32}
+}
 .contact a{display:inline-flex;align-items:center;gap:.56rem;font-size:1.02rem;font-weight:500;color:#125c5f;letter-spacing:.015em}
 .contact a:hover{text-decoration:underline}
 .contact button{width:34px;height:34px;color:#607e80;border-radius:7px}
