@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多普勒效应</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        /* 可自定义尺寸的容器 */
+        #app-container {
+            position: relative;
+            width: 100vw;            /* 可以按需修改尺寸 */
+            height: 100vh;            /* 可以按需修改尺寸 */
+            overflow: hidden;
+            margin: auto;
+            min-width: 160px;
+            min-height: 90px;
+        }
+        
+        #app {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            transform-origin: 0 0;
+            overflow: hidden;
+            /* 初始居中 */
+            transform: translate(calc(50% - 960px), calc(50% - 540px));
+        }
+        
+        #main-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            gap:20px;
+        }
+        
+        /* 左侧内容页 */
+        #content-page {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        /* 右侧控制页 */
+        #control-page {
+            width: 500px;            
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            font-size: 24px;
+        }
+
+        /* SVG容器样式 */
+        #svg-container {
+            flex: 1;
+            background-color: #f0f0f0;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #doppler-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+            cursor: default;
+        }
+
+        /* 控制面板样式 */
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-label {
+
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* 滑块说明文字中的速度值 */
+        .control-label span {
+            margin-left: 10px;
+            color: #e8590c;
+            font-size: 26px;
+        }
+
+        .control-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+        }
+
+        .control-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4CAF50;
+            cursor: pointer;
+        }
+
+        .control-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4CAF50;
+            cursor: pointer;
+            border: none;
+        }
+
+        .control-value {
+            margin-top: 5px;
+            font-size: 18px;
+            color: #666;
+        }
+
+        .control-button {
+            padding: 10px 20px;
+            font-size: 18px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+
+        .control-button:hover {
+            background-color: #45a049;
+        }
+
+        .control-button:active {
+            background-color: #3e8e41;
+        }
+
+        /* 按钮容器 */
+        .button-container {
+            display: flex;
+            width: 100%;
+            gap: 10px;
+        }
+
+        /* 播放/重置按钮（参照“波的产生与传播”课件） */
+        .button-container .control-button {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 20px;
+            font-size: 28px;
+            font-weight: 500;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            margin-right: 0;
+        }
+
+        .button-container .control-button svg {
+            width: 40px;
+            height: 40px;
+        }
+
+        /* 播放/暂停按钮 */
+        .btn-play-pause {
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-play-pause:hover {
+            background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-play-pause:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
+        }
+
+        /* 重置按钮 */
+        .btn-reset {
+            background: linear-gradient(135deg, #64748b 0%, #475569 100%);
+            box-shadow: 0 2px 8px rgba(71, 85, 105, 0.3);
+        }
+
+        .btn-reset:hover {
+            background: linear-gradient(135deg, #475569 0%, #334155 100%);
+            box-shadow: 0 4px 12px rgba(71, 85, 105, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-reset:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(71, 85, 105, 0.3);
+        }
+
+        .control-button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .direction-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .direction-button {
+            flex: 1;
+            padding: 10px;
+            font-size: 18px;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .direction-button:hover {
+            background-color: #1976D2;
+        }
+
+        .direction-button.active {
+            background-color: #FF9800;
+        }
+
+        .direction-button:disabled {
+            background-color: #90CAF9;
+            cursor: not-allowed;
+        }
+
+        /* 滑块与按钮组合布局 */
+        .slider-with-buttons {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .slider-button-left, .slider-button-right {
+            flex: 0 0 80px; /* 固定按钮宽度 */
+            padding: 10px;
+            font-size: 18px;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .slider-button-left:hover, .slider-button-right:hover {
+            background-color: #1976D2;
+        }
+
+        .slider-button-left:active, .slider-button-right:active {
+            background-color: #1565C0;
+        }
+
+        .slider-button-left.active, .slider-button-right.active {
+            background-color: #FF9800;
+        }
+
+        /* 声音开关（位于左侧画布右下角） */
+        #audio-switch {
+            position: absolute;
+            right: 28px;
+            bottom: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 18px;
+            background: #ffffff;
+            border: 2px solid #005c8b;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+            font-size: 24px;
+            color: #333;
+            user-select: none;
+            z-index: 10;
+        }
+
+        .switch-label {
+            letter-spacing: 1px;
+        }
+
+        .switch-track {
+            position: relative;
+            width: 62px;
+            height: 32px;
+            padding: 0;
+            border: none;
+            border-radius: 16px;
+            background: #c8c8c8;
+            cursor: pointer;
+            transition: background 0.25s ease;
+            outline: none;
+        }
+
+        .switch-track.on {
+            background: #4CAF50;
+        }
+
+        .switch-knob {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+            transition: transform 0.25s ease;
+        }
+
+        .switch-track.on .switch-knob {
+            transform: translateX(30px);
+        }
+
+        /* 左侧上方并排频率显示 */
+        #frequency-banner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 70px;
+            padding: 6px 30px;
+            background: #ffffff;
+            border: 2px solid #005c8b;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+        }
+
+        .freq-item {
+            display: flex;
+            align-items: baseline;
+            gap: 16px;
+        }
+
+        .freq-caption {
+            font-size: 28px;
+            font-weight: bold;
+            color: #005c8b;
+        }
+
+        .freq-value {
+            font-size: 48px;
+            font-weight: bold;
+            color: #005c8b;
+            min-width: 200px;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        #observed-frequency-value {
+            color: #e8590c;
+        }
+
+        .freq-divider {
+            width: 2px;
+            height: 48px;
+            background: #cfd8dc;
+        }
+
+        /* 右下角说明文档图标 */
+        .menu-link {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: #005c8b;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            text-decoration: none;
+        }
+
+        .menu-link:hover {
+            background: #0077a8;
+            transform: scale(1.1);
+        }
+
+        .menu-link svg {
+            width: 30px;
+            height: 30px;
+        }
+    </style>
+<script>
+(()=>{let last=0,target;
+document.addEventListener("wheel",e=>{
+ const t=e.target;
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
+ e.preventDefault();
+ if(t===target&&performance.now()-last<65)return;
+ target=t;last=performance.now();
+ const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
+ if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
+ else if(sign>0)t.stepUp(n);else t.stepDown(n);
+ if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
+},{passive:false});
+})();
+</script></head>
+<body>
+    <!-- 可自定义尺寸的容器 -->
+    <div id="app-container">
+        <div id="app">
+            <div id="main-container">
+                <!-- 左侧内容页 -->
+                <div id="content-page">
+                    <!-- 频率显示 -->
+                    <div id="frequency-banner">
+                        <div class="freq-item">
+                            <span class="freq-caption">源频率:</span>
+                            <span class="freq-value" id="source-frequency-value">1000 Hz</span>
+                        </div>
+                        <div class="freq-divider"></div>
+                        <div class="freq-item">
+                            <span class="freq-caption">观察频率:</span>
+                            <span class="freq-value" id="observed-frequency-value">1000 Hz</span>
+                        </div>
+                    </div>
+                    <div id="svg-container">
+                        <svg id="doppler-svg" viewBox="0 0 1000 800" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <!-- 喇叭外圈（金属质感） -->
+                                <radialGradient id="spkOuter" cx="35%" cy="28%" r="80%">
+                                    <stop offset="0%" stop-color="#f4f4f4"/>
+                                    <stop offset="45%" stop-color="#c9c9c9"/>
+                                    <stop offset="100%" stop-color="#7a7a7a"/>
+                                </radialGradient>
+                                <!-- 喇叭纸盆（深色） -->
+                                <radialGradient id="spkCone" cx="50%" cy="30%" r="72%">
+                                    <stop offset="0%" stop-color="#2e2e2e"/>
+                                    <stop offset="55%" stop-color="#0e0e0e"/>
+                                    <stop offset="100%" stop-color="#000000"/>
+                                </radialGradient>
+                                <!-- 喇叭中心音圈 -->
+                                <radialGradient id="spkCap" cx="38%" cy="26%" r="78%">
+                                    <stop offset="0%" stop-color="#adadad"/>
+                                    <stop offset="55%" stop-color="#707070"/>
+                                    <stop offset="100%" stop-color="#3d3d3d"/>
+                                </radialGradient>
+                            </defs>
+                            <!-- 波前组 -->
+                            <g id="waves-group"></g>
+                            <!-- 观察者组 -->
+                            <g id="observer-group"></g>
+                            <!-- 声源组 -->
+                            <g id="source-group"></g>
+                        </svg>
+                        <!-- 声音开关（左侧画布右下角） -->
+                        <div id="audio-switch">
+                            <span class="switch-label">开启声音</span>
+                            <button class="switch-track" id="sound-toggle" role="switch" aria-checked="false" aria-label="开启声音">
+                                <span class="switch-knob"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 右侧控制页 -->
+                <div id="control-page">
+                    <h2>多普勒效应</h2>
+                    
+                    <!-- 声源移动控制（合并滑块和按钮） -->
+                    <div class="control-group">
+                        <label class="control-label">声源移动速度:<span id="speed-value">170 m/s</span></label>
+                        <div class="slider-with-buttons">
+                            <button class="direction-button slider-button-left" id="left-button">向左</button>
+                            <input type="range" id="speed-slider" class="control-slider" min="0" max="680" step="34" value="170">
+                            <button class="direction-button slider-button-right" id="right-button">向右</button>
+                        </div>
+                    </div>
+
+                    <!-- 观察者移动控制（合并滑块和按钮） -->
+                    <div class="control-group">
+                        <label class="control-label">观察者移动速度:<span id="observer-speed-value">170 m/s</span></label>
+                        <div class="slider-with-buttons">
+                            <button class="direction-button slider-button-left" id="observer-left-button">向左</button>
+                            <input type="range" id="observer-speed-slider" class="control-slider" min="0" max="680" step="34" value="170">
+                            <button class="direction-button slider-button-right" id="observer-right-button">向右</button>
+                        </div>
+                    </div>
+
+                    <!-- 声波参数控制 -->
+                    <div class="control-group">
+                        <label class="control-label" for="frequency-slider">波源频率：<span id="frequency-value">1000 Hz</span></label>
+                        <input type="range" id="frequency-slider" class="control-slider" min="500" max="2000" step="100" value="1000">
+                    </div>
+
+                    <!-- 接收波数显示 -->
+                    <div class="control-group">
+                        <label class="control-label">观察者单位时间接收到的波数：<span id="received-wave-rate" style="color:#e8590c;font-weight:bold;">—</span></label>
+                    </div>
+
+                    <!-- 动画控制 -->
+                    <div class="control-group">
+                        <div class="button-container">
+                            <button class="control-button btn-play-pause" id="play-pause-button">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" id="play-icon" style="display: none;">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" id="pause-icon">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <span id="play-pause-text">暂停</span>
+                            </button>
+                            <button class="control-button btn-reset" id="reset-button">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                </svg>
+                                重置
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 声音开关已移至左侧画布右下角 -->
+                </div>
+            </div>
+
+            <!-- 右下角说明文档图标 -->
+            <a href="https://enjoyphysics.cn/Article3797" class="menu-link" title="查看说明文档">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="8" y1="13" x2="16" y2="13"></line>
+                    <line x1="8" y1="17" x2="16" y2="17"></line>
+                </svg>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const app = document.getElementById('app');  
+            const appContainer = document.getElementById('app-container');
+            const svg = document.getElementById('doppler-svg');
+            
+            // 获取SVG组
+            const wavesGroup = document.getElementById('waves-group');
+            const observerGroup = document.getElementById('observer-group');
+            const sourceGroup = document.getElementById('source-group');
+
+            // 声源/观察者的 SVG 节点只在启动时创建一次，之后每帧只更新位置和朝向
+            const SVG_NS = 'http://www.w3.org/2000/svg';
+            let sourceNode = null;
+            let sourceArrow = null;
+            let lastSourceDir = null;
+            let observerNode = null;
+            let observerEarGroup = null;
+            let observerArrow = null;
+            let lastObserverDir = null;
+            let lastEarFlipped = null;
+
+            // 物理参数（长度用 px，时间用 s，速度用 px/s）
+            // 真实声波每秒振动上千次，若每个波前都画出来会糊成一片，所以按 visualScale 抽稀：
+            // 每 200 Hz 只画 1 个可见波前，1000 Hz 在画面上呈现为每秒 5 个圈。
+            // 抽稀仅影响「画几个圈」；频率与声音由连续发射轨迹独立计算。
+            const params = {
+                frequency: 1000,        // Hz，真实声波频率（决定音调，也决定每秒接收的波数）
+                visualScale: 200,       // Hz/个，可见波前抽稀倍率（频率 ÷ 该值 = 每秒画几个圈）
+                speed: 100,             // px/s，波速（由介质决定，调频率时保持不变）
+                sourceSpeed: 50,        // px/s，声源移动速度（默认 170 m/s，即马赫 0.5）
+                observerSpeed: 50,      // px/s，观察者移动速度（默认 170 m/s）
+                maxRadius: 1500,        // px，波前存活半径上限，超出即删除以控制 DOM 节点数量
+                time: 0                 // s，动画总时间，所有波前半径都由它统一推算
+            };
+
+            // 单位换算：画面中的 100 px/s 波速对应真实声速 340 m/s，即 1 px/s = 3.4 m/s
+            const MPS_PER_PX = 340 / params.speed;
+
+            // 声源状态
+            const source = {
+                x: 500,      // 初始x坐标
+                y: 400,      // 初始y坐标
+                direction: 0 // 0: 停止, 1: 向左, 2: 向右
+            };
+
+            // 观察者状态
+            const observer = {
+                x: 800,      // 初始x坐标
+                y: 400,      // 初始y坐标
+                direction: 0 // 0: 停止, 1: 向左, 2: 向右
+            };
+
+            // 拖动耳朵相当于让观察者运动：把鼠标位移换算成速度后并入多普勒公式的 v_观察者。
+            // 松手或停住不动时按指数衰减到 0，避免"拖着不动却一直保持高音"的假象。
+            const observerDragVel = { vx: 0, vy: 0 };
+            // 拖动位移和速度采用相同的画面单位，保持传播几何一致。
+            const DRAG_VEL_SCALE = 1;
+
+            // 声波数组
+            const waves = [];
+            // 连续发射轨迹：与用于展示的稀疏波前分开，保留传播延迟及所有到达分支。
+            const emissionHistory = [];
+
+            // 动画状态
+            let animationId = null;
+            let lastTime = 0;
+            // 初始为暂停状态：打开页面先展示声源与观察者，点击"播放"后才产生波前
+            let isPlaying = false;
+
+            // 声音状态（Web Audio）
+            const sound = {
+                enabled: false,          // 开关是否打开
+                muted: false,            // 当前是否处于“听不到”的静音状态
+                blockedBySupersonic: false, // 静音是否由超音速（马赫锥未扫到）引起
+                ctx: null,
+                voices: [],
+                volume: 0.12
+            };
+
+            // 初始缩放
+            updateScale();
+            
+            // 监听容器大小变化
+            const resizeObserver = new ResizeObserver(updateScale);
+            resizeObserver.observe(appContainer);
+
+            // 更新缩放比例和位置
+            function updateScale() {
+                const containerWidth = appContainer.clientWidth;
+                const containerHeight = appContainer.clientHeight;
+                
+                // 计算缩放比例
+                const scaleX = containerWidth / 1920;
+                const scaleY = containerHeight / 1080;
+                const scale = Math.min(scaleX, scaleY);
+                
+                // 计算居中偏移
+                const scaledWidth = 1920 * scale;
+                const scaledHeight = 1080 * scale;
+                const offsetX = (containerWidth - scaledWidth) / 2;
+                const offsetY = (containerHeight - scaledHeight) / 2;
+                
+                // 应用变换
+                app.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+            }
+
+            // ── 波前的物理含义（理解本课件的第一块基石）──
+            // 波前是「同一时刻、同一相位」的点构成的曲面，二维里就是一个个圆（等相位面）。
+            // 发声 = 在声源当前位置激发一个半径 0 的波前；此后它脱离声源，以波速 v 相对（静止的）
+            // 介质匀速向外扩张。注意是"相对介质"，不是相对声源。
+            // 于是有一条铁律：波前的位置只由「发射时刻 + 介质」决定，与声源之后往哪飞、飞多快完全无关。
+            // 所以每个波前的圆心必须永久钉死在它的发射点，绝不能被声源的移动"拖着走"。
+            // 声源运动只影响两件事：① 下一个波前的圆心换了地方；② 圆心间距不再等于半径差。
+            // 这个"间距被压缩/拉伸"的比例，正是多普勒效应（亚音速）与马赫锥（超音速）的共同来源。
+            // 波前保存发射瞬间的速度和频率；连续频率计算使用同样保留历史参数的发射轨迹。
+            function generateWave() {
+                waves.push({
+                    x: source.x,
+                    y: source.y,
+                    radius: 0,
+                    timeCreated: params.time,
+                    vx: source.direction === 1 ? -params.sourceSpeed :
+                        source.direction === 2 ? params.sourceSpeed : 0,
+                    frequency: params.frequency
+                });
+            }
+
+            // 波前推进：半径 = 波速 × 飞行时间，与声源此刻在哪毫无关系。
+            // 超过 maxRadius 的老波前删除——它们已飞出画布，留着只会白白增加节点数。
+            function updateWaves() {
+                // 倒序遍历并删除，避免 forEach + splice 跳过元素
+                for (let i = waves.length - 1; i >= 0; i--) {
+                    const wave = waves[i];
+                    wave.radius = (params.time - wave.timeCreated) * params.speed;
+                    if (wave.radius > params.maxRadius) {
+                        waves.splice(i, 1);
+                    }
+                }
+            }
+
+            // 分段匀速发射轨迹。反弹时在边界处分段，调参只影响之后发出的声音。
+            function advanceSource(dt) {
+                let remaining = dt;
+                let t = params.time - dt;
+                while (remaining > 1e-9) {
+                    const vx = source.direction === 1 ? -params.sourceSpeed :
+                        source.direction === 2 ? params.sourceSpeed : 0;
+                    const toEdge = vx > 0 ? (980 - source.x) / vx :
+                        vx < 0 ? (20 - source.x) / vx : Infinity;
+                    const duration = Math.min(remaining, Math.max(0, toEdge));
+                    if (duration > 0) {
+                        const previous = emissionHistory[emissionHistory.length - 1];
+                        if (previous && Math.abs(previous.end - t) < 1e-8 &&
+                            previous.vx === vx && previous.frequency === params.frequency &&
+                            previous.y === source.y &&
+                            Math.abs(previous.x + vx * (t - previous.start) - source.x) < 1e-6) {
+                            previous.end = t + duration;
+                        } else {
+                            emissionHistory.push({ start: t, end: t + duration,
+                                x: source.x, y: source.y, vx, frequency: params.frequency });
+                        }
+                        source.x += vx * duration;
+                        t += duration;
+                        remaining -= duration;
+                    }
+                    if (toEdge <= duration) {
+                        source.x = vx > 0 ? 980 : 20;
+                        source.direction = vx > 0 ? 1 : 2;
+                    }
+                }
+                const cutoff = params.time - params.maxRadius / params.speed;
+                while (emissionHistory.length && emissionHistory[0].end < cutoff) {
+                    emissionHistory.shift();
+                }
+                const first = emissionHistory[0];
+                if (first && first.start < cutoff) {
+                    first.x += first.vx * (cutoff - first.start);
+                    first.start = cutoff;
+                }
+            }
+
+            // 解 |观察位置 - 发射位置(τ)| = v(t - τ)。每段最多两个根，
+            // 超音速时保留全部到达分支，不能只选“最新覆盖耳朵”的可见圆。
+            function getDoppler() {
+                const v = params.speed;
+                const vox = (observer.direction === 1 ? -params.observerSpeed :
+                    observer.direction === 2 ? params.observerSpeed : 0) + observerDragVel.vx;
+                const branches = [];
+                for (let i = 0; i < emissionHistory.length; i++) {
+                    const segment = emissionHistory[i];
+                    const age = params.time - segment.start;
+                    const dx = observer.x - segment.x, dy = observer.y - segment.y;
+                    const a = segment.vx ** 2 - v ** 2;
+                    const b = 2 * (v ** 2 * age - dx * segment.vx);
+                    const c = dx ** 2 + dy ** 2 - v ** 2 * age ** 2;
+                    let roots;
+                    if (Math.abs(a) < 1e-8) {
+                        if (Math.abs(b) < 1e-8) {
+                            // 整段波前同时到达（理想声速压缩面），没有有限的单一频率。
+                            if (Math.abs(c) < 1e-6) branches.push({ time: segment.start, frequency: Infinity });
+                            continue;
+                        }
+                        roots = [-c / b];
+                    } else {
+                        const discriminant = b * b - 4 * a * c;
+                        const tolerance = 1e-12 * Math.max(1, b * b, Math.abs(4 * a * c));
+                        if (discriminant < -tolerance) continue;
+                        const d = Math.sqrt(Math.abs(discriminant) <= tolerance ? 0 : Math.max(0, discriminant));
+                        const q = -0.5 * (b + (b >= 0 ? d : -d));
+                        roots = q === 0 ? [-b / (2 * a)] : [q / a, c / q];
+                    }
+                    for (const u of roots) {
+                        const time = segment.start + u;
+                        // 相邻段采用左闭右开区间，参数切换处使用新发射参数。
+                        const next = emissionHistory[i + 1];
+                        const sharedEnd = next && Math.abs(next.start - segment.end) < 1e-8;
+                        if (u < -1e-8 || time > params.time + 1e-8 ||
+                            time > segment.end + 1e-8 ||
+                            (sharedEnd && time >= segment.end - 1e-8) ||
+                            branches.some(branch => Math.abs(branch.time - time) < 1e-7)) continue;
+                        const rx = dx - segment.vx * u;
+                        const dist = Math.hypot(rx, dy);
+                        const nx = dist < 1e-8 ? 1 : rx / dist;
+                        const ny = dist < 1e-8 ? 0 : dy / dist;
+                        const numerator = v - vox * nx - observerDragVel.vy * ny;
+                        const denominator = v - segment.vx * nx;
+                        // 负导数表示倒序穿越相位面，计数频率取绝对值；分子为零则为零频。
+                        const frequency = Math.abs(denominator) < 1e-7 ? Infinity :
+                            segment.frequency * Math.abs(numerator / denominator);
+                        branches.push({ time, frequency });
+                    }
+                }
+                branches.sort((a, b) => a.time - b.time);
+                return { branches, reached: branches.length > 0 };
+            }
+
+            // 每个到达分支独立发声；显示保留真实计算值，仅在音频输出时限制可听范围。
+            function startSound() {
+                if (!sound.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    sound.ctx = new AudioCtx();
+                }
+                if (sound.ctx.state === 'suspended') sound.ctx.resume();
+                updateSound();
+            }
+
+            function stopSound() {
+                if (!sound.ctx) return;
+                const now = sound.ctx.currentTime;
+                for (const voice of sound.voices) {
+                    voice.gain.gain.cancelScheduledValues(now);
+                    voice.gain.gain.setValueAtTime(voice.gain.gain.value, now);
+                    voice.gain.gain.linearRampToValueAtTime(0, now + 0.15);
+                    voice.oscillator.stop(now + 0.2);
+                    voice.oscillator.onended = () => {
+                        voice.oscillator.disconnect();
+                        voice.gain.disconnect();
+                    };
+                }
+                sound.voices = [];
+                sound.muted = false;
+                sound.blockedBySupersonic = false;
+            }
+
+            // 音爆：马赫锥面扫过耳朵的瞬间，声源一路追着自己的波前跑，
+            // 大量波前被压缩到几乎同一时刻到达、叠加成一个压力突变，这就是激波扫掠。
+            // 侧面听到的激波压力呈「先正压尖峰 → 过零 → 负压回落」的 N 形（Friedlander 波形），
+            // 不是白噪声：T 为正相时间常数，决定尖峰宽度与尖锐度（T 越小越"炸"）。
+            // 末尾叠加极少量快速衰减的噪声，只为模拟激波面的宽带冲击质感。
+            function playSonicBoom() {
+                if (!sound.ctx) return;
+                const ctx = sound.ctx;
+                const duration = 0.5;
+                const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                const T = 0.06;   // 正相时间常数：决定正压尖峰的宽度
+                for (let i = 0; i < data.length; i++) {
+                    const t = i / ctx.sampleRate;
+                    const x = t / T;
+                    // Friedlander N 波：突然的正压阶跃 → 指数衰减过零 → 负压 → 缓慢回零
+                    const nWave = (1 - x) * Math.exp(-x);
+                    // 叠加极少量噪声纹理，模拟激波面的宽带冲击感（随波形快速衰减）
+                    const texture = (Math.random() * 2 - 1) * 0.08 * Math.exp(-x * 1.2);
+                    data[i] = nWave + texture;
+                }
+
+                const noiseSource = ctx.createBufferSource();
+                const filter = ctx.createBiquadFilter();
+                const gain = ctx.createGain();
+                noiseSource.buffer = buffer;
+                filter.type = 'lowpass';
+                filter.frequency.value = 2500;
+                gain.gain.value = 0.55;
+                noiseSource.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+                noiseSource.start();
+                noiseSource.onended = function() {
+                    noiseSource.disconnect();
+                    filter.disconnect();
+                    gain.disconnect();
+                };
+            }
+
+            // 用连续发射轨迹判定到达，声音不受可见波前抽稀影响。
+            function updateSound() {
+                if (!sound.enabled || !sound.ctx) return;
+                const ctx = sound.ctx;
+                const doppler = getDoppler();
+                const arrived = isPlaying && doppler.reached;
+                if (arrived && sound.muted && sound.blockedBySupersonic) playSonicBoom();
+                sound.muted = !arrived;
+                sound.blockedBySupersonic = isPlaying && !doppler.reached &&
+                    emissionHistory.some(segment => Math.abs(segment.vx) > params.speed);
+                const frequencies = arrived ? doppler.branches.map(branch => branch.frequency) : [];
+                while (sound.voices.length < frequencies.length) {
+                    const oscillator = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    gain.gain.setValueAtTime(0, ctx.currentTime);
+                    oscillator.connect(gain);
+                    gain.connect(ctx.destination);
+                    oscillator.start();
+                    sound.voices.push({ oscillator, gain });
+                }
+                sound.voices.forEach((voice, i) => {
+                    const frequency = frequencies[i];
+                    const audible = Number.isFinite(frequency) && frequency >= 20 &&
+                        frequency <= Math.min(20000, ctx.sampleRate / 2);
+                    voice.gain.gain.setTargetAtTime(audible ?
+                        sound.volume / Math.max(1, frequencies.length) : 0, ctx.currentTime, 0.05);
+                    if (audible) voice.oscillator.frequency.setTargetAtTime(frequency, ctx.currentTime, 0.06);
+                });
+            }
+
+            // 绘制波前：每个波前都是圆心钉在发射点、半径 = v·Δt 的圆（等相位面）。
+            // 亚音速（u < v）：后发的圆半径更小、圆心更靠前，且 u < v 恰好保证它被先发的圆完整包住，
+            //   于是相邻两圆的间距 = 半径差 vT 再叠加圆心错位 uT：正前方压成 (v−u)T、正后方拉成 (v+u)T。
+            //   间距压缩 = 单位时间扫过更多波前 = 音调升高；拉长则音调降低。
+            // 超音速（u > v）：波前再也包不住，整个波场被限制在一个以声源为顶点的锥面之内，
+            //   锥外（声源正前方）是尚未被扰动的静区——所以锥面扫到耳朵之前，确实一点声音都收不到。
+            //   锥面怎么来的：从声源当前位置向任一波前圆作切线，有
+            //        sin μ = 半径 / 圆心距 = v·Δt / (u·Δt) = v/u
+            //   该比值与 Δt 无关，说明所有波前圆的切线必然重合为同一条母线，即马赫锥，
+            //   锥面与运动方向的半角 μ 满足 sin μ = v/u（马赫角，u = 2v 时 μ = 30°）。
+            //   锥面是各波前几乎同时到达的压缩面，扫过耳朵时大量波前一起抵达、叠加成压力突变 → 音爆。
+            //   所以这里不必额外画锥线：这些圆的包络本身就是锥面。
+            function drawWaves() {
+                // 清空现有波前
+                wavesGroup.innerHTML = '';
+
+                waves.forEach(wave => {
+                    // 创建波前圆
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', wave.x);
+                    circle.setAttribute('cy', wave.y);
+                    circle.setAttribute('r', wave.radius);
+                    circle.setAttribute('fill', 'none');
+                    circle.setAttribute('stroke', 'rgba(0, 0, 255, 0.5)');
+                    circle.setAttribute('stroke-width', '2');
+                    
+                    // 添加到波前组
+                    wavesGroup.appendChild(circle);
+                });
+            }
+
+            // 声源（SVG 喇叭图标）：节点只在启动时创建一次
+            function buildSourceNode() {
+                const g = document.createElementNS(SVG_NS, 'g');
+                g.innerHTML = `
+                    <circle r="26" fill="url(#spkOuter)" stroke="#6d6d6d" stroke-width="1.2"/>
+                    <circle r="21" fill="url(#spkCone)"/>
+                    <circle r="17.5" fill="none" stroke="#3a3a3a" stroke-width="1"/>
+                    <circle r="8.5" fill="url(#spkCap)"/>
+                    <polygon fill="#e53935" points="0,0 0,0 0,0" opacity="0"/>`;
+                sourceGroup.appendChild(g);
+                return { g, arrow: g.querySelector('polygon') };
+            }
+
+            // 每帧只更新声源的位置和运动方向箭头
+            function drawSource() {
+                sourceNode.setAttribute('transform', `translate(${source.x},${source.y})`);
+
+                if (lastSourceDir !== source.direction) {
+                    lastSourceDir = source.direction;
+                    if (source.direction === 1) {
+                        sourceArrow.setAttribute('points', '-45,0 -31,-10 -31,10');
+                        sourceArrow.setAttribute('opacity', '1');
+                    } else if (source.direction === 2) {
+                        sourceArrow.setAttribute('points', '45,0 31,-10 31,10');
+                        sourceArrow.setAttribute('opacity', '1');
+                    } else {
+                        sourceArrow.setAttribute('opacity', '0');
+                    }
+                }
+            }
+
+            // 观察者（SVG 简笔画耳朵）：节点只在启动时创建一次
+            function buildObserverNode() {
+                const g = document.createElementNS(SVG_NS, 'g');
+                g.innerHTML = `
+                    <g class="ear-flip">
+                        <radialGradient id="ear-grad-a" cx="60.161" cy="79.925" gradientUnits="userSpaceOnUse" r="73.528">
+                            <stop offset=".6" stop-color="#f9ddbd"/>
+                            <stop offset="1" stop-color="#edc391"/>
+                        </radialGradient>
+                        <path d="M60.4 122.56c-13.17 0-19.17-7.86-19.17-15.17 0-3.57.52-6.14 1.03-8.62.87-4.27 1.69-8.31-.59-15.9-.86-2.85-2.93-5.46-5.34-8.49-2.43-3.05-5.17-6.52-7.24-10.96-6.69-14.4-6.37-28.61.9-40 6.98-10.93 19.54-18 32.02-18 11.86 0 23.87 5.12 32.15 13.69 6.42 6.65 9.8 14.42 9.54 21.89-.75 21.19-9.12 34.92-15.85 45.96-3.39 5.56-6.32 10.36-7.57 15.04-4.71 17.71-9.72 20.56-19.88 20.56z" fill="url(#ear-grad-a)"/>
+                        <path d="M62.02 6.94c11.46 0 23.07 4.95 31.07 13.23 6.04 6.26 9.37 13.84 9.12 20.79-.73 20.8-8.99 34.35-15.63 45.23-3.45 5.66-6.43 10.55-7.74 15.43-3.89 14.59-7.1 19.44-18.43 19.44-12.14 0-17.67-7.08-17.67-13.67 0-3.42.51-5.91 1-8.32.91-4.46 1.77-8.68-.63-16.63-.94-3.12-3.1-5.84-5.6-8.98-2.37-2.99-5.06-6.38-7.05-10.66-6.46-13.92-6.18-27.62.81-38.56 6.7-10.51 18.78-17.3 30.75-17.3m0-3c-23.63 0-50.53 25.12-34.28 60.12C31.89 73 38.64 78 40.24 83.31c3.47 11.5-.5 14.08-.5 24.08 0 8.67 7.33 16.67 20.67 16.67s17.33-6.67 21.33-21.67c3.58-13.43 22.33-29 23.47-61.33.64-18.24-19.57-37.12-43.19-37.12z" fill="#e6b77e"/>
+                        <radialGradient id="ear-grad-b" cx="62.235" cy="55.251" gradientTransform="matrix(1 0 0 1.345 0 -19.063)" gradientUnits="userSpaceOnUse" r="32.315">
+                            <stop offset=".6" stop-color="#f9ddbd"/>
+                            <stop offset="1" stop-color="#edc391"/>
+                        </radialGradient>
+                        <path d="M94.89 43.79c.47-13.55-14.36-27.58-31.71-27.58S26.07 34.88 38 60.88c3.05 6.65 10.37 9.7 12.09 13.85 1.72 4.15-1 8.31-2.01 12.46-1.01 4.19-1.55 7.94 1.56 10.1 7.01 4.85 7.74-10.29 17.24-10.78 9.34-.48 8.46 9.42 13.17-3.59 3.53-9.7 14-15.1 14.84-39.13z" fill="url(#ear-grad-b)"/>
+                        <path d="M48.44 46.28c-.24-.33-.64.17-.43.52 1.59 2.74 4.98 6.6 8.58 7.48 5.29 1.29 10.96 3.23 14.14 8.12 6.49 9.98 2.33 21.48-8.46 24.63-1.8.52-1.49 1.16.31.63 10.92-3.18 17.44-12.9 12.81-23.93-5.52-13.17-19.16-6.49-26.95-17.45z" opacity="0.6" fill="#e6b77e"/>
+                        <g opacity="0.6">
+                            <path d="M36.72 35.07S51.3 16.01 71.67 22.14C81.22 25.01 88.94 34.08 90.41 44c1.66 11.25-11.46 40.31-11.46 40.31l3.28-4.64s16.26-24.24 12.26-39.12C84.79 4.4 46.74 15.4 41.14 27.41c-2.8 6.03-4.42 7.66-4.42 7.66z" fill="#e6b77e"/>
+                        </g>
+                        <defs>
+                            <path id="ear-clip-shape" d="M94.89 44.79c.47-13.55-14.36-27.58-31.71-27.58S26.07 35.88 38 61.88c3.05 6.65 10.03 7.43 12.09 13.85 2.01 6.26-.96 8.52-1.96 12.68-1.01 4.19-1.59 7.73 1.52 9.88 7.01 4.85 7.74-10.29 17.24-10.78 9.34-.48 8.46 9.42 13.17-3.59 3.52-9.7 13.99-15.1 14.83-39.13z"/>
+                        </defs>
+                        <clipPath id="ear-clip">
+                            <use href="#ear-clip-shape" overflow="visible"/>
+                        </clipPath>
+                        <g clip-path="url(#ear-clip)">
+                            <path d="M53.82 71.15c-1.6-2.59-6.67-6.35-11.75-3.44-2.42 1.39 4.3 17.19 5.59 19.2.26.41.4 1.23 2.44.43 1.8-.71 4.18-3.11 4.83-5.82.77-3.27.9-7.1-1.11-10.37z" fill="#e6b77e"/>
+                        </g>
+                    </g>
+                    <polygon fill="#2f6b45" points="0,0 0,0 0,0" opacity="0"/>`;
+                observerGroup.appendChild(g);
+                return { g, ear: g.querySelector('.ear-flip'), arrow: g.querySelector('polygon') };
+            }
+
+            // 每帧只更新观察者的位置、镜像和运动方向箭头
+            function drawObserver() {
+                observerNode.setAttribute('transform', `translate(${observer.x},${observer.y})`);
+
+                // 耳朵在喇叭左侧时水平镜像，正对声源
+                const flipped = observer.x < source.x;
+                if (flipped !== lastEarFlipped) {
+                    lastEarFlipped = flipped;
+                    observerEarGroup.setAttribute('transform',
+                        `${flipped ? 'scale(-1,1) ' : ''}scale(0.7) translate(-64,-64)`);
+                }
+
+                if (lastObserverDir !== observer.direction) {
+                    lastObserverDir = observer.direction;
+                    if (observer.direction === 1) {
+                        observerArrow.setAttribute('points', '-46,0 -32,-10 -32,10');
+                        observerArrow.setAttribute('opacity', '1');
+                    } else if (observer.direction === 2) {
+                        observerArrow.setAttribute('points', '46,0 32,-10 32,10');
+                        observerArrow.setAttribute('opacity', '1');
+                    } else {
+                        observerArrow.setAttribute('opacity', '0');
+                    }
+                }
+            }
+
+            // 初始化声源与观察者的 SVG 节点（只执行一次）
+            function initStaticNodes() {
+                const s = buildSourceNode();
+                sourceNode = s.g;
+                sourceArrow = s.arrow;
+
+                const o = buildObserverNode();
+                observerNode = o.g;
+                observerEarGroup = o.ear;
+                observerArrow = o.arrow;
+            }
+
+            // 动画循环
+            function animate(currentTime) {
+                if (!lastTime) lastTime = currentTime;
+                // 限制单帧时间步长：页面切到后台或卡顿时不会一次跳进很多秒，
+                // 否则波前会瞬间"追上"观察者，造成还没传播到就听到声音
+                const deltaTime = Math.min((currentTime - lastTime) / 1000, 0.05);
+                lastTime = currentTime;
+
+                if (isPlaying) {
+                    params.time += deltaTime;
+
+                    if (dragState.target !== 'source') advanceSource(deltaTime);
+
+
+                    // 根据方向移动观察者
+                    if (observer.direction === 1) {
+                        observer.x -= params.observerSpeed * deltaTime;
+                        // 到达左边界自动向右
+                        if (observer.x <= 20) {
+                            observer.x = 20;
+                            observer.direction = 2;
+                        }
+                    } else if (observer.direction === 2) {
+                        observer.x += params.observerSpeed * deltaTime;
+                        // 到达右边界自动向左
+                        if (observer.x >= 1000 - 20) {
+                            observer.x = 1000 - 20;
+                            observer.direction = 1;
+                        }
+                    }
+
+                    // 按抽稀后的可见频率发声：真实 1000 Hz ÷ visualScale 200 = 每秒 5 个可见波前，
+                    // 即每 0.2 s 一个圈。频率调高 → 发声间隔变短 → 波前更密（波长 λ = v/f 变短）。
+                    // 拖动声源时不发声，松手后才从新位置重新开始，避免沿着拖动轨迹拖出一串无意义的波前。
+                    if (dragState.target !== 'source' &&
+                        (waves.length === 0 || (params.time - waves[waves.length - 1].timeCreated) >= (1 / (params.frequency / params.visualScale)))) {
+                        generateWave();
+                    }
+
+                    // 更新声波
+                    updateWaves();
+                }
+
+                // 拖动速度衰减：只要手指/鼠标停止移动（或已松手）都衰减到 0，
+                // 这样拖住耳朵原地不动时速度归零，接收频率回到声源频率
+                if ((observerDragVel.vx !== 0 || observerDragVel.vy !== 0) &&
+                    (performance.now() - dragState.lastMoveT > 80)) {
+                    const decay = Math.exp(-deltaTime * 8);
+                    observerDragVel.vx *= decay;
+                    observerDragVel.vy *= decay;
+                    if (Math.hypot(observerDragVel.vx, observerDragVel.vy) < 2) {
+                        observerDragVel.vx = 0;
+                        observerDragVel.vy = 0;
+                    }
+                }
+
+                // 更新控制面板显示（包括实时频率计算）
+                updateControls();
+
+                // 更新声音：音调随几何实时变化（靠近变高、远离变低，超音速时在锥面扫过处突变）
+                updateSound();
+
+                // 更新按钮高亮状态（当声源/观察者反弹时）
+                updateDirectionButtons();
+                updateObserverDirectionButtons();
+
+                // 绘制声波
+                drawWaves();
+
+                // 绘制观察者
+                drawObserver();
+
+                // 绘制声源
+                drawSource();
+
+                animationId = requestAnimationFrame(animate);
+            }
+
+            // 开始动画
+            function startAnimation() {
+                if (!animationId) {
+                    lastTime = 0;
+                    animationId = requestAnimationFrame(animate);
+                }
+            }
+
+            // 停止动画
+            function stopAnimation() {
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                }
+            }
+
+            // 重置动画
+            function resetAnimation() {
+                stopAnimation();
+                
+                // 重置参数
+                params.time = 0;
+                waves.length = 0;
+                emissionHistory.length = 0;
+                
+                // 重置播放状态：重置后为暂停，点击播放才开始产生波形
+                isPlaying = false;
+                updatePlayPauseUI(false);
+                
+                // 重置声源位置
+                source.x = 500;
+                source.y = 400;
+                source.direction = 0;
+                
+                // 重置观察者位置
+                observer.x = 800;
+                observer.y = 400;
+                observer.direction = 0;
+                observerDragVel.vx = 0;
+                observerDragVel.vy = 0;
+                
+                // 重置方向按钮状态
+                updateDirectionButtons();
+                updateObserverDirectionButtons();
+                
+                // 清空波前（声源/观察者的节点是常驻的，不能清空）
+                wavesGroup.innerHTML = '';
+                
+                // 重启动画
+                startAnimation();
+            }
+
+            // 更新播放/暂停按钮的文字与图标
+            function updatePlayPauseUI(playing) {
+                const label = document.getElementById('play-pause-text');
+                const playIcon = document.getElementById('play-icon');
+                const pauseIcon = document.getElementById('pause-icon');
+                if (label) label.textContent = playing ? '暂停' : '播放';
+                if (playIcon) playIcon.style.display = playing ? 'none' : '';
+                if (pauseIcon) pauseIcon.style.display = playing ? '' : 'none';
+            }
+
+            // 更新控制面板显示
+            function updateControls() {
+                document.getElementById('speed-value').textContent = `${Math.round(params.sourceSpeed * MPS_PER_PX)} m/s`;
+                document.getElementById('frequency-value').textContent = `${params.frequency} Hz`;
+
+                // 观察者速度显示 = 按钮控制速度 + 拖动耳朵的瞬时速度（合速度的大小）
+                const observerVx = (observer.direction === 1 ? -params.observerSpeed :
+                                    observer.direction === 2 ? params.observerSpeed : 0) + observerDragVel.vx;
+                const observerVy = observerDragVel.vy;
+                const observerSpeedEl = document.getElementById('observer-speed-value');
+                // 未选择运动方向时（观察者静止），仍显示滑块设定的速度，方便调参时看到数值变化
+                const shownSpeed = (observer.direction === 0 && dragState.target !== 'observer')
+                    ? params.observerSpeed
+                    : Math.hypot(observerVx, observerVy);
+                observerSpeedEl.textContent = `${Math.round(shownSpeed * MPS_PER_PX)} m/s`;
+                // 拖动耳朵时高亮显示，松手后恢复
+                observerSpeedEl.style.color = dragState.target === 'observer' ? '#1976D2' : '';
+
+                const doppler = getDoppler();
+                document.getElementById('source-frequency-value').textContent = params.frequency + ' Hz';
+                const frequencies = doppler.branches.map(branch => branch.frequency);
+                const singular = frequencies.some(frequency => !Number.isFinite(frequency));
+                const observed = document.getElementById('observed-frequency-value');
+                observed.textContent = !doppler.reached ? '—' : singular ? '压缩面（奇异）' :
+                    frequencies.map(frequency => Math.round(frequency)).join(' + ') + ' Hz';
+                observed.style.fontSize = frequencies.length > 1 || singular ? '30px' : '';
+                observed.title = '多个频率表示不同发射时刻的波列同时到达；压缩面处理想模型无有限频率。声音仅播放可听范围内的分支。';
+                document.getElementById('received-wave-rate').textContent = !doppler.reached ? '—' :
+                    singular ? '压缩面（无有限值）' :
+                    frequencies.map(frequency => Math.round(frequency)).join(' + ') + ' 个/秒';
+            }
+
+
+
+            // 更新声源方向按钮状态
+            function updateDirectionButtons() {
+                const leftButton = document.getElementById('left-button');
+                const rightButton = document.getElementById('right-button');
+
+                // 移除禁用状态
+                leftButton.disabled = false;
+                rightButton.disabled = false;
+
+                // 移除所有活动状态
+                leftButton.classList.remove('active');
+                rightButton.classList.remove('active');
+
+                // 设置当前方向的活动状态
+                if (source.direction === 1) {
+                    leftButton.classList.add('active');
+                } else if (source.direction === 2) {
+                    rightButton.classList.add('active');
+                }
+            }
+
+            // 更新观察者方向按钮状态
+            function updateObserverDirectionButtons() {
+                const leftButton = document.getElementById('observer-left-button');
+                const rightButton = document.getElementById('observer-right-button');
+
+                // 移除禁用状态
+                leftButton.disabled = false;
+                rightButton.disabled = false;
+
+                // 移除所有活动状态
+                leftButton.classList.remove('active');
+                rightButton.classList.remove('active');
+
+                // 设置当前方向的活动状态
+                if (observer.direction === 1) {
+                    leftButton.classList.add('active');
+                } else if (observer.direction === 2) {
+                    rightButton.classList.add('active');
+                }
+            }
+
+            // 初始化控制面板事件
+            function initControls() {
+                // 移动速度滑块（界面单位 m/s，内部换算为 px/s 用于动画）
+                const speedSlider = document.getElementById('speed-slider');
+                speedSlider.addEventListener('input', function(e) {
+                    params.sourceSpeed = Number(e.target.value) / MPS_PER_PX;
+                    updateControls();
+                });
+
+                // 观察者移动速度滑块
+                const observerSpeedSlider = document.getElementById('observer-speed-slider');
+                observerSpeedSlider.addEventListener('input', function(e) {
+                    params.observerSpeed = Number(e.target.value) / MPS_PER_PX;
+                    updateControls();
+                });
+
+                // 频率滑块
+                const frequencySlider = document.getElementById('frequency-slider');
+                frequencySlider.addEventListener('input', function(e) {
+                    params.frequency = parseFloat(e.target.value);
+                    updateControls();
+                });
+
+                // 波速由介质决定，与频率无关（同一介质里不同音调的声速几乎相同），所以调频率时不动波速。
+                // 由 λ = v/f：频率越高 → 波长越短 → 画面上相邻波前越密，音调也越高
+
+                // 声源方向控制按钮
+                const leftButton = document.getElementById('left-button');
+                const rightButton = document.getElementById('right-button');
+
+                leftButton.addEventListener('click', function() {
+                    if (source.direction === 0) {
+                        // 静止时点击：开始向左运动
+                        source.direction = 1;
+                    } else if (source.direction === 1) {
+                        // 向左运动时点击：停止
+                        source.direction = 0;
+                    } else {
+                        // 向右运动时点击：切换为向左
+                        source.direction = 1;
+                    }
+                    updateDirectionButtons();
+                });
+
+                rightButton.addEventListener('click', function() {
+                    if (source.direction === 0) {
+                        // 静止时点击：开始向右运动
+                        source.direction = 2;
+                    } else if (source.direction === 2) {
+                        // 向右运动时点击：停止
+                        source.direction = 0;
+                    } else {
+                        // 向左运动时点击：切换为向右
+                        source.direction = 2;
+                    }
+                    updateDirectionButtons();
+                });
+
+                // 观察者方向控制按钮
+                const observerLeftButton = document.getElementById('observer-left-button');
+                const observerRightButton = document.getElementById('observer-right-button');
+
+                observerLeftButton.addEventListener('click', function() {
+                    if (observer.direction === 0) {
+                        // 静止时点击：开始向左运动
+                        observer.direction = 1;
+                    } else if (observer.direction === 1) {
+                        // 向左运动时点击：停止
+                        observer.direction = 0;
+                    } else {
+                        // 向右运动时点击：切换为向左
+                        observer.direction = 1;
+                    }
+                    updateObserverDirectionButtons();
+                });
+
+                observerRightButton.addEventListener('click', function() {
+                    if (observer.direction === 0) {
+                        // 静止时点击：开始向右运动
+                        observer.direction = 2;
+                    } else if (observer.direction === 2) {
+                        // 向右运动时点击：停止
+                        observer.direction = 0;
+                    } else {
+                        // 向左运动时点击：切换为向右
+                        observer.direction = 2;
+                    }
+                    updateObserverDirectionButtons();
+                });
+
+                // 播放/暂停切换按钮
+                document.getElementById('play-pause-button').addEventListener('click', function() {
+                    isPlaying = !isPlaying;
+                    updatePlayPauseUI(isPlaying);
+                });
+
+                // 重置按钮
+                document.getElementById('reset-button').addEventListener('click', resetAnimation);
+
+                // 声音开关
+                const soundToggle = document.getElementById('sound-toggle');
+                soundToggle.addEventListener('click', function() {
+                    sound.enabled = !sound.enabled;
+                    soundToggle.classList.toggle('on', sound.enabled);
+                    soundToggle.setAttribute('aria-checked', sound.enabled ? 'true' : 'false');
+                    if (sound.enabled) {
+                        startSound();
+                    } else {
+                        stopSound();
+                    }
+                });
+            }
+
+            // 拖动声源与观察者
+            const dragState = { target: null, lastX: 0, lastY: 0, lastT: 0, lastMoveT: 0 };
+
+            function toSvgPoint(event) {
+                const matrix = svg.getScreenCTM();
+                if (!matrix) return null;
+                const point = svg.createSVGPoint();
+                point.x = event.clientX;
+                point.y = event.clientY;
+                return point.matrixTransform(matrix.inverse());
+            }
+
+            function pickDragTarget(pt) {
+                const dSource = Math.hypot(pt.x - source.x, pt.y - source.y);
+                const dObserver = Math.hypot(pt.x - observer.x, pt.y - observer.y);
+                if (dSource <= 32 && dSource <= dObserver) return 'source';
+                if (dObserver <= 40) return 'observer';
+                return null;
+            }
+
+            function initDrag() {
+                svg.addEventListener('pointerdown', function(e) {
+                    const pt = toSvgPoint(e);
+                    if (!pt) return;
+                    const target = pickDragTarget(pt);
+                    if (!target) return;
+
+                    dragState.target = target;
+                    dragState.lastX = pt.x;
+                    dragState.lastY = pt.y;
+                    dragState.lastT = e.timeStamp;
+                    dragState.lastMoveT = performance.now();
+                    // 拖动时停止自动移动
+                    if (target === 'source') {
+                        source.direction = 0;
+                        // 拖动音源时清空之前绘制的所有波形：松手后从新位置重新产生波前，
+                        // 耳朵会先静默，直到新波前真实传播到达，符合物理上"位置突变"的效果
+                        waves.length = 0;
+                        emissionHistory.length = 0;
+                        wavesGroup.innerHTML = '';
+                    } else {
+                        observer.direction = 0;
+                        observerDragVel.vx = 0;
+                        observerDragVel.vy = 0;
+                    }
+                    updateDirectionButtons();
+                    updateObserverDirectionButtons();
+
+                    svg.style.cursor = 'grabbing';
+                    if (svg.setPointerCapture) {
+                        try {
+                            svg.setPointerCapture(e.pointerId);
+                        } catch (err) {
+                            // 指针无法捕获时仍可依靠 pointermove 拖动
+                        }
+                    }
+                    e.preventDefault();
+                });
+
+                svg.addEventListener('pointermove', function(e) {
+                    const pt = toSvgPoint(e);
+                    if (!pt) return;
+
+                    if (dragState.target) {
+                        const x = Math.min(980, Math.max(20, pt.x));
+                        const y = Math.min(770, Math.max(30, pt.y));
+                        if (dragState.target === 'source') {
+                            source.x = x;
+                            source.y = y;
+                        } else {
+                            // 由「位移 / 时间步长」估算拖动速度；滤掉异常间隔（<5ms 抖动或 >0.5s 卡顿），
+                            // 再做 0.55/0.45 的指数平滑抑制鼠标毛刺——该速度直接进入多普勒公式，
+                            // 抖动会让音调抽搐，所以必须先平滑再使用
+                            const dt = (e.timeStamp - dragState.lastT) / 1000;
+                            if (dt > 0.005 && dt < 0.5) {
+                                const nvx = (x - dragState.lastX) / dt * DRAG_VEL_SCALE;
+                                const nvy = (y - dragState.lastY) / dt * DRAG_VEL_SCALE;
+                                observerDragVel.vx = observerDragVel.vx * 0.55 + nvx * 0.45;
+                                observerDragVel.vy = observerDragVel.vy * 0.55 + nvy * 0.45;
+                            }
+                            observer.x = x;
+                            observer.y = y;
+                            dragState.lastMoveT = performance.now();
+                        }
+                        dragState.lastX = x;
+                        dragState.lastY = y;
+                        dragState.lastT = e.timeStamp;
+                        e.preventDefault();
+                        return;
+                    }
+
+                    // 悬停在图标上时显示可拖动光标
+                    svg.style.cursor = pickDragTarget(pt) ? 'grab' : 'default';
+                });
+
+                function endDrag(e) {
+                    if (!dragState.target) return;
+                    dragState.target = null;
+                    svg.style.cursor = 'default';
+                    if (svg.releasePointerCapture) {
+                        try {
+                            svg.releasePointerCapture(e.pointerId);
+                        } catch (err) {
+                            // 指针未捕获时忽略
+                        }
+                    }
+                }
+
+                svg.addEventListener('pointerup', endDrag);
+                svg.addEventListener('pointercancel', endDrag);
+            }
+
+            // 初始化
+            function init() {
+                initStaticNodes();
+                initControls();
+                initDrag();
+                updateControls();
+                updateDirectionButtons();
+                updateObserverDirectionButtons();
+                // 初始暂停，按钮显示"播放"图标与文字
+                updatePlayPauseUI(false);
+                startAnimation();
+            }
+
+            // 启动应用
+            init();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>水波的反射和折射</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* 可自定义尺寸的容器 */
+        #app-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            margin: auto;
+            min-width: 160px;
+            min-height: 90px;
+        }
+
+        #app {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            transform-origin: 0 0;
+            overflow: hidden;
+            /* 初始居中 */
+            transform: translate(calc(50% - 960px), calc(50% - 540px));
+        }
+
+        #main-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* 左侧内容页 */
+        #content-page {
+            flex: 1;
+            display: flex;
+        }
+
+        /* 模拟舞台：SVG 波场层 + SVG 标注层 */
+        #stage {
+            position: relative;
+            flex: 1;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: inset 0 0 0 1px #d0d0d0;
+        }
+
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #overlay {
+            pointer-events: none;
+        }
+
+        /* 右侧控制页 */
+        #control-page {
+            width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            font-size: 24px;
+        }
+
+        .card {
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e0e0e0;
+        }
+
+        .control-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .slider-container label {
+            color: #666;
+        }
+
+        .math-var {
+            font-family: 'Book Antiqua', 'Palatino Linotype', serif;
+            font-style: italic;
+        }
+
+        .math-sub {
+            font-family: 'Book Antiqua', 'Palatino Linotype', serif;
+            font-style: normal;
+        }
+
+        /* 木板 / 分界面的拖拽命中区 */
+        #plank-hit, #interface-hit {
+            cursor: grab;
+            touch-action: none;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+        }
+
+        .info {
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 6px;
+            color: #666;
+        }
+
+        /* 单选框样式 */
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* 按钮容器 */
+        .button-container {
+            display: flex;
+            width: 100%;
+            gap: 10px;
+        }
+
+        /* 按钮样式 */
+        .control-button {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 20px;
+            font-size: 28px;
+            font-weight: 500;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: white;
+        }
+
+        .control-button svg {
+            width: 40px;
+            height: 40px;
+        }
+
+        /* 重置按钮 */
+        .btn-reset {
+            background: linear-gradient(135deg, #64748b 0%, #475569 100%);
+            box-shadow: 0 2px 8px rgba(71, 85, 105, 0.3);
+        }
+
+        .btn-reset:hover {
+            background: linear-gradient(135deg, #475569 0%, #334155 100%);
+            box-shadow: 0 4px 12px rgba(71, 85, 105, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-reset:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(71, 85, 105, 0.3);
+        }
+
+        /* 播放/暂停按钮 */
+        .btn-play-pause {
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-play-pause:hover {
+            background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-play-pause:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
+        }
+
+        /* 模式选择按钮（反射/折射/海岸） */
+        .mode-tab {
+            flex: 1;
+            padding: 10px 8px;
+            font-size: 24px;
+            font-weight: 500;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: white;
+            background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%);
+            box-shadow: 0 2px 8px rgba(100, 116, 139, 0.3);
+        }
+
+        .mode-tab:hover {
+            transform: translateY(-1px);
+        }
+
+        .mode-tab.active {
+            background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+            box-shadow: 0 2px 8px rgba(13, 148, 136, 0.4);
+        }
+
+        .mode-tab:active {
+            transform: translateY(1px);
+        }
+
+        h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .info p {
+            margin: 8px 0;
+            font-size: 18px;
+        }
+
+        .info span {
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .menu-link {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 48px;
+            height: 48px;
+            background-color: #005c8b;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0, 92, 139, 0.4);
+            z-index: 1000;
+        }
+
+        .menu-link svg {
+            width: 24px;
+            height: 24px;
+            fill: white;
+        }
+    </style>
+<script>
+(()=>{let last=0,target;
+document.addEventListener("wheel",e=>{
+ const t=e.target;
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
+ e.preventDefault();
+ if(t===target&&performance.now()-last<65)return;
+ target=t;last=performance.now();
+ const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
+ if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
+ else if(sign>0)t.stepUp(n);else t.stepDown(n);
+ if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
+},{passive:false});
+})();
+</script></head>
+<body>
+    <!-- 可自定义尺寸的容器 -->
+    <div id="app-container">
+        <div id="app">
+            <div id="main-container">
+                <!-- 左侧内容页 -->
+                <div id="content-page">
+                    <div id="stage">
+                        <svg id="overlay" viewBox="0 0 1400 1040" preserveAspectRatio="none">
+                            <defs>
+                                <marker id="arrowhead" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+                                    <polygon points="0 0, 10 4, 0 8" fill="#2563eb"/>
+                                </marker>
+                                <marker id="arrowhead-purple" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+                                    <polygon points="0 0, 10 4, 0 8" fill="#9333ea"/>
+                                </marker>
+                                <linearGradient id="water-grad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0" stop-color="#a6d8f0"/>
+                                    <stop offset="1" stop-color="#5fa8d3"/>
+                                </linearGradient>
+                                <linearGradient id="coast-grad" x1="0" y1="0" x2="1" y2="0">
+                                    <stop offset="0" stop-color="#2f6f9e"/>
+                                    <stop offset="1" stop-color="#bfe6f5"/>
+                                </linearGradient>
+                            </defs>
+
+                            <!-- 波场层（水体、沙滩、波峰线、惠更斯子波） -->
+                            <g id="water-group">
+                                <rect id="water-bg" x="0" y="0" width="1400" height="1040" fill="url(#water-grad)"/>
+                                <rect id="coast-bg" x="0" y="0" width="1400" height="1040" fill="url(#coast-grad)" style="display:none"/>
+                                <rect id="coast-sand" x="940" y="0" width="460" height="1040" fill="#f2d58f" style="display:none"/>
+                                <line id="coast-surf" x1="940" y1="0" x2="940" y2="1040" stroke="rgba(255,255,255,0.85)" stroke-width="4" style="display:none"/>
+                                <path id="medium2-fill" fill="rgba(255,255,255,0.16)" style="display:none"/>
+                                <g id="wavelets-group">
+                                    <path id="wavelet-arcs" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.8"/>
+                                    <path id="envelope-line" fill="none" stroke-width="3" stroke-dasharray="10,6" style="display:none"/>
+                                </g>
+                                <path id="crest-glow" fill="none" stroke="rgba(255,255,255,0.21)" stroke-width="6" stroke-linecap="round"/>
+                                <path id="crest-core" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="2.1" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- 光线（入射/反射方向） -->
+                            <g id="rays-group">
+                                <line id="incident-ray" stroke="#2563eb" stroke-width="3" marker-end="url(#arrowhead)"/>
+                                <line id="reflected-ray" stroke="#2563eb" stroke-width="3" marker-end="url(#arrowhead-purple)"/>
+                                <path id="coast-ray" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" marker-end="url(#arrowhead)"/>
+                            </g>
+
+                            <!-- 法线 -->
+                            <g id="normal-group">
+                                <line id="normal-line" stroke="#ef4444" stroke-width="2" stroke-dasharray="10,5"/>
+                                <text id="normal-label" fill="#ef4444" font-size="18" style="paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round">法线</text>
+                            </g>
+
+                            <!-- 角度标记 -->
+                            <g id="angles-group">
+                                <path id="incident-angle-arc" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
+                                <text id="incident-angle-text" fill="#f59e0b" font-size="18" style="paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round">入射角</text>
+                                <path id="reflected-angle-arc" fill="none" stroke="#10b981" stroke-width="2.5"/>
+                                <text id="reflected-angle-text" fill="#10b981" font-size="18" style="paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round">反射角</text>
+                            </g>
+
+                            <!-- 木板（斜向放置，两端延伸至水槽边界） -->
+                            <g id="plank-group">
+                                <rect id="plank-hit" x="0" y="-30" width="0" height="60" fill="transparent" pointer-events="all"/>
+                                <rect id="plank" x="0" y="-9" width="0" height="18"
+                                      fill="#c08a5a" stroke="#8a5a33" stroke-width="2"/>
+                            </g>
+
+                            <!-- 分界面（仅折射模式显示） -->
+                            <g id="interface-group" style="display:none">
+                                <line id="interface-hit" stroke="transparent" stroke-width="30" pointer-events="stroke"/>
+                                <line id="interface-line" stroke="#0f766e" stroke-width="4"/>
+                                <text id="interface-label" fill="#0f766e" font-size="20" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round">分界面</text>
+                                <text id="medium1-label" fill="#334155" font-size="22" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round">介质1</text>
+                                <text id="medium2-label" fill="#334155" font-size="22" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round">介质2</text>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- 右侧控制页 -->
+                <div id="control-page">
+                    <div class="card">
+                        <div class="button-container">
+                            <button class="mode-tab active" data-mode="reflect">反射</button>
+                            <button class="mode-tab" data-mode="refract">折射</button>
+                            <button class="mode-tab" data-mode="coast">海岸</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>参数控制</h3>
+                        <div class="control-section">
+                            <div class="slider-container">
+                                <label><span id="waveSpeedLabel">波速</span> <i class="math-var">v</i><sub class="math-sub" id="waveSpeedSub" style="display:none">1</sub> = <span id="waveSpeedValue">5</span> m/s</label>
+                                <input type="range" id="waveSpeed" min="50" max="200" step="10" value="100">
+                            </div>
+                            <div class="slider-container">
+                                <label><span id="plankAngleLabel">木板倾角</span> <span id="plankAngleSym"></span>: <span id="plankAngleValue">45</span>°</label>
+                                <input type="range" id="plankAngle" min="20" max="70" step="1" value="45">
+                            </div>
+                            <div class="slider-container" id="waveSpeed2Container" style="display:none">
+                                <label>介质 2 波速 <i class="math-var">v</i><sub class="math-sub">2</sub> = <span id="waveSpeed2Value">3.5</span> m/s</label>
+                                <input type="range" id="waveSpeed2" min="40" max="160" step="5" value="70">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>显示选项</h3>
+                        <div class="control-section">
+                            <div class="checkbox-container">
+                                <input type="checkbox" id="showRays">
+                                <label for="showRays">显示传播方向</label>
+                            </div>
+                            <div class="checkbox-container">
+                                <input type="checkbox" id="showNormal">
+                                <label for="showNormal">显示法线</label>
+                            </div>
+                            <div class="checkbox-container">
+                                <input type="checkbox" id="showWavelets">
+                                <label for="showWavelets">显示惠更斯子波</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="button-container">
+                            <button class="control-button btn-play-pause" id="playPauseBtn">
+                                <svg viewBox="0 0 24 24" fill="currentColor">
+                                    <path id="playIcon" d="M8 5v14l11-7z"/>
+                                    <path id="pauseIcon" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" style="display:none"/>
+                                </svg>
+                                <span id="playPauseText">播放</span>
+                            </button>
+                            <button class="control-button btn-reset" id="resetBtn">
+                                <svg viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                                </svg>
+                                重置
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <a href="#" class="menu-link" title="查看说明文档">
+                <svg viewBox="0 0 24 24">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                </svg>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const app = document.getElementById('app');
+            const appContainer = document.getElementById('app-container');
+
+            // ============ 显示画布与标注层 ============
+            const W = 1400, H = 1040;
+
+            // SVG 波场元素
+            const waterBg = document.getElementById('water-bg');
+            const coastBg = document.getElementById('coast-bg');
+            const coastSand = document.getElementById('coast-sand');
+            const coastSurf = document.getElementById('coast-surf');
+            const medium2Fill = document.getElementById('medium2-fill');
+            const waveletsGroup = document.getElementById('wavelets-group');
+            const waveletArcs = document.getElementById('wavelet-arcs');
+            const envelopeLine = document.getElementById('envelope-line');
+            const crestGlow = document.getElementById('crest-glow');
+            const crestCore = document.getElementById('crest-core');
+
+            // SVG 标注元素
+            const incidentRay = document.getElementById('incident-ray');
+            const reflectedRay = document.getElementById('reflected-ray');
+            const normalLine = document.getElementById('normal-line');
+            const normalLabel = document.getElementById('normal-label');
+            const incidentAngleArc = document.getElementById('incident-angle-arc');
+            const reflectedAngleArc = document.getElementById('reflected-angle-arc');
+            const incidentAngleText = document.getElementById('incident-angle-text');
+            const reflectedAngleText = document.getElementById('reflected-angle-text');
+            const plankGroup = document.getElementById('plank-group');
+            const plankRect = document.getElementById('plank');
+            const plankHit = document.getElementById('plank-hit');
+            const interfaceGroup = document.getElementById('interface-group');
+            const interfaceLine = document.getElementById('interface-line');
+            const interfaceHit = document.getElementById('interface-hit');
+            const overlayEl = document.getElementById('overlay');
+            const interfaceLabel = document.getElementById('interface-label');
+            const medium1Label = document.getElementById('medium1-label');
+            const medium2Label = document.getElementById('medium2-label');
+            const raysGroup = document.getElementById('rays-group');
+            const normalGroup = document.getElementById('normal-group');
+            const anglesGroup = document.getElementById('angles-group');
+
+            // ============ 控件 ============
+            const waveSpeedSlider = document.getElementById('waveSpeed');
+            const plankAngleSlider = document.getElementById('plankAngle');
+            const waveSpeed2Container = document.getElementById('waveSpeed2Container');
+            const waveSpeed2Slider = document.getElementById('waveSpeed2');
+            const plankAngleLabel = document.getElementById('plankAngleLabel');
+            const waveSpeed2Value = document.getElementById('waveSpeed2Value');
+            const waveSpeedValue = document.getElementById('waveSpeedValue');
+            const plankAngleValue = document.getElementById('plankAngleValue');
+            const plankAngleSym = document.getElementById('plankAngleSym');
+            const waveSpeedLabel = document.getElementById('waveSpeedLabel');
+            const waveSpeedSub = document.getElementById('waveSpeedSub');
+
+            const showRaysCheckbox = document.getElementById('showRays');
+            const showNormalCheckbox = document.getElementById('showNormal');
+            const showWaveletsCheckbox = document.getElementById('showWavelets');
+            const coastRay = document.getElementById('coast-ray');
+
+            const modeTabs = document.querySelectorAll('.mode-tab');
+
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const playIcon = document.getElementById('playIcon');
+            const pauseIcon = document.getElementById('pauseIcon');
+            const playPauseText = document.getElementById('playPauseText');
+
+            // ============ 几何波线模型（惠更斯原理） ============
+            // 不做数值求解：入射平面波沿 +x 传播，波峰为竖直直线；
+            // 反射模式：木板按镜面反射产生反射波峰直线；
+            // 折射模式：界面各点发出惠更斯子波，包络为斯涅尔方向的折射波峰直线
+            const SRC_X = 0;           // 波源位于水槽左边缘（波峰最左可见位置，px）
+
+            // 物理参数
+            const frequency = 1;                          // 频率固定 1 Hz
+            let waveSpeed = parseFloat(waveSpeedSlider.value);
+            let waveSpeed2 = parseFloat(waveSpeed2Slider.value); // 介质2波速（仅折射模式）
+            let plankBeta = 45;                          // 反射模式：木板相对水平方向的倾角，滑块显示其相对竖直的值（β-90，范围 ±50）
+            let refrTilt = 45;                         // 折射模式：分界面相对竖直方向的倾角（-50°–50°，0 为竖直界面）
+            let coastAlpha = 35;                       // 海岸模式：初始波传播方向与岸线法线（水平）的夹角，°
+            let mode = 'reflect'; // 'reflect' 反射（木板） | 'refract' 折射（分界面） | 'coast' 海岸（梯度折射）
+
+            // 木板几何：反射时视为无限长，视觉矩形取足够大的固定半长，
+            // 保证 20°–70° 倾角范围内两端始终伸出画布（端点不出现在水面上）
+            // PLANK_THICK 必须与 SVG rect 的 height（18）一致
+            const PLANK_CX = 940, PLANK_CY = 520, PLANK_THICK = 18;
+            const PLANK_LEN = 2000;
+            const CREST_GAP = 3; // 波峰圆头线帽相对反射面外移的间隙（约半个波峰线宽）
+            // 海岸模式：岸线向水体一侧的变浅过渡带宽度与折射分层数（等深线与海岸线平行）
+            const COAST_D = 640, COAST_K = 5;
+            // 折射分界面标签定位用的边界包围盒
+            const TANK_X_MIN = 150, TANK_X_MAX = W + 60, TANK_Y_MIN = -60, TANK_Y_MAX = H + 60;
+
+            // 动画状态（time 从 0 开始：展示波从左侧产生、波前向右推进建立的过程）
+            let isPlaying = false;
+            let time = 0;
+            let lastTimestamp = 0;
+
+            // 当前模式下界面相对水平方向的有效倾角（度）
+            // 反射：木板 β；折射：以竖直界面为基准 90°±倾角
+            function interfaceBetaDeg() {
+                return mode === 'refract' ? 90 + refrTilt : plankBeta;
+            }
+
+            // 分界面方向与边界包围盒的交点参数（slab 法），t 参数仅用于界面标签定位
+            function plankGeometry(betaDeg = interfaceBetaDeg()) {
+                const beta = betaDeg * Math.PI / 180;
+                const dx = Math.cos(beta), dy = Math.sin(beta);
+                const tX1 = (TANK_X_MIN - PLANK_CX) / dx, tX2 = (TANK_X_MAX - PLANK_CX) / dx;
+                const tY1 = (TANK_Y_MIN - PLANK_CY) / dy, tY2 = (TANK_Y_MAX - PLANK_CY) / dy;
+                return {
+                    dx, dy,
+                    tEnter: Math.max(Math.min(tX1, tX2), Math.min(tY1, tY2)),
+                    tExit: Math.min(Math.max(tX1, tX2), Math.max(tY1, tY2))
+                };
+            }
+
+            // 折射方向：斯涅尔定律矢量形式 d_t = η·di + (η·cosθi − cosθt)·N1
+            // η = v2/v1，N1 为指向入射侧的界面单位法线，di = (1, 0)
+            // 返回 { TIR, thetaT, tx, ty, N1x, N1y }；sinθt > 1 时发生全反射
+            function refractDir() {
+                const beta = interfaceBetaDeg() * Math.PI / 180;
+                const eta = waveSpeed2 / waveSpeed;
+                const n0x = -Math.sin(beta), n0y = Math.cos(beta);
+                // 入射侧：波源点 (SRC_X, H/2) 相对界面中心位于法线 n0 的哪一侧
+                const sSide = Math.sign((SRC_X - PLANK_CX) * n0x + (H / 2 - PLANK_CY) * n0y) || 1;
+                const N1x = sSide * n0x, N1y = sSide * n0y;
+                const cosI = -N1x;                                   // di = (1,0) 与法线夹角余弦
+                const sinI = Math.sqrt(Math.max(0, 1 - cosI * cosI));
+                const sinT = eta * sinI;
+                if (sinT > 1) return { TIR: true, thetaT: NaN, tx: 0, ty: 0, N1x, N1y };
+                const cosT = Math.sqrt(1 - sinT * sinT);
+                const k = eta * cosI - cosT;
+                return {
+                    TIR: false,
+                    thetaT: Math.asin(sinT) * 180 / Math.PI,
+                    tx: eta + k * N1x,
+                    ty: k * N1y,
+                    N1x, N1y
+                };
+            }
+
+            // 通用斯涅尔折射：入射方向 d 经法线 n（指向入射侧）的界面，
+            // 波速比 eta = v_t/v_i < 1 时向法线偏折，返回折射后的单位方向
+            function snellDir(dx, dy, eta, nx, ny) {
+                const cosI = -(dx * nx + dy * ny);
+                const sinT = eta * Math.sqrt(Math.max(0, 1 - cosI * cosI));
+                const cosT = Math.sqrt(1 - sinT * sinT);
+                const k = eta * cosI - cosT;
+                return [eta * dx + k * nx, eta * dy + k * ny];
+            }
+
+            // 渲染：水面背景 + 几何波峰线
+            // 反射模式：入射竖直线族 + 反射斜线族；折射模式：入射线族 + 折射线族（斯涅尔方向）
+            function render() {
+                const lambda = waveSpeed / frequency;
+                const beta = interfaceBetaDeg() * Math.PI / 180;
+                const isRefract = mode === 'refract';
+                const isCoast = mode === 'coast';
+
+                if (isCoast) {
+                    // 海岸线固定竖直于 x=PLANK_CX：右侧为黄色沙滩，左侧水体由远海（深）至近岸（浅）
+                    waterBg.style.display = 'none';
+                    coastBg.style.display = '';
+                    coastSand.style.display = '';
+                    coastSurf.style.display = '';
+                } else {
+                    // 水面背景
+                    waterBg.style.display = '';
+                    coastBg.style.display = 'none';
+                    coastSand.style.display = 'none';
+                    coastSurf.style.display = 'none';
+                }
+                const eta = waveSpeed2 / waveSpeed;
+                const rd = isRefract ? refractDir() : { TIR: false };
+                const tanB = Math.tan(beta);
+                const rx = Math.cos(2 * beta), ry = Math.sin(2 * beta); // 反射波传播方向
+                // 入射侧：用波源点与界面中心在法线方向上的点积判定（β>90° 时"上下方"判定会翻转）
+                const n0x = -Math.sin(beta), n0y = Math.cos(beta);
+                const srcSide = Math.sign((SRC_X - PLANK_CX) * n0x + (H / 2 - PLANK_CY) * n0y) || 1;
+
+                // 法线 N1 指向入射侧；反射面取木板朝向波源的前表面（中心线沿 N1 偏移半板厚），
+                // 折射分界面无厚度、偏移为 0。木板按无限长处理
+                const N1x = srcSide * -Math.sin(beta), N1y = srcSide * Math.cos(beta);
+                const surfOff = isRefract ? 0 : PLANK_THICK / 2;
+                const SX = PLANK_CX + N1x * surfOff, SY = PLANK_CY + N1y * surfOff; // 反射面/界面上的参考点
+                const ySurf = x => SY + tanB * (x - SX);            // 实际发生反射/折射的面
+                // 波峰绘制面：反射模式下再沿入射侧法线外移 CREST_GAP，补偿圆头线帽埋入木板描边
+                const crestOff = isRefract ? 0 : surfOff + CREST_GAP;
+                const CXp = PLANK_CX + N1x * crestOff, CYp = PLANK_CY + N1y * crestOff;
+                const yCrest = x => CYp + tanB * (x - CXp);
+                // 接触点横坐标范围为 [SRC_X, X0]：木板/界面无限长，但波峰只存在于波源右侧
+                // 界面竖直（正入射）：波峰与界面平行，不存在沿界面扫掠的接触点，波峰按一维反射/透射处理
+                const normalInc = !isCoast && Math.abs(Math.cos(beta)) < 1e-9;
+
+                // 介质2 区域着色（折射模式：介质2 波速较小水较浅，颜色更浅蓝）
+                if (isRefract) {
+                    const { dx, dy } = plankGeometry();
+                    const n2x = srcSide * Math.sin(beta), n2y = -srcSide * Math.cos(beta); // 指向介质2
+                    const F = 3000;
+                    medium2Fill.setAttribute('d',
+                        `M ${PLANK_CX - dx * F} ${PLANK_CY - dy * F}` +
+                        ` L ${PLANK_CX + dx * F} ${PLANK_CY + dy * F}` +
+                        ` L ${PLANK_CX + dx * F + n2x * F} ${PLANK_CY + dy * F + n2y * F}` +
+                        ` L ${PLANK_CX - dx * F + n2x * F} ${PLANK_CY - dy * F + n2y * F} Z`);
+                    medium2Fill.setAttribute('fill', vColor(waveSpeed2));
+                    medium2Fill.style.display = '';
+                } else {
+                    medium2Fill.style.display = 'none';
+                }
+
+                const X0 = SRC_X + waveSpeed * time;              // 波前位置
+                const nMax = Math.floor((X0 - SRC_X) / lambda);   // 已发出的波峰数
+
+                // ============ 惠更斯子波包绘制 ============
+                // 入射波前扫过反射面（木板前表面 / 分界面）时，接触点发出半球面子波，包络形成新波前
+                // （海岸模式为连续梯度折射，不绘制子波）
+                if (!isCoast && !normalInc && showWaveletsCheckbox.checked && X0 > SRC_X) {
+                    // 惠更斯原理：接触点扫过界面时，在历史接触点留下子波源。
+                    // 波前每周期推进 λ，故界面上的子波源为固定点 x = SRC_X + m·λ（不随时间移动），
+                    // 子波半径 = v·(t − t_m) = (X0−SRC_X) − m·λ，随时间按波速逐渐变大；
+                    // 最新子波（m≈nMax）在当前波前接触点附近诞生，半径≈0
+                    waveletsGroup.style.display = '';
+                    let arcsD = '';
+                    for (let m = 0; m <= nMax; m++) {
+                        const x = SRC_X + m * lambda;              // 固定圆心 x
+                        const r = (X0 - SRC_X) - m * lambda;       // 半径随时间增长
+                        if (r < 2 || r > W + H) continue;          // 剔除未诞生/已覆盖全画布的子波
+                        const y = ySurf(x);
+                        // 只画圆心在画布内的子波：界面无限长，画布外接触点的子波弧虽伸入画布，
+                        // 但圆心不可见，看起来像悬空无源的"另一组波"，教学演示中予以剔除
+                        if (x < 0 || x > W || y < 0 || y > H) continue;
+                        if (y - r > H || y + r < 0 || x - r > W || x + r < 0) continue; // 画布外剔除
+
+                        let rr, baseAng;
+                        if (isRefract && !rd.TIR) {
+                            // 折射子波：在介质2中，半径按比例 eta 缩小，朝向介质2一侧
+                            rr = r * eta;
+                            if (rr < 2) continue;
+                            baseAng = Math.atan2(-N1y, -N1x);
+                        } else {
+                            // 反射子波：在入射侧，朝向入射侧
+                            rr = r;
+                            baseAng = Math.atan2(N1y, N1x);
+                        }
+                        // 半圆弧（A 命令，sweep=1 对应 canvas 顺时针弧）
+                        const sx = x + rr * Math.cos(baseAng - Math.PI / 2), sy = y + rr * Math.sin(baseAng - Math.PI / 2);
+                        const ex = x + rr * Math.cos(baseAng + Math.PI / 2), ey = y + rr * Math.sin(baseAng + Math.PI / 2);
+                        arcsD += `M ${sx} ${sy} A ${rr} ${rr} 0 0 1 ${ex} ${ey} `;
+                    }
+                    waveletArcs.setAttribute('d', arcsD);
+
+                    // 包络线：通过当前接触点，沿波前方向向对应半平面延伸（最新的反射/折射波前）
+                    const xc = X0, yc = ySurf(X0);
+                    if (isRefract && !rd.TIR) {
+                        // 折射包络线（紫色），方向垂直于折射方向、朝向介质2
+                        let ex = -rd.ty, ey = rd.tx;
+                        if (ex * -N1x + ey * -N1y < 0) { ex = -ex; ey = -ey; }
+                        envelopeLine.setAttribute('stroke', 'rgba(147, 51, 234, 0.9)');
+                        const envSeg = rayClip(xc, yc, ex, ey);
+                        if (envSeg) {
+                            envelopeLine.setAttribute('d', `M ${envSeg[0]} ${envSeg[1]} L ${envSeg[2]} ${envSeg[3]}`);
+                            envelopeLine.style.display = '';
+                        } else envelopeLine.style.display = 'none';
+                    } else {
+                        // 反射包络线（绿色），方向垂直于反射方向、朝向入射侧
+                        let ex = -ry, ey = rx;
+                        if (ex * N1x + ey * N1y < 0) { ex = -ex; ey = -ey; }
+                        envelopeLine.setAttribute('stroke', 'rgba(16, 185, 129, 0.9)');
+                        const envSeg = rayClip(xc, yc, ex, ey);
+                        if (envSeg) {
+                            envelopeLine.setAttribute('d', `M ${envSeg[0]} ${envSeg[1]} L ${envSeg[2]} ${envSeg[3]}`);
+                            envelopeLine.style.display = '';
+                        } else envelopeLine.style.display = 'none';
+                    }
+                } else {
+                    waveletsGroup.style.display = 'none';
+                }
+
+                // 收集波峰线段
+                // 反射波是平面波，波前线覆盖整个入射半平面；折射波前线覆盖介质2半平面
+                const segs = [];
+
+                // 半直线与画面边界求交：从点 P 沿单位方向 d 向 t≥0 延伸
+                // 返回 [x1, y1, x2, y2]（起点 P 可能在画布外）或 null
+                function rayClip(px, py, dx, dy) {
+                    let tEnter = -Infinity, tExit = Infinity;
+                    if (Math.abs(dx) > 1e-9) {
+                        const t1 = -px / dx, t2 = (W - px) / dx;
+                        tEnter = Math.max(tEnter, Math.min(t1, t2));
+                        tExit = Math.min(tExit, Math.max(t1, t2));
+                    } else if (px < 0 || px > W) return null;
+
+                    if (Math.abs(dy) > 1e-9) {
+                        const t1 = -py / dy, t2 = (H - py) / dy;
+                        tEnter = Math.max(tEnter, Math.min(t1, t2));
+                        tExit = Math.min(tExit, Math.max(t1, t2));
+                    } else if (py < 0 || py > H) return null;
+
+                    tEnter = Math.max(0, tEnter);
+                    return tEnter <= tExit ? [px + tEnter * dx, py + tEnter * dy, px + tExit * dx, py + tExit * dy] : null;
+                }
+
+                if (isCoast) {
+                    // 海岸模式：海岸线竖直固定，滑块调整初始波传播方向 a0（与水平法线的夹角，带符号）。
+                    // 等深线为与岸线平行的竖直线，波速随深度减小（v ∝ √h），
+                    // 逐层斯涅尔折射使波峰逐渐弯折，趋向与海岸线平行。
+                    // 负角度波形 = 正角度关于屏幕中心横线的镜像：统一用 |a0| 计算几何，最后再镜像，
+                    // 保证正负角度波形严格对称（否则源线过原点，负角度时左下角位于"上游"无波）
+                    const a0 = Math.abs(coastAlpha) * Math.PI / 180;
+                    const layerW = COAST_D / COAST_K;             // 每层水平宽度
+                    const xOf = j => PLANK_CX - COAST_D * (COAST_K + 1 - j) / COAST_K; // 第 j 条等深线（j=K+1 即岸线）
+                    const vOf = j => j === 0 ? waveSpeed : waveSpeed * Math.sqrt(1 - 0.82 * j / COAST_K);
+                    // 传播方向链：法线指向水体 (-1,0)，速度递减故无全反射
+                    const dirs = [[Math.cos(a0), Math.sin(a0)]];
+                    for (let j = 1; j <= COAST_K; j++) {
+                        const [dx0, dy0] = dirs[j - 1];
+                        dirs.push(snellDir(dx0, dy0, vOf(j) / vOf(j - 1), -1, 0));
+                    }
+                    const x1 = xOf(1);
+                    // 斜向入射时平面波还会从顶边(α>0)/底边(α<0)进入画布，
+                    // 只绘制已发出的波峰：n ≤ f·time（p ≥ 0），波前（n=0）右侧为尚未到达的静水；
+                    // 斜向入射时波前从画布顶边(α>0)/底边(α<0)一角斜扫入画布，随时间推进铺满
+                    const nC0 = 0;
+                    const nC1 = Math.floor(X0 / lambda);
+                    for (let n = nC0; n <= nC1; n++) {
+                        const p = X0 - n * lambda;             // 该波峰沿深水传播方向距源的相位距离
+                        const emitDt = n / frequency;          // 该波峰比波前晚发出的时间
+                        const [d0x, d0y] = dirs[0];
+                        const w0x = -d0y, w0y = d0x;           // 深水波峰线方向
+                        const Px = p * d0x, Py = p * d0y;      // 波峰线上的参考点
+
+                        if (Math.abs(w0x) < 1e-9) {
+                            // 垂直入射：波峰始终竖直不偏折；进入过渡带后逐层减速，至岸线停止
+                            if (p < 0 || p > X0) continue;     // 垂直入射只从左边进入，无斜向补线
+                            const tDeep = x1 / vOf(0);         // 波峰从源到达过渡带起点的时间
+                            let pos;
+                            if (time < emitDt + tDeep) {
+                                pos = vOf(0) * (time - emitDt); // 深水中位置
+                            } else {
+                                let rem = time - emitDt - tDeep;
+                                let landed = true;
+                                for (let j = 1; j <= COAST_K; j++) {
+                                    const lt = layerW / vOf(j);
+                                    if (rem < lt) { pos = xOf(j) + vOf(j) * rem; landed = false; break; }
+                                    rem -= lt;
+                                }
+                                if (landed) {
+                                    // 已抵达岸线：停留一个周期（等后继波峰补位）后消失，避免堆积
+                                    if (rem > 1 / frequency) continue;
+                                    pos = PLANK_CX;
+                                }
+                            }
+                            if (pos >= 0 && pos <= W) segs.push([pos, 0, pos, H]);
+                            continue;
+                        }
+
+                        // 深水段：波峰线裁剪到 0 ≤ x ≤ x1、0 ≤ y ≤ H
+                        let lo = -Infinity, hi = Infinity;
+                        const tx0 = (0 - Px) / w0x, tx1 = (x1 - Px) / w0x;
+                        lo = Math.max(lo, Math.min(tx0, tx1));
+                        hi = Math.min(hi, Math.max(tx0, tx1));
+                        if (Math.abs(w0y) > 1e-9) {
+                            const ty0 = (0 - Py) / w0y, ty1 = (H - Py) / w0y;
+                            lo = Math.max(lo, Math.min(ty0, ty1));
+                            hi = Math.min(hi, Math.max(ty0, ty1));
+                        } else if (Py < 0 || Py > H) { lo = 1; hi = 0; }
+                        if (lo <= hi) segs.push([Px + lo * w0x, Py + lo * w0y, Px + hi * w0x, Py + hi * w0y]);
+
+                        // 过渡带各层：波峰在等深线处交接并逐层弯折。
+                        // 斜向平面波列无限长，稳态波场中层段由折射点链（斯涅尔+相位连续）几何决定，
+                        // 折射点沿等深线匀速扫掠，随 p 平移自然运动，无需到达时间门控
+                        let qx = x1, qy = Py + ((x1 - Px) / w0x) * w0y;
+                        for (let j = 1; j <= COAST_K; j++) {
+                            const [djx, djy] = dirs[j];
+                            const wjx = -djy, wjy = djx;
+                            if (Math.abs(wjx) < 1e-6) break;
+                            const xn = xOf(j + 1);
+                            const t = (xn - qx) / wjx;
+                            const fx = qx + t * wjx, fy = qy + t * wjy;
+                            segs.push([qx, qy, fx, fy]);
+                            qx = fx; qy = fy;
+                        }
+                    }
+
+                    // 负角度：所有波峰线段关于屏幕中心横线镜像（y → H - y）
+                    if (coastAlpha < 0) {
+                        for (const s of segs) { s[1] = H - s[1]; s[3] = H - s[3]; }
+                    }
+                } else {
+                    // 法线（单位）：N2 指向介质2（N1 已在前面定义，指向入射侧）
+                    const N2x = -N1x, N2y = -N1y;
+
+                    // 反射波前方向（垂直于反射传播方向），取朝向入射侧的一支
+                    let wfx = -ry, wfy = rx;
+                    if (wfx * N1x + wfy * N1y < 0) { wfx = -wfx; wfy = -wfy; }
+                    // 折射波前方向（垂直于折射传播方向），取朝向介质2的一支（折射模式下有效）
+                    let tfx = 0, tfy = 0;
+                    if (isRefract && !rd.TIR) {
+                        tfx = -rd.ty; tfy = rd.tx;
+                        if (tfx * N2x + tfy * N2y < 0) { tfx = -tfx; tfy = -tfy; }
+                    }
+
+                    if (normalInc) {
+                        if (isRefract) {
+                            // 垂直透射：介质1中为整列竖直波峰；进入介质2后按 η 缩放位置与波长
+                            for (let n = 0; n <= nMax; n++) {
+                                const Xn = X0 - n * lambda;
+                                if (Xn < SRC_X) break;
+                                if (Xn <= PLANK_CX) {
+                                    segs.push([Xn, 0, Xn, H]);
+                                } else {
+                                    const x2 = PLANK_CX + eta * (Xn - PLANK_CX);
+                                    if (x2 <= W) segs.push([x2, 0, x2, H]);
+                                }
+                            }
+                        } else {
+                            // 垂直镜面反射：波峰到达木板前表面后原路返回，位置关于表面对称
+                            const face = PLANK_CX + PLANK_THICK / 2 + CREST_GAP; // 前表面绘制位置
+                            for (let n = 0; n <= nMax; n++) {
+                                const Xn = X0 - n * lambda;
+                                if (Xn < SRC_X) break;
+                                if (Xn <= face) {
+                                    segs.push([Xn, 0, Xn, H]);           // 尚未到达的入射波峰
+                                } else {
+                                    const xr = 2 * face - Xn;            // 已反射波峰
+                                    if (xr >= 0) segs.push([xr, 0, xr, H]);
+                                }
+                            }
+                        }
+                    } else {
+                    // 斜入射反射的物理裁剪（惠更斯原理）：入射波前与界面的接触点沿界面扫掠，
+                    // 只有已接触过的界面点才发出反射子波，故第 n 条波峰的反射波前线段应从接触点
+                    // 沿波前方向 w_f 延伸有限长度 L = |cotθ|·(Xn − SRC_X)，而不是瞬间铺满画布。
+                    // cotθ = −N1x/|N1y|（入射方向 (1,0)）；界面无限长，波峰从波源发出即接触界面，
+                    // 故生长起点为 SRC_X（而非界面与画布边界的交点——平缓界面时该交点远在画布外）
+                    const cotT = -N1x / Math.abs(N1y);
+                    const reflDirX = Math.sign(cotT) * wfx, reflDirY = Math.sign(cotT) * wfy;
+                    for (let n = 0; n <= nMax; n++) {
+                        const Xn = X0 - n * lambda;
+                        if (Xn < SRC_X) break;
+                        const yq = yCrest(Xn);   // 波峰端点（外移补偿线帽，不埋入木板）
+
+                        // 入射波峰：竖直线在入射半平面内的部分（按法线竖直分量的符号选侧）
+                        if (Math.abs(N1y) > 1e-6) {
+                            if (N1y > 0) {
+                                if (yq < H) segs.push([Xn, Math.max(0, yq), Xn, H]);
+                            } else {
+                                if (yq > 0) segs.push([Xn, 0, Xn, Math.min(H, yq)]);
+                            }
+                        } else if ((Xn - PLANK_CX) * N1x >= 0) {
+                            segs.push([Xn, 0, Xn, H]); // 界面近竖直：整列都在入射侧
+                        }
+
+                        // 反射波峰：从接触点沿 w_f 延伸有限长度，随接触扫掠逐渐变长
+                        if (!isRefract || rd.TIR) {
+                            const L = Math.abs(cotT) * (Xn - SRC_X);
+                            if (L > 1) {
+                                const seg = rayClip(Xn, yq, reflDirX, reflDirY);
+                                if (seg) {
+                                    const ddx = seg[2] - seg[0], ddy = seg[3] - seg[1];
+                                    const fullLen = Math.sqrt(ddx * ddx + ddy * ddy);
+                                    if (L < fullLen) {
+                                        const r = L / fullLen;
+                                        segs.push([Xn, yq, Xn + ddx * r, yq + ddy * r]);
+                                    } else {
+                                        segs.push(seg);
+                                    }
+                                }
+                            }
+                        }
+
+                        // 折射波峰：同样的惠更斯裁剪——从接触点向介质2逐渐变长，
+                        // 生长速度为介质2波速 v2，故 L = (v2/v1)·cot(θt)·(Xn − SRC_X)
+                        if (isRefract && !rd.TIR) {
+                            const Lr = eta / Math.tan(rd.thetaT * Math.PI / 180) * (Xn - SRC_X);
+                            if (Lr > 1) {
+                                const seg = rayClip(Xn, yq, tfx, tfy);
+                                if (seg) {
+                                    const ddx = seg[2] - seg[0], ddy = seg[3] - seg[1];
+                                    const fullLen = Math.sqrt(ddx * ddx + ddy * ddy);
+                                    if (Lr < fullLen) {
+                                        const r = Lr / fullLen;
+                                        segs.push([Xn, yq, Xn + ddx * r, yq + ddy * r]);
+                                    } else {
+                                        segs.push(seg);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    }
+                }
+
+                // 两遍描边：外圈淡晕 + 内芯亮线，模拟水波槽波峰观感
+                let crestD = '';
+                for (const [x1, y1, x2, y2] of segs) {
+                    crestD += `M ${x1} ${y1} L ${x2} ${y2} `;
+                }
+                crestGlow.setAttribute('d', crestD);
+                crestCore.setAttribute('d', crestD);
+            }
+
+            // ============ 标注层（光线、法线、角度弧） ============
+            function polar(cx, cy, r, a) {
+                return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+            }
+
+            // 在 a1、a2 两方向间绘制劣弧（屏幕坐标，y 向下）
+            function describeArc(cx, cy, r, a1, a2) {
+                let d = (a2 - a1) % (2 * Math.PI);
+                if (d < 0) d += 2 * Math.PI;
+                let start = a1, end = a2;
+                if (d > Math.PI) { start = a2; end = a1; d = 2 * Math.PI - d; }
+                const p1 = polar(cx, cy, r, start);
+                const p2 = polar(cx, cy, r, end);
+                return `M ${p1.x} ${p1.y} A ${r} ${r} 0 0 1 ${p2.x} ${p2.y}`;
+            }
+
+            // 波速→水色映射：浅蓝=浅水=小波速，深蓝=深水=大波速（v 满量程 0~200）
+            function vColorRGB(v) {
+                const t = Math.max(0, Math.min(1, v / 200));
+                const light = [191, 230, 245], dark = [47, 111, 158];
+                return light.map((l, i) => Math.round(l + (dark[i] - l) * t));
+            }
+            function vColor(v) {
+                const c = vColorRGB(v);
+                return `rgb(${c[0]},${c[1]},${c[2]})`;
+            }
+
+            // 反射/折射模式水体着色：纯色，介质1 波速 waveSpeed，颜色随波速深浅变化
+            function updateWaterGradient() {
+                waterBg.setAttribute('fill', vColor(waveSpeed));
+            }
+
+            // 海岸模式背景按各层波速着色：深水区最深，逐层向岸变浅；波速滑块改变时整体色调对应变化
+            function updateCoastGradient() {
+                const grad = document.getElementById('coast-grad');
+                const layerW = COAST_D / COAST_K;
+                const vOf = j => j === 0 ? waveSpeed : waveSpeed * Math.sqrt(1 - 0.82 * j / COAST_K);
+                const xOf = j => PLANK_CX - COAST_D * (COAST_K + 1 - j) / COAST_K;
+                // 深水区两端均匀 c(v0)，各层中点放 stop 使层间平滑过渡，岸线前保持 c(v5)
+                const stops = [[0, vOf(0)], [150 / W, vOf(0)]];
+                for (let j = 1; j <= COAST_K; j++) stops.push([(xOf(j) + layerW / 2) / W, vOf(j)]);
+                stops.push([PLANK_CX / W, vOf(COAST_K)]);
+                grad.innerHTML = '';
+                for (const [off, v] of stops) {
+                    const s = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+                    s.setAttribute('offset', off.toFixed(4));
+                    s.setAttribute('stop-color', vColor(v));
+                    grad.appendChild(s);
+                }
+            }
+
+            function updateOverlay() {
+                const beta = interfaceBetaDeg() * Math.PI / 180;
+                const isRefract = mode === 'refract';
+                const isCoast = mode === 'coast';
+                const { dx, dy, tEnter, tExit } = plankGeometry();
+                const nx = -Math.sin(beta), ny = Math.cos(beta); // 法线方向（指向入射侧）
+                const cx = PLANK_CX, cy = PLANK_CY;              // 入射点取板/界面中心
+
+                if (isCoast) {
+                    // 海岸模式：岸线已在画布绘制（竖直 x=cx），标签竖排贴在沙滩一侧
+                    interfaceLine.style.display = 'none';
+                    interfaceHit.style.display = 'none'; // 海岸模式不可拖拽分界面
+                    interfaceLabel.setAttribute('transform', `translate(${cx + 16} ${150}) rotate(90)`);
+                    interfaceLabel.setAttribute('y', 0);
+                    medium1Label.style.display = 'none';
+                    medium2Label.style.display = 'none';
+                } else if (isRefract) {
+                    // 分界面：贯穿水槽的直线 + 标签与介质标注
+                    interfaceLine.style.display = '';
+                    interfaceHit.style.display = '';
+                    interfaceLine.setAttribute('x1', cx - dx * 2000);
+                    interfaceLine.setAttribute('y1', cy - dy * 2000);
+                    interfaceLine.setAttribute('x2', cx + dx * 2000);
+                    interfaceLine.setAttribute('y2', cy + dy * 2000);
+                    interfaceHit.setAttribute('x1', cx - dx * 2000);
+                    interfaceHit.setAttribute('y1', cy - dy * 2000);
+                    interfaceHit.setAttribute('x2', cx + dx * 2000);
+                    interfaceHit.setAttribute('y2', cy + dy * 2000);
+                    const t0 = tEnter + 0.25 * (tExit - tEnter);
+                    // 标签顺界面排列，旋转角规范到 [-90°,90°] 保证近竖直界面时文字不倒置
+                    const labRot = interfaceBetaDeg() > 90 ? interfaceBetaDeg() - 180 : interfaceBetaDeg();
+                    interfaceLabel.setAttribute('transform', `translate(${cx + dx * t0} ${cy + dy * t0}) rotate(${labRot})`);
+                    interfaceLabel.setAttribute('y', -14);
+                    medium1Label.style.display = '';
+                    medium2Label.style.display = '';
+                    medium1Label.setAttribute('x', cx + nx * 320);
+                    medium1Label.setAttribute('y', cy + ny * 320);
+                    medium2Label.setAttribute('x', cx - nx * 320);
+                    medium2Label.setAttribute('y', cy - ny * 320);
+                } else {
+                    // 木板（无限长视觉：固定大长度，两端始终伸出画布，旋转过程中始终遮挡整个水面）
+                    plankGroup.setAttribute('transform', `translate(${cx} ${cy}) rotate(${plankBeta})`);
+                    plankRect.setAttribute('x', -PLANK_LEN);
+                    plankRect.setAttribute('width', 2 * PLANK_LEN);
+                    plankHit.setAttribute('x', -PLANK_LEN);
+                    plankHit.setAttribute('width', 2 * PLANK_LEN);
+                }
+
+                if (isCoast) {
+                    // 海岸模式：传播方向为穿过各波峰中点的弯曲路径（逐层斯涅尔折射）
+                    // 与 render 一致：用 |a0| 计算，负角度最后关于屏幕中心横线镜像
+                    const a0 = Math.abs(coastAlpha) * Math.PI / 180;
+                    const layerW = COAST_D / COAST_K;
+                    const xOf = j => PLANK_CX - COAST_D * (COAST_K + 1 - j) / COAST_K;
+                    const vOf = j => j === 0 ? waveSpeed : waveSpeed * Math.sqrt(1 - 0.82 * j / COAST_K);
+                    const dirs = [[Math.cos(a0), Math.sin(a0)]];
+                    for (let j = 1; j <= COAST_K; j++) {
+                        const [dx0, dy0] = dirs[j - 1];
+                        dirs.push(snellDir(dx0, dy0, vOf(j) / vOf(j - 1), -1, 0));
+                    }
+                    // 取穿过岸线中点的中心光线，从岸线反推至深水，得到逐层折点
+                    const pts = [[PLANK_CX, H / 2]];
+                    let px = PLANK_CX, py = H / 2;
+                    for (let j = COAST_K; j >= 1; j--) {
+                        const [djx, djy] = dirs[j];
+                        const xn = xOf(j);
+                        const t = (xn - px) / djx;
+                        py += t * djy;
+                        px = xn;
+                        pts.unshift([px, py]);
+                    }
+                    const [d0x, d0y] = dirs[0];
+                    const t0 = (0 - px) / d0x;
+                    py += t0 * d0y;
+                    pts.unshift([0, py]);
+                    // 负角度：折点关于屏幕中心横线镜像，与波峰线保持一致
+                    if (coastAlpha < 0) {
+                        for (const p of pts) p[1] = H - p[1];
+                    }
+                    // Catmull-Rom 样条转三次贝塞尔，生成平滑曲线
+                    let pd = `M ${pts[0][0]} ${pts[0][1]}`;
+                    for (let i = 0; i < pts.length - 1; i++) {
+                        const p0 = pts[i - 1] || pts[i];
+                        const p1 = pts[i];
+                        const p2 = pts[i + 1];
+                        const p3 = pts[i + 2] || p2;
+                        const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+                        const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+                        const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+                        const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+                        pd += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+                    }
+                    coastRay.setAttribute('d', pd);
+                    coastRay.style.display = '';
+
+                    // 水深着色：背景蓝色随波速分布动态变化（浅蓝=浅水=小波速）
+                    updateCoastGradient();
+
+                    // 海岸模式无直线光线/法线/角度标注，仅显示弯曲传播路径
+                    incidentRay.style.display = 'none';
+                    reflectedRay.style.display = 'none';
+                    normalLine.style.display = 'none';
+                    normalLabel.style.display = 'none';
+                    incidentAngleArc.style.display = 'none';
+                    incidentAngleText.style.display = 'none';
+                    reflectedAngleArc.style.display = 'none';
+                    reflectedAngleText.style.display = 'none';
+                    return;
+                }
+
+                // 反射/折射模式：恢复直线光线/法线/角度显示，隐藏海岸曲线
+                updateWaterGradient(); // 水体颜色随波速变化（浅蓝=浅水=小波速）
+                coastRay.style.display = 'none';
+                incidentRay.style.display = '';
+                reflectedRay.style.display = '';
+                normalLine.style.display = '';
+                normalLabel.style.display = '';
+                incidentAngleArc.style.display = '';
+                incidentAngleText.style.display = '';
+                reflectedAngleArc.style.display = '';
+                reflectedAngleText.style.display = '';
+
+                // 反射/折射发生点：反射时为木板前表面（朝波源一侧）与中心水平线的交点，
+                // 折射时为分界面中心
+                let ax = cx, ay = cy;
+                if (!isRefract) {
+                    // 入射侧：波源点与界面中心在法线方向上的点积（β>90° 时"上下方"判定会翻转）
+                    const n0x = -Math.sin(beta), n0y = Math.cos(beta);
+                    const sSide = Math.sign((SRC_X - cx) * n0x + (H / 2 - cy) * n0y) || 1;
+                    const nnx = sSide * n0x, nny = sSide * n0y;
+                    const off = PLANK_THICK / 2;
+                    const sx = cx + nnx * off, sy = cy + nny * off;
+                    ax = Math.abs(Math.sin(beta)) > 1e-6 ? sx + (cy - sy) / Math.tan(beta) : sx;
+                }
+                // 入射点（反射模式为木板前表面中心，折射模式为界面中心）
+                const Px = ax, Py = ay;
+
+                // 入射光线（自水槽左边缘水平向右，止于反射面/界面）
+                incidentRay.setAttribute('x1', 10);
+                incidentRay.setAttribute('y1', cy);
+                incidentRay.setAttribute('x2', Px - 6);
+                incidentRay.setAttribute('y2', Py);
+
+                // 法线（折射时向介质2一侧延长）
+                normalLine.setAttribute('x1', Px - nx * (isRefract ? 190 : 130));
+                normalLine.setAttribute('y1', Py - ny * (isRefract ? 190 : 130));
+                normalLine.setAttribute('x2', Px + nx * 190);
+                normalLine.setAttribute('y2', Py + ny * 190);
+                normalLabel.setAttribute('x', Px + nx * 200 - 10);
+                normalLabel.setAttribute('y', Py + ny * 200 + 5);
+
+                // 入射角弧线：入射光线反向与法线夹角
+                const arcR = 90;
+                const nAng = Math.atan2(ny, nx);
+                const iAng = Math.PI;                 // 指向波源方向
+                incidentAngleArc.setAttribute('d', describeArc(Px, Py, arcR, nAng, iAng));
+                const midI = midAngle(nAng, iAng);
+                incidentAngleText.setAttribute('x', Px + Math.cos(midI) * (arcR + 45) - 30);
+                incidentAngleText.setAttribute('y', Py + Math.sin(midI) * (arcR + 45));
+
+                // 第二条光线与角度弧：反射光线 / 折射光线（全反射时隐藏）
+                let hideSecond = false;
+                if (isRefract) {
+                    const rd = refractDir();
+                    if (rd.TIR) {
+                        hideSecond = true;
+                    } else {
+                        reflectedRay.setAttribute('stroke', '#9333ea');
+                        reflectedRay.setAttribute('marker-end', 'url(#arrowhead-purple)');
+                        reflectedRay.setAttribute('x1', Px);
+                        reflectedRay.setAttribute('y1', Py);
+                        reflectedRay.setAttribute('x2', Px + rd.tx * 420);
+                        reflectedRay.setAttribute('y2', Py + rd.ty * 420);
+                        reflectedAngleArc.setAttribute('stroke', '#9333ea');
+                        reflectedAngleText.setAttribute('fill', '#9333ea');
+                        // 折射角：介质2一侧法线与折射光线夹角
+                        const n2Ang = Math.atan2(-ny, -nx);
+                        const tAng = Math.atan2(rd.ty, rd.tx);
+                        reflectedAngleArc.setAttribute('d', describeArc(Px, Py, arcR, n2Ang, tAng));
+                        const midT = midAngle(n2Ang, tAng);
+                        reflectedAngleText.setAttribute('x', Px + Math.cos(midT) * (arcR + 45) - 30);
+                        reflectedAngleText.setAttribute('y', Py + Math.sin(midT) * (arcR + 45));
+                    }
+                } else {
+                    // 反射方向 r = (cos2β, sin2β)（屏幕坐标，与波峰线几何一致）
+                    const rx = Math.cos(2 * beta), ry = Math.sin(2 * beta);
+                    reflectedRay.setAttribute('stroke', '#2563eb');
+                    reflectedRay.setAttribute('marker-end', 'url(#arrowhead)');
+                    reflectedRay.setAttribute('x1', Px);
+                    reflectedRay.setAttribute('y1', Py);
+                    reflectedRay.setAttribute('x2', Px + rx * 420);
+                    reflectedRay.setAttribute('y2', Py + ry * 420);
+                    reflectedAngleArc.setAttribute('stroke', '#10b981');
+                    reflectedAngleText.setAttribute('fill', '#10b981');
+                    // 反射角：法线与反射光线夹角
+                    const rAng = Math.atan2(ry, rx);
+                    reflectedAngleArc.setAttribute('d', describeArc(Px, Py, arcR, nAng, rAng));
+                    const midR = midAngle(nAng, rAng);
+                    reflectedAngleText.setAttribute('x', Px + Math.cos(midR) * (arcR + 45) - 30);
+                    reflectedAngleText.setAttribute('y', Py + Math.sin(midR) * (arcR + 45));
+                }
+                reflectedRay.style.display = hideSecond ? 'none' : '';
+                reflectedAngleArc.style.display = hideSecond ? 'none' : '';
+                reflectedAngleText.style.display = hideSecond ? 'none' : '';
+            }
+
+            // 两方向间劣弧的角平分方向
+            function midAngle(a1, a2) {
+                let d = (a2 - a1) % (2 * Math.PI);
+                if (d < 0) d += 2 * Math.PI;
+                if (d > Math.PI) d -= 2 * Math.PI;
+                return a1 + d / 2;
+            }
+
+            // ============ 缩放适配 ============
+            function updateScale() {
+                const containerWidth = appContainer.clientWidth;
+                const containerHeight = appContainer.clientHeight;
+                const scale = Math.min(containerWidth / 1920, containerHeight / 1080);
+                const offsetX = (containerWidth - 1920 * scale) / 2;
+                const offsetY = (containerHeight - 1080 * scale) / 2;
+                app.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+            }
+
+            const resizeObserver = new ResizeObserver(updateScale);
+            resizeObserver.observe(appContainer);
+            updateScale();
+
+            // ============ 参数与状态显示 ============
+            function updateParameterDisplay() {
+                waveSpeed = parseFloat(waveSpeedSlider.value);
+                waveSpeed2 = parseFloat(waveSpeed2Slider.value);
+
+                // 换算显示：20 px = 1 m（100 px/s → 5 m/s），去尾零
+                waveSpeedValue.textContent = parseFloat((waveSpeed / 20).toFixed(2));
+                waveSpeed2Value.textContent = parseFloat((waveSpeed2 / 20).toFixed(2));
+            }
+
+            function applyMode() {
+                const isRefract = mode === 'refract';
+                const isCoast = mode === 'coast';
+                // 当前模式按钮高亮
+                modeTabs.forEach(btn => btn.classList.toggle('active', btn.dataset.mode === mode));
+                // 海岸模式：滑块调整初始波方向（-40°～40°，0 为垂直岸线入射）
+                // 折射模式：界面相对竖直方向倾斜 -50°～50°（0 为竖直界面、波垂直入射）
+                if (isCoast) {
+                    plankAngleLabel.textContent = '初始波方向（与岸线法线夹角）';
+                    plankAngleSlider.min = -40;
+                    plankAngleSlider.max = 40;
+                    plankAngleSlider.step = 5;
+                    plankAngleSlider.value = coastAlpha;
+                    plankAngleSym.textContent = 'α';
+                    plankAngleValue.textContent = coastAlpha.toFixed(0);
+                } else if (isRefract) {
+                    plankAngleLabel.textContent = '界面倾角（相对竖直）';
+                    plankAngleSlider.min = -50;
+                    plankAngleSlider.max = 50;
+                    plankAngleSlider.step = 1;
+                    plankAngleSlider.value = refrTilt;
+                    plankAngleSym.textContent = ''; // 折射模式不显示倾角符号
+                    plankAngleValue.textContent = refrTilt.toFixed(0);
+                } else {
+                    plankAngleLabel.textContent = '木板倾角（相对竖直）';
+                    plankAngleSlider.min = -50;
+                    plankAngleSlider.max = 50;
+                    plankAngleSlider.step = 1;
+                    plankAngleSlider.value = plankBeta - 90;
+                    plankAngleSym.textContent = ''; // 反射模式不显示倾角符号
+                    plankAngleValue.textContent = (plankBeta - 90).toFixed(0);
+                }
+                waveSpeed2Container.style.display = isRefract ? 'flex' : 'none';
+                // 折射模式波速标签带下标 1（与介质2波速 v2 对应），其他模式显示"波速"
+                waveSpeedLabel.textContent = isRefract ? '介质 1 波速' : '波速';
+                waveSpeedSub.style.display = isRefract ? '' : 'none';
+                reflectedAngleText.textContent = isRefract ? '折射角' : '反射角';
+                plankGroup.style.display = mode === 'reflect' ? '' : 'none';
+                interfaceGroup.style.display = (isRefract || isCoast) ? '' : 'none';
+                interfaceLabel.textContent = isCoast ? '海岸线' : '分界面';
+                showWaveletsCheckbox.parentElement.style.display = isCoast ? 'none' : ''; // 海岸模式无子波选项
+                showNormalCheckbox.parentElement.style.display = isCoast ? 'none' : '';   // 海岸模式无法线选项
+                updateOverlay();
+                updateParameterDisplay();
+                updateVisibility();
+            }
+
+            function updateVisibility() {
+                // 传播方向与法线均显示时，自动显示角度标记
+                const showAngles = showRaysCheckbox.checked && showNormalCheckbox.checked;
+                raysGroup.style.display = showRaysCheckbox.checked ? 'block' : 'none';
+                normalGroup.style.display = showNormalCheckbox.checked ? 'block' : 'none';
+                anglesGroup.style.display = showAngles ? 'block' : 'none';
+            }
+
+            function clearField() {
+                time = 0; // 重置：重新演示波的传播建立过程
+            }
+
+            // ============ 动画循环 ============
+            function animate(timestamp) {
+                if (!lastTimestamp) lastTimestamp = timestamp;
+                let realDt = (timestamp - lastTimestamp) / 1000;
+                lastTimestamp = timestamp;
+                if (realDt > 0.05) realDt = 0.05; // 防止切后台后大步长跳变
+
+                if (isPlaying) time += realDt;
+
+                render();
+                requestAnimationFrame(animate);
+            }
+
+            // ============ 事件绑定 ============
+            playPauseBtn.addEventListener('click', () => {
+                isPlaying = !isPlaying;
+                playIcon.style.display = isPlaying ? 'none' : 'block';
+                pauseIcon.style.display = isPlaying ? 'block' : 'none';
+                playPauseText.textContent = isPlaying ? '暂停' : '播放';
+            });
+
+            resetBtn.addEventListener('click', clearField);
+
+            waveSpeedSlider.addEventListener('input', () => { updateParameterDisplay(); updateOverlay(); });
+            plankAngleSlider.addEventListener('input', () => {
+                if (mode === 'coast') {
+                    coastAlpha = parseFloat(plankAngleSlider.value); // 波场实时渲染，无需更新标注层
+                    plankAngleValue.textContent = coastAlpha.toFixed(0);
+                    updateOverlay(); // 传播方向光线随 α 变化
+                } else if (mode === 'refract') {
+                    refrTilt = parseFloat(plankAngleSlider.value);
+                    plankAngleValue.textContent = refrTilt.toFixed(0);
+                    updateOverlay();
+                } else {
+                    plankBeta = parseFloat(plankAngleSlider.value) + 90; // 滑块为相对竖直的倾角
+                    plankAngleValue.textContent = (plankBeta - 90).toFixed(0);
+                    updateOverlay();
+                }
+                updateParameterDisplay(); // 几何模型波场无残留，调整角度无需清场
+            });
+
+            // ============ 拖拽旋转木板 / 分界面 ============
+            // 命中区：#plank-hit（反射模式）与 #interface-hit（折射模式），旋转中心为 (PLANK_CX, PLANK_CY)
+            let dragKind = null; // null | 'plank' | 'interface'
+            let dragStartAngle = 0, dragStartValue = 0; // 按下时的指针角与该直线当前倾角
+
+            // 屏幕坐标 → 画布坐标（SVG 与画布同尺寸拉伸，preserveAspectRatio="none"）
+            function pointerToCanvas(evt) {
+                const r = overlayEl.getBoundingClientRect();
+                return {
+                    x: (evt.clientX - r.left) * (W / r.width),
+                    y: (evt.clientY - r.top) * (H / r.height)
+                };
+            }
+
+            function pointerAngle(evt) {
+                const p = pointerToCanvas(evt);
+                return Math.atan2(p.y - PLANK_CY, p.x - PLANK_CX) * 180 / Math.PI;
+            }
+
+            // 长直线无限长，抓在任一端都不该跳变：用指针角的增量驱动旋转
+            function dragStart(kind, evt) {
+                dragKind = kind;
+                dragStartAngle = pointerAngle(evt);
+                dragStartValue = kind === 'plank' ? plankBeta : refrTilt;
+                overlayEl.style.cursor = 'grabbing';
+                evt.preventDefault();
+            }
+
+            function dragMove(evt) {
+                if (!dragKind) return;
+                let d = pointerAngle(evt) - dragStartAngle;
+                while (d > 180) d -= 360;
+                while (d < -180) d += 360; // 增量归一到 (-180, 180]
+
+                if (dragKind === 'plank') {
+                    // 木板绝对角限制在 40°–140°（对应滑块显示的相对竖直倾角 ±50°）
+                    plankBeta = Math.max(40, Math.min(140, dragStartValue + d));
+                    plankAngleSlider.value = plankBeta - 90;
+                    plankAngleValue.textContent = (plankBeta - 90).toFixed(0);
+                } else {
+                    // 分界面相对竖直倾角限制在 ±50°
+                    refrTilt = Math.max(-50, Math.min(50, dragStartValue + d));
+                    plankAngleSlider.value = refrTilt;
+                    plankAngleValue.textContent = refrTilt.toFixed(0);
+                }
+                updateParameterDisplay();
+                updateOverlay();
+            }
+
+            function dragEnd() {
+                if (!dragKind) return;
+                dragKind = null;
+                overlayEl.style.cursor = '';
+            }
+
+            plankHit.addEventListener('pointerdown', e => dragStart('plank', e));
+            interfaceHit.addEventListener('pointerdown', e => dragStart('interface', e));
+            window.addEventListener('pointermove', dragMove);
+            window.addEventListener('pointerup', dragEnd);
+            window.addEventListener('pointercancel', dragEnd);
+
+            modeTabs.forEach(btn => btn.addEventListener('click', () => {
+                if (btn.dataset.mode === mode) return; // 已在当前模式
+                mode = btn.dataset.mode;
+                applyMode();
+            }));
+
+            waveSpeed2Slider.addEventListener('input', () => {
+                updateParameterDisplay();
+                if (mode === 'refract') updateOverlay(); // 折射光线方向随 v2 变化
+            });
+
+            showRaysCheckbox.addEventListener('change', () => { updateVisibility(); updateOverlay(); });
+            showNormalCheckbox.addEventListener('change', () => { updateVisibility(); updateOverlay(); });
+            showWaveletsCheckbox.addEventListener('change', () => { /* 子波在 render 中实时读取，无需额外操作 */ });
+
+            // ============ 初始化 ============
+            applyMode(); // 同步滑块范围/数值/标签与当前模式
+            requestAnimationFrame(animate);
+        });
+    </script>
+</body>
+</html>

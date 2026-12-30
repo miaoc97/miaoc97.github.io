@@ -1,0 +1,3557 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>用双缝干涉实验测量光的波长</title>
+    <style>
+      .iso {
+        --anatomy-page: #0b0b0b;
+        --anatomy-card: #131313;
+        --anatomy-text: #a3a3a3;
+        --anatomy-strong: #e6e6e6;
+        --anatomy-muted: #6e6e6e;
+        --anatomy-paper: #131313;
+        --anatomy-face: #1b1b1b;
+        --anatomy-top: #1c1c1c;
+        --anatomy-shade-0: #0f0f0f;
+        --anatomy-shade-1: #121212;
+        --anatomy-shade-2: #151515;
+        --anatomy-shade-3: #181818;
+        --anatomy-lit-top: #262626;
+        --anatomy-lit-shade: #1d1d1d;
+        --anatomy-hi: #d4d4d4;
+        --anatomy-mid: #6a6a6a;
+        --anatomy-lo: #3e3e3e;
+        --anatomy-faint: #2a2a2a;
+        --anatomy-lit: #ffffff;
+        --anatomy-halo: #050505;
+        --anatomy-halo-opacity: 0.9;
+        --anatomy-dot: #e6e6e6;
+        --anatomy-red: #ff6b6b;
+        --anatomy-green: #6be0a0;
+        --anatomy-blue: #6b9bff;
+        --anatomy-weight: 0.6px;
+        --anatomy-ease: cubic-bezier(0.32, 0.72, 0, 1);
+        --anatomy-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --anatomy-lift: inset 0 1px 0 0 #ffffff0a, inset 0 0 0 1px #ffffff06,
+          0 0 0 1px #00000026, 0 1px 1px -0.5px #00000014,
+          0 3px 3px -1.5px #00000014, 0 6px 6px -3px #00000014,
+          0 12px 12px -6px #00000014;
+      }
+
+      .iso[data-theme="light"] {
+        --anatomy-page: #f2f2ef;
+        --anatomy-card: #fbfbfa;
+        --anatomy-text: #57575a;
+        --anatomy-strong: #18181a;
+        --anatomy-muted: #8c8c90;
+        --anatomy-paper: #fbfbfa;
+        --anatomy-face: #ffffff;
+        --anatomy-top: #ffffff;
+        --anatomy-shade-0: #dcdcd9;
+        --anatomy-shade-1: #e5e5e2;
+        --anatomy-shade-2: #ededea;
+        --anatomy-shade-3: #f4f4f1;
+        --anatomy-lit-top: #ffffff;
+        --anatomy-lit-shade: #eeeeeb;
+        --anatomy-hi: #26262a;
+        --anatomy-mid: #8a8a8f;
+        --anatomy-lo: #b4b4b8;
+        --anatomy-faint: #d4d4d6;
+        --anatomy-lit: #000000;
+        --anatomy-halo: #8a8a80;
+        --anatomy-halo-opacity: 0.32;
+        --anatomy-dot: #3a3a3e;
+        --anatomy-red: #e5484d;
+        --anatomy-green: #30a46c;
+        --anatomy-blue: #3e63dd;
+        --anatomy-lift: inset 0 1px 0 0 #ffffff, 0 0 0 1px #0000000f,
+          0 1px 1px -0.5px #0000000a, 0 3px 3px -1.5px #0000000a,
+          0 6px 6px -3px #0000000a, 0 12px 12px -6px #0000000a;
+      }
+
+      .iso-svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+
+      .iso-svg path,
+      .iso-svg circle {
+        vector-effect: non-scaling-stroke;
+      }
+
+      .iso-fill {
+        fill: var(--anatomy-paper);
+        stroke: none;
+      }
+
+      .iso-solid[data-lit] > .iso-fill {
+        fill: var(--anatomy-face);
+      }
+
+      .iso-shade,
+      .iso-top {
+        stroke: none;
+      }
+
+      .iso-shade[data-shade="0"] {
+        fill: var(--anatomy-shade-0);
+      }
+
+      .iso-shade[data-shade="1"] {
+        fill: var(--anatomy-shade-1);
+      }
+
+      .iso-shade[data-shade="2"] {
+        fill: var(--anatomy-shade-2);
+      }
+
+      .iso-shade[data-shade="3"] {
+        fill: var(--anatomy-shade-3);
+      }
+
+      .iso-top {
+        fill: var(--anatomy-top);
+      }
+
+      .iso-solid[data-lit] > .iso-top {
+        fill: var(--anatomy-lit-top);
+      }
+
+      .iso-solid[data-lit] > .iso-shade {
+        fill: var(--anatomy-lit-shade);
+      }
+
+      .iso-solid[data-seamless] > .iso-shade,
+      .iso-solid[data-seamless] > .iso-top {
+        stroke-width: 0.4;
+        stroke-linejoin: round;
+      }
+
+      .iso-solid[data-seamless] > .iso-shade[data-shade="0"] {
+        stroke: var(--anatomy-shade-0);
+      }
+
+      .iso-solid[data-seamless] > .iso-shade[data-shade="1"] {
+        stroke: var(--anatomy-shade-1);
+      }
+
+      .iso-solid[data-seamless] > .iso-shade[data-shade="2"] {
+        stroke: var(--anatomy-shade-2);
+      }
+
+      .iso-solid[data-seamless] > .iso-shade[data-shade="3"] {
+        stroke: var(--anatomy-shade-3);
+      }
+
+      .iso-solid[data-seamless] > .iso-top {
+        stroke: var(--anatomy-top);
+      }
+
+      .iso-solid[data-seamless][data-lit] > .iso-top {
+        stroke: var(--anatomy-lit-top);
+      }
+
+      .iso-solid[data-seamless][data-lit] > .iso-shade {
+        stroke: var(--anatomy-lit-shade);
+      }
+
+      .iso-solid[data-lit] > .iso-edge {
+        stroke: var(--anatomy-lit);
+      }
+
+      .iso-halo {
+        fill: var(--anatomy-halo);
+        stroke: none;
+        filter: blur(9px);
+        opacity: var(--anatomy-halo-opacity);
+        transform: translateY(3px);
+      }
+
+      .iso-line {
+        fill: none;
+        stroke: var(--anatomy-lo);
+        stroke-width: var(--anatomy-weight);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .iso-line[data-tone="hi"] {
+        stroke: var(--anatomy-hi);
+      }
+
+      .iso-line[data-tone="mid"] {
+        stroke: var(--anatomy-mid);
+      }
+
+      .iso-line[data-tone="lo"] {
+        stroke: var(--anatomy-lo);
+      }
+
+      .iso-line[data-tone="faint"] {
+        stroke: var(--anatomy-faint);
+      }
+
+      .iso-line[data-tone="lit"] {
+        stroke: var(--anatomy-lit);
+      }
+
+      .iso-line[data-tone="red"] {
+        stroke: var(--anatomy-red);
+      }
+
+      .iso-line[data-tone="green"] {
+        stroke: var(--anatomy-green);
+      }
+
+      .iso-line[data-tone="blue"] {
+        stroke: var(--anatomy-blue);
+      }
+
+      .iso-line[data-dotted] {
+        stroke-dasharray: 0.01 3.5;
+        stroke-width: 1;
+      }
+
+      .iso-line[data-dashed] {
+        stroke-dasharray: 3 3;
+      }
+
+      .iso-line[data-flow] {
+        stroke-dasharray: 2 6;
+      }
+
+      .iso-wire-end {
+        fill: var(--anatomy-paper);
+        stroke: var(--anatomy-lo);
+        stroke-width: var(--anatomy-weight);
+      }
+
+      .iso-wire[data-tone="hi"] .iso-wire-end {
+        stroke: var(--anatomy-hi);
+      }
+
+      .iso-wire[data-tone="mid"] .iso-wire-end {
+        stroke: var(--anatomy-mid);
+      }
+
+      .iso-wire[data-tone="faint"] .iso-wire-end {
+        stroke: var(--anatomy-faint);
+      }
+
+      .iso-wire[data-tone="lit"] .iso-wire-end {
+        stroke: var(--anatomy-lit);
+      }
+
+      .iso-dots circle {
+        fill: var(--anatomy-dot);
+        stroke: none;
+        opacity: 0.32;
+      }
+
+      .iso-dots[data-tone="hi"] circle {
+        opacity: 0.85;
+      }
+
+      .iso-dots[data-tone="mid"] circle {
+        opacity: 0.45;
+      }
+
+      .iso-dots[data-tone="lo"] circle {
+        opacity: 0.22;
+      }
+
+      .iso-dots[data-tone="faint"] circle {
+        opacity: 0.12;
+      }
+
+      .iso-face-text {
+        fill: var(--anatomy-mid);
+        font-family: var(--anatomy-mono);
+        letter-spacing: 0.04em;
+      }
+
+      .iso-face-text[data-tone="hi"] {
+        fill: var(--anatomy-hi);
+      }
+
+      .iso-face-text[data-tone="lo"] {
+        fill: var(--anatomy-lo);
+      }
+
+      .iso-face-text[data-tone="faint"] {
+        fill: var(--anatomy-faint);
+      }
+
+      .tb-body {
+        fill: var(--anatomy-shade-2);
+        stroke: none;
+      }
+
+      .tb-shine {
+        fill: var(--anatomy-top);
+        stroke: none;
+      }
+
+      .tb-shade {
+        fill: var(--anatomy-shade-0);
+        stroke: none;
+      }
+
+      .tb-ring {
+        fill: none;
+        stroke: var(--anatomy-lo);
+        stroke-width: 0.45;
+        stroke-linecap: butt;
+        stroke-linejoin: round;
+      }
+
+      .tb-ring[data-tone="mid"] {
+        stroke: var(--anatomy-mid);
+      }
+
+      .tb-ring[data-tone="faint"] {
+        stroke: var(--anatomy-faint);
+      }
+
+      .tb-ring[data-tone="hi"] {
+        stroke: var(--anatomy-hi);
+      }
+
+      @keyframes iso-flow {
+        to {
+          stroke-dashoffset: -32;
+        }
+      }
+
+      @keyframes iso-pulse {
+        0%,
+        100% {
+          opacity: 0.18;
+        }
+
+        12% {
+          opacity: 1;
+        }
+
+        40% {
+          opacity: 0.18;
+        }
+      }
+
+      .iso-line[data-flow] {
+        animation: iso-flow 1600ms linear infinite;
+      }
+
+      .iso-dots circle[data-pulse] {
+        animation: iso-pulse 1600ms steps(1, end) infinite;
+        animation-delay: var(--pulse-at, 0ms);
+      }
+
+      .iso-figure {
+        margin: 32px 0 36px;
+      }
+
+      .iso-plate {
+        position: relative;
+        padding: 52px 24px;
+        border-radius: 0;
+        background: var(--anatomy-card);
+        box-shadow: 0 0 0 1px var(--anatomy-mid);
+        --anatomy-paper: var(--anatomy-card);
+      }
+
+      .iso-plate-corners {
+        position: absolute;
+        inset: 18px 20px;
+        pointer-events: none;
+      }
+
+      .iso-plate-corner {
+        position: absolute;
+        color: var(--anatomy-muted);
+        font-family: var(--anatomy-mono);
+        font-size: 10.5px;
+        line-height: 1;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+      }
+
+      .iso-plate-corner[data-corner="fig"] {
+        top: 0;
+        left: 0;
+        color: var(--anatomy-text);
+      }
+
+      .iso-plate-corner[data-corner="title"] {
+        top: 0;
+        right: 0;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+
+      .iso-plate-corner[data-corner="hint"] {
+        bottom: 0;
+        left: 0;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+
+      .iso-plate-corner[data-corner="readout"] {
+        right: 0;
+        bottom: 0;
+        color: var(--anatomy-text);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .iso-plate .iso-svg {
+        margin: 0 auto;
+      }
+
+      .iso-legend {
+        display: grid;
+        gap: 8px;
+        margin-top: 12px;
+        color: var(--anatomy-muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .iso-keys {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+      }
+
+      .iso-key {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .iso-swatch {
+        width: 16px;
+        height: 10px;
+        flex: none;
+        overflow: visible;
+      }
+
+      .iso-swatch path {
+        fill: none;
+        stroke: var(--anatomy-hi);
+        stroke-width: 1;
+        vector-effect: non-scaling-stroke;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+
+      .iso-swatch[data-mark="raised"] path,
+      .iso-swatch[data-mark="flat"] path {
+        stroke: var(--anatomy-mid);
+      }
+
+      .iso-swatch[data-mark="lit"] path {
+        stroke: var(--anatomy-lit);
+      }
+
+      .iso-swatch[data-mark="dim"] path {
+        stroke: var(--anatomy-lo);
+      }
+
+      .iso-swatch[data-mark="dotted"] path {
+        stroke-dasharray: 0.01 3;
+        stroke-width: 1.4;
+      }
+
+      .iso-swatch[data-mark="dashed"] path {
+        stroke-dasharray: 3 2.5;
+      }
+
+      .iso-swatch[data-mark="red"] path {
+        stroke: var(--anatomy-red);
+      }
+
+      .iso-swatch[data-mark="green"] path {
+        stroke: var(--anatomy-green);
+      }
+
+      .iso-swatch[data-mark="blue"] path {
+        stroke: var(--anatomy-blue);
+      }
+
+      .iso-swatch-crease {
+        stroke: var(--anatomy-lo) !important;
+      }
+
+      @media (max-width: 560px) {
+        .iso-plate {
+          padding: 48px 12px 70px;
+        }
+
+        .iso-plate-corner[data-corner="hint"] {
+          bottom: 18px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .iso-line[data-flow],
+        .iso-dots circle[data-pulse] {
+          animation: none;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+
+      body {
+        font-family: "Times New Roman", "Microsoft YaHei", "PingFang SC", sans-serif;
+        background: #e8edf2;
+        color: #233144;
+      }
+
+      .phys {
+        font-family: "Times New Roman", serif;
+        font-style: italic;
+      }
+
+      #app-container {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        min-width: 160px;
+        min-height: 90px;
+      }
+
+      #app {
+        position: absolute;
+        width: 1920px;
+        height: 1080px;
+        transform-origin: 0 0;
+        background: #f1f4f7;
+        padding: 0 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      header {
+        height: 87px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+
+      h1 {
+        font-size: 34px;
+        letter-spacing: 1px;
+        font-weight: 650;
+      }
+
+      header p {
+        font-size: 18px;
+        color: #738092;
+        margin-top: 9px;
+      }
+
+      .tag {
+        padding: 10px 18px;
+        background: #fff;
+        border: 1px solid #d9e1e8;
+        border-radius: 24px;
+        font-size: 18px;
+        color: #526275;
+      }
+
+      #main-container {
+        display: flex;
+        gap: 24px;
+        height: 1030px;
+      }
+
+      #content-page {
+        width: 1350px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+
+      #control-page {
+        flex: 1;
+        width: 410px;
+        display: flex;
+        flex-direction: column;
+        gap: 17px;
+      }
+
+      /* 参数标题行：标题居左、数值（红色）居右 */
+      .param-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 20px;
+        font-size: 18px;
+      }
+
+      .param-head:first-of-type {
+        margin-top: 0;
+      }
+
+      .param-head .value-display {
+        color: #c4473b;
+        font-weight: 600;
+        font-size: 20px;
+        text-align: right;
+        white-space: nowrap;
+        font-family: Consolas, monospace;
+      }
+
+      .param-head .value-display .unit {
+        color: #999;
+        font-weight: 400;
+        font-size: 15px;
+      }
+
+      /* 实验参数区：文字与滑动条间距增大、滑动条之间间距增大 */
+      section.card.control > .param-head {
+        margin-top: 18px;
+      }
+      section.card.control > .param-head + input[type="range"] {
+        margin-top: 14px;
+      }
+
+      .card {
+        background: #fff;
+        border: 1px solid #dce3eb;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 5px 18px #29476005;
+      }
+
+      .cardhead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 24px 0;
+        font-size: 22px;
+        font-weight: 600;
+      }
+
+      .kicker {
+        font-size: 15px;
+        color: #8391a1;
+        letter-spacing: 2px;
+        margin-right: 13px;
+      }
+
+      .sub {
+        color: #8290a0;
+        font-size: 16px;
+        font-weight: 400;
+      }
+
+      .apparatus {
+        height: 504px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .apparatus svg {
+        width: 100%;
+        flex: 1;
+        min-height: 0;
+        display: block;
+      }
+
+      .legend {
+        display: flex;
+        justify-content: space-around;
+        font-size: 18px;
+        color: #607084;
+        padding: 0 55px 20px;
+      }
+
+      .legend b {
+        color: #34475a;
+        font-weight: 500;
+      }
+
+      .legend b .phys {
+        font-family: "Times New Roman", serif;
+        font-style: italic;
+      }
+
+      .bottom {
+        display: grid;
+        grid-template-columns: 480px 1fr;
+        gap: 22px;
+        height: 504px;
+      }
+
+      .bottom .card {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .bottom .plotbody {
+        flex: 1;
+        min-height: 0;
+      }
+
+      .plotbody {
+        padding: 15px 20px;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        touch-action: none;
+      }
+
+      .caption {
+        font-size: 16px;
+        color: #758294;
+        line-height: 1.6;
+        padding: 0 24px;
+      }
+
+      .control {
+        padding: 22px 24px;
+      }
+
+      .control h2 {
+        font-size: 21px;
+        margin-bottom: 16px;
+      }
+
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 18px;
+        margin-top: 16px;
+      }
+
+      .row output {
+        font-family: Consolas, monospace;
+        font-size: 20px;
+        color: #c4473b;
+      }
+
+      /* 滑动条：加高轨道 + 白色方形摩擦纹滑块 */
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 14px;
+        border-radius: 7px;
+        background: #ddd;
+        outline: none;
+        cursor: pointer;
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 28px;
+        height: 28px;
+        border-radius: 2px;
+        border: 2px solid #7a7a7a;
+        background-color: #fff;
+        background-image:
+          linear-gradient(to right, #6f6f6f 0 2px, transparent 2px),
+          linear-gradient(to right, #6f6f6f 0 2px, transparent 2px);
+        background-size: 2px 14px, 2px 14px;
+        background-position: 8px 50%, 14px 50%;
+        background-repeat: no-repeat;
+        cursor: pointer;
+      }
+
+      input[type="range"]::-moz-range-thumb {
+        width: 28px;
+        height: 28px;
+        border-radius: 2px;
+        border: 2px solid #7a7a7a;
+        background-color: #fff;
+        background-image:
+          linear-gradient(to right, #6f6f6f 0 2px, transparent 2px),
+          linear-gradient(to right, #6f6f6f 0 2px, transparent 2px);
+        background-size: 2px 14px, 2px 14px;
+        background-position: 8px 50%, 14px 50%;
+        background-repeat: no-repeat;
+        cursor: pointer;
+      }
+
+      button,
+      select,
+      input[type="number"] {
+        font: inherit;
+        border: 1px solid #d6dfe7;
+        background: #fff;
+        border-radius: 8px;
+        padding: 9px 12px;
+        color: #42546a;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #f0f4f7;
+      }
+
+      button.active {
+        border-color: #d45a48;
+        background: #fff1ec;
+        color: #ba4134;
+      }
+
+      /* 竖式除法公式 */
+      .formula-title {
+        margin-top: 18px;
+        margin-bottom: 4px;
+        text-align: center;
+        font-size: 19px;
+        font-weight: 700;
+        color: #324a63;
+        letter-spacing: 1px;
+      }
+
+      .formula-line {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 16px;
+        padding: 16px 12px;
+        background: #f6f8fa;
+        border-radius: 10px;
+        font-size: 17px;
+        color: #324a63;
+        flex-wrap: wrap;
+      }
+
+      .frac {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        line-height: 1.2;
+        margin: 0 2px;
+      }
+
+      .frac-num,
+      .frac-den {
+        padding: 2px 8px;
+        min-width: 48px;
+        height: 26px;
+        line-height: 22px;
+        box-sizing: border-box;
+        text-align: center;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .frac-num {
+        border-bottom: 2px solid #324a63;
+      }
+
+      .frac-num sub {
+        font-size: 0.7em;
+        font-style: normal;
+        vertical-align: baseline;
+        position: relative;
+        top: 4px;
+      }
+
+      .frac-den {
+        padding-top: 3px;
+        font-family: "Times New Roman", serif;
+      }
+
+      .frac-den input[type="number"] {
+        width: 52px;
+        padding: 2px 4px;
+        font-size: 17px;
+        text-align: center;
+        margin-top: 3px;
+        border: 1px solid #d6dfe7;
+        border-radius: 6px;
+        background: #fff;
+      }
+
+      #deltaResult {
+        font-family: Consolas, monospace;
+        font-size: 20px;
+        color: #c4473b;
+      }
+
+      #mean {
+        margin-top: 14px;
+        padding: 14px 16px;
+        background: linear-gradient(135deg, #fff1ec 0%, #fde2db 100%);
+        border-left: 5px solid #c4473b;
+        border-radius: 8px;
+        font-size: 20px;
+        font-weight: 700;
+        color: #c4473b;
+        text-align: center;
+        letter-spacing: 1px;
+        font-family: "Times New Roman", serif;
+      }
+
+      #mean:empty { display: none; }
+
+      .buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 15px;
+      }
+
+      .buttons button {
+        flex: 1;
+        font-size: 17px;
+      }
+
+      .primary {
+        background: #304c68;
+        color: #fff;
+      }
+
+      .primary:hover {
+        background: #42637e;
+      }
+
+      .formula {
+        font-size: 26px;
+        text-align: center;
+        padding: 14px;
+        background: #f4f7fa;
+        border-radius: 10px;
+        font-family: Georgia, "Times New Roman", serif;
+      }
+
+      .readings {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .reading {
+        background: #f6f8fa;
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 15px;
+        color: #738296;
+      }
+
+      .reading strong {
+        display: block;
+        font-size: 24px;
+        color: #324a63;
+        margin-top: 5px;
+        font-family: Consolas, monospace;
+      }
+
+      .fine {
+        font-size: 15px;
+        color: #7b8797;
+        line-height: 1.7;
+        margin-top: 12px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 18px;
+        text-align: center;
+        margin-top: 10px;
+      }
+
+      th,
+      td {
+        padding: 10px 6px;
+        border-bottom: 1px solid #e7ecf0;
+      }
+
+      th {
+        font-weight: 500;
+        color: #8290a1;
+      }
+
+      dialog {
+        margin: auto;
+        width: 760px;
+        border: 0;
+        border-radius: 18px;
+        padding: 36px;
+        color: #34465a;
+        font-size: 22px;
+        line-height: 1.9;
+      }
+
+      dialog::backdrop {
+        background: #17233380;
+      }
+
+      dialog h2 {
+        margin-bottom: 15px;
+      }
+
+      footer {
+        height: 35px;
+        display: flex;
+        justify-content: flex-end;
+        font-size: 15px;
+        color: #8794a3;
+        padding-top: 14px;
+      }
+
+      footer button {
+        border: 0;
+        background: none;
+        padding: 0;
+        font-size: 15px;
+      }
+
+      #status {
+        min-height: 22px;
+        color: #b4543d;
+        font-size: 15px;
+        margin-top: 10px;
+      }
+
+      #stripe {
+        height: 287px;
+      }
+
+      #plot {
+        height: 287px;
+      }
+
+      #laserButton {
+        font-size: 16px;
+        padding: 6px 12px;
+      }
+
+      #records {
+        height: auto;
+        overflow: visible;
+      }
+
+      .cursorread {
+        display: flex;
+        justify-content: space-between;
+        font:
+          16px Consolas,
+          monospace;
+        color: #64758a;
+        padding: 0 24px;
+        margin-bottom: 7px;
+      }
+
+      .control {
+        padding: 17px 22px;
+        flex-shrink: 0;
+      }
+
+      .control h2 {
+        margin-bottom: 9px;
+      }
+
+      .row {
+        margin-top: 10px;
+        font-size: 17px;
+      }
+
+      .fine {
+        font-size: 14px;
+        line-height: 1.5;
+        margin-top: 8px;
+      }
+
+      .formula {
+        font-size: 23px;
+        padding: 10px;
+      }
+
+      .buttons {
+        margin-top: 11px;
+      }
+
+      .reading {
+        padding: 9px;
+      }
+
+      .reading strong {
+        font-size: 22px;
+      }
+
+      .control .buttons button {
+        font-size: 16px;
+        padding: 8px;
+      }
+
+      #status {
+        margin-top: 6px;
+        min-height: 18px;
+      }
+
+      #control-page > .control:last-child {
+        min-height: 160px;
+        flex-shrink: 1;
+      }
+
+      .reading:first-child {
+        font-size: 14px;
+      }
+
+      .apparatus svg {
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        outline: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .apparatus svg.rotating {
+        cursor: grabbing;
+      }
+    </style>
+  <script>
+(()=>{let last=0,target;
+document.addEventListener("wheel",e=>{
+ const t=e.target;
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
+ e.preventDefault();
+ if(t===target&&performance.now()-last<65)return;
+ target=t;last=performance.now();
+ const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
+ if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
+ else if(sign>0)t.stepUp(n);else t.stepDown(n);
+ if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
+},{passive:false});
+})();
+</script></head>
+
+  <body>
+    <div id="app-container">
+      <main id="app">
+        <div id="main-container">
+          <section id="content-page">
+            <article class="card apparatus iso" data-theme="light">
+              <div class="cardhead">
+                <span>双缝干涉实验台</span
+                ><button id="laserButton">● 激光已开启</button>
+              </div>
+              <svg
+                viewBox="0 0 1320 345"
+                role="img"
+                aria-label="等轴测实验装置：激光器照射双缝，光线传播至带横向扫描探头的传感器"
+              >
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M276.7 238.8L276.8 238.6L310.5 196.8L310.8 196.6L311.4 196.4L312 196.3L312.7 196.4L1041.9 252.5L1042.5 252.6L1043 252.8L1043.3 253L1043.3 262.9L1043.2 263.1L1009.5 305L1009.2 305.2L1008.6 305.3L1008 305.4L1007.3 305.4L278.1 249.2L277.5 249.1L277 248.9L276.7 248.7Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M1043.3 262.9L1043.2 263.1L1043.2 253.2L1043.3 253ZM1043.2 263.1L1009.5 305L1009.5 295.1L1043.2 253.2ZM1009.5 305L1009.2 305.2L1009.2 295.3L1009.5 295.1ZM1009.2 305.2L1008.6 305.3L1008.6 295.4L1009.2 295.3Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M1008.6 305.3L1008 305.4L1008 295.5L1008.6 295.4Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M1008 305.4L1007.3 305.4L1007.3 295.5L1008 295.5ZM1007.3 305.4L278.1 249.2L278.1 239.3L1007.3 295.5ZM278.1 249.2L277.5 249.1L277.5 239.2L278.1 239.3Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M277.5 249.1L277 248.9L277 239L277.5 239.2ZM277 248.9L276.7 248.7L276.7 238.8L277 239Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M1041.9 252.5L1042.5 252.6L1043 252.8L1043.3 253L1043.2 253.2L1009.5 295.1L1009.2 295.3L1008.6 295.4L1008 295.5L1007.3 295.5L278.1 239.3L277.5 239.2L277 239L276.7 238.8L276.8 238.6L310.5 196.8L310.8 196.6L311.4 196.4L312 196.3L312.7 196.4Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M1043.3 253L1043.2 253.2L1009.5 295.1L1009.2 295.3L1008.6 295.4L1008 295.5L1007.3 295.5L278.1 239.3L277.5 239.2L277 239L276.7 238.8"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M1043.3 253L1042.5 253.2L1008.7 295L1008.5 295.1L1008.2 295.2L1007.8 295.2L1007.4 295.2L278.4 239.1L277.9 239L277.6 238.9L276.7 238.8"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M276.7 238.8L276.8 238.6L310.5 196.8L310.8 196.6L311.4 196.4L312 196.3L312.7 196.4L1041.9 252.5L1042.5 252.6L1043 252.8L1043.3 253M1043.3 262.9L1043.2 263.1L1009.5 305L1009.2 305.2L1008.6 305.3L1008 305.4L1007.3 305.4L278.1 249.2L277.5 249.1L277 248.9L276.7 248.7M1043.3 253L1043.3 262.9M276.7 238.8L276.7 248.7"
+                  />
+                </g>
+                <path
+                  class="iso-line"
+                  data-tone="lo"
+                  d="M305.1 235.9L304.4 236.7M311.4 236.4L310.7 237.2M317.7 236.9L317.1 237.7M324 237.4L323.4 238.2M336.6 238.4L336 239.2M343 238.9L342.3 239.6M349.3 239.4L348.6 240.1M355.6 239.8L355 240.6M368.2 240.8L367.6 241.6M374.5 241.3L373.9 242.1M380.9 241.8L380.2 242.6M387.2 242.3L386.5 243.1M399.8 243.2L399.2 244M406.1 243.7L405.5 244.5M412.4 244.2L411.8 245M418.8 244.7L418.1 245.5M431.4 245.7L430.8 246.5M437.7 246.2L437.1 246.9M444 246.7L443.4 247.4M450.3 247.1L449.7 247.9M463 248.1L462.3 248.9M469.3 248.6L468.7 249.4M475.6 249.1L475 249.9M481.9 249.6L481.3 250.4M494.6 250.5L493.9 251.3M500.9 251L500.2 251.8M507.2 251.5L506.6 252.3M513.5 252L512.9 252.8M526.1 253L525.5 253.8M532.4 253.5L531.8 254.2M538.8 254L538.1 254.7M545.1 254.4L544.5 255.2M557.7 255.4L557.1 256.2M564 255.9L563.4 256.7M570.3 256.4L569.7 257.2M576.7 256.9L576 257.7M589.3 257.8L588.7 258.6M595.6 258.3L595 259.1M601.9 258.8L601.3 259.6M608.2 259.3L607.6 260.1M620.9 260.3L620.2 261.1M627.2 260.8L626.6 261.5M633.5 261.3L632.9 262M639.8 261.7L639.2 262.5M652.5 262.7L651.8 263.5M658.8 263.2L658.1 264M665.1 263.7L664.5 264.5M671.4 264.2L670.8 265M684 265.1L683.4 265.9M690.4 265.6L689.7 266.4M696.7 266.1L696 266.9M703 266.6L702.4 267.4M715.6 267.6L715 268.4M721.9 268.1L721.3 268.8M728.3 268.5L727.6 269.3M734.6 269L733.9 269.8M747.2 270L746.6 270.8M753.5 270.5L752.9 271.3M759.8 271L759.2 271.8M766.2 271.5L765.5 272.3M778.8 272.4L778.2 273.2M785.1 272.9L784.5 273.7M791.4 273.4L790.8 274.2M797.7 273.9L797.1 274.7M810.4 274.9L809.7 275.7M816.7 275.4L816.1 276.1M823 275.8L822.4 276.6M829.3 276.3L828.7 277.1M841.9 277.3L841.3 278.1M848.3 277.8L847.6 278.6M854.6 278.3L853.9 279.1M860.9 278.8L860.3 279.6M873.5 279.7L872.9 280.5M879.8 280.2L879.2 281M886.2 280.7L885.5 281.5M892.5 281.2L891.8 282M905.1 282.2L904.5 283M911.4 282.7L910.8 283.4M917.7 283.1L917.1 283.9M924.1 283.6L923.4 284.4M936.7 284.6L936.1 285.4M943 285.1L942.4 285.9M949.3 285.6L948.7 286.4M955.6 286.1L955 286.8M968.3 287L967.6 287.8M974.6 287.5L974 288.3M980.9 288L980.3 288.8M987.2 288.5L986.6 289.3"
+                />
+                <path
+                  class="iso-line"
+                  data-tone="mid"
+                  d="M298.7 235.5L297.2 237.4M330.3 237.9L328.8 239.8M361.9 240.3L360.3 242.3M393.5 242.8L391.9 244.7M425.1 245.2L423.5 247.1M456.7 247.6L455.1 249.6M488.2 250.1L486.7 252M519.8 252.5L518.2 254.4M551.4 254.9L549.8 256.9M583 257.4L581.4 259.3M614.6 259.8L613 261.7M646.1 262.2L644.6 264.2M677.7 264.7L676.1 266.6M709.3 267.1L707.7 269M740.9 269.5L739.3 271.5M772.5 272L770.9 273.9M804 274.4L802.5 276.3M835.6 276.8L834.1 278.8M867.2 279.3L865.6 281.2M898.8 281.7L897.2 283.6M930.4 284.1L928.8 286.1M962 286.6L960.4 288.5M993.5 289L992 290.9"
+                />
+                <g>
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M321.4 203.6L1022.9 257.5L1015.5 266.9L314.1 213Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M321.4 203.6L1022.9 257.5L1021.7 259L320.3 205.1Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M320.3 205.1L1021.7 259L1015.5 266.9L314.1 213"
+                  />
+                </g>
+                <g>
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M304.7 225L1006.1 278.9L998.8 288.3L297.3 234.4Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M304.7 225L1006.1 278.9L1005 280.4L303.5 226.5Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M303.5 226.5L1005 280.4L998.8 288.3L297.3 234.4"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M314.6 219L314.7 218.8L339.6 187.9L339.9 187.7L340.4 187.5L341.1 187.5L341.8 187.5L388.8 191.1L389.4 191.2L389.9 191.3L390.2 191.6L390.2 201.5L390.1 201.7L365.2 232.6L364.9 232.8L364.4 232.9L363.7 233L363 233L316 229.4L315.3 229.3L314.9 229.1L314.6 228.9Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M390.2 201.5L390.1 201.7L390.1 191.8L390.2 191.6ZM390.1 201.7L365.2 232.6L365.2 222.7L390.1 191.8ZM365.2 232.6L364.9 232.8L364.9 222.9L365.2 222.7ZM364.9 232.8L364.4 232.9L364.4 223L364.9 222.9Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M364.4 232.9L363.7 233L363.7 223.1L364.4 223Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M363.7 233L363 233L363 223.1L363.7 223.1ZM363 233L316 229.4L316 219.5L363 223.1ZM316 229.4L315.3 229.3L315.3 219.4L316 219.5Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M315.3 229.3L314.9 229.1L314.9 219.2L315.3 219.4ZM314.9 229.1L314.6 228.9L314.6 219L314.9 219.2Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M388.8 191.1L389.4 191.2L389.9 191.3L390.2 191.6L390.1 191.8L365.2 222.7L364.9 222.9L364.4 223L363.7 223.1L363 223.1L316 219.5L315.3 219.4L314.9 219.2L314.6 219L314.7 218.8L339.6 187.9L339.9 187.7L340.4 187.5L341.1 187.5L341.8 187.5Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M390.2 191.6L390.1 191.8L365.2 222.7L364.9 222.9L364.4 223L363.7 223.1L363 223.1L316 219.5L315.3 219.4L314.9 219.2L314.6 219"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M390.2 191.6L389.4 191.7L364.5 222.6L364.3 222.7L364 222.8L363.6 222.9L363.1 222.9L316.2 219.3L315.8 219.2L315.5 219.1L314.6 219"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="mid"
+                    d="M314.6 219L314.7 218.8L339.6 187.9L339.9 187.7L340.4 187.5L341.1 187.5L341.8 187.5L388.8 191.1L389.4 191.2L389.9 191.3L390.2 191.6M390.2 201.5L390.1 201.7L365.2 232.6L364.9 232.8L364.4 232.9L363.7 233L363 233L316 229.4L315.3 229.3L314.9 229.1L314.6 228.9M390.2 191.6L390.2 201.5M314.6 219L314.6 228.9"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M323.8 209.8L323.8 209.6L343.4 185.3L343.7 185.1L344.2 185L344.9 184.9L345.6 184.9L380 187.5L380.6 187.6L381.1 187.8L381.3 188L381.3 194.2L381.3 194.4L361.7 218.7L361.4 218.9L360.9 219L360.2 219.1L359.5 219.1L325.1 216.5L324.5 216.4L324 216.2L323.8 216Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M381.3 194.2L381.3 194.4L381.3 188.2L381.3 188ZM381.3 194.4L361.7 218.7L361.7 212.5L381.3 188.2ZM361.7 218.7L361.4 218.9L361.4 212.7L361.7 212.5ZM361.4 218.9L360.9 219L360.9 212.8L361.4 212.7Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M360.9 219L360.2 219.1L360.2 212.9L360.9 212.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M360.2 219.1L359.5 219.1L359.5 212.9L360.2 212.9ZM359.5 219.1L325.1 216.5L325.1 210.3L359.5 212.9ZM325.1 216.5L324.5 216.4L324.5 210.2L325.1 210.3Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M324.5 216.4L324 216.2L324 210L324.5 210.2ZM324 216.2L323.8 216L323.8 209.8L324 210Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M380 187.5L380.6 187.6L381.1 187.8L381.3 188L381.3 188.2L361.7 212.5L361.4 212.7L360.9 212.8L360.2 212.9L359.5 212.9L325.1 210.3L324.5 210.2L324 210L323.8 209.8L323.8 209.6L343.4 185.3L343.7 185.1L344.2 185L344.9 184.9L345.6 184.9Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M381.3 188L381.3 188.2L361.7 212.5L361.4 212.7L360.9 212.8L360.2 212.9L359.5 212.9L325.1 210.3L324.5 210.2L324 210L323.8 209.8"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M381.3 188L380.5 188.2L361 212.4L360.8 212.6L360.5 212.6L360.1 212.7L359.6 212.7L325.4 210L325 210L324.7 209.9L323.8 209.8"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="hi"
+                    d="M323.8 209.8L323.8 209.6L343.4 185.3L343.7 185.1L344.2 185L344.9 184.9L345.6 184.9L380 187.5L380.6 187.6L381.1 187.8L381.3 188M381.3 194.2L381.3 194.4L361.7 218.7L361.4 218.9L360.9 219L360.2 219.1L359.5 219.1L325.1 216.5L324.5 216.4L324 216.2L323.8 216M381.3 188L381.3 194.2M323.8 209.8L323.8 216"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M337 187.7L337.1 187.5L353.8 166.7L354.1 166.5L354.7 166.4L355.3 166.3L356 166.3L365.1 167L365.8 167.1L366.3 167.3L366.5 167.5L366.5 189.8L366.5 190L349.7 210.7L349.4 210.9L348.9 211.1L348.2 211.2L347.5 211.2L338.4 210.5L337.8 210.4L337.3 210.2L337 210Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M366.5 189.8L366.5 190L366.5 167.7L366.5 167.5ZM366.5 190L349.7 210.7L349.7 188.5L366.5 167.7ZM349.7 210.7L349.4 210.9L349.4 188.7L349.7 188.5ZM349.4 210.9L348.9 211.1L348.9 188.8L349.4 188.7Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M348.9 211.1L348.2 211.2L348.2 188.9L348.9 188.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M348.2 211.2L347.5 211.2L347.5 188.9L348.2 188.9ZM347.5 211.2L338.4 210.5L338.4 188.2L347.5 188.9ZM338.4 210.5L337.8 210.4L337.8 188.1L338.4 188.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M337.8 210.4L337.3 210.2L337.3 187.9L337.8 188.1ZM337.3 210.2L337 210L337 187.7L337.3 187.9Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M365.1 167L365.8 167.1L366.3 167.3L366.5 167.5L366.5 167.7L349.7 188.5L349.4 188.7L348.9 188.8L348.2 188.9L347.5 188.9L338.4 188.2L337.8 188.1L337.3 187.9L337 187.7L337.1 187.5L353.8 166.7L354.1 166.5L354.7 166.4L355.3 166.3L356 166.3Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M366.5 167.5L366.5 167.7L349.7 188.5L349.4 188.7L348.9 188.8L348.2 188.9L347.5 188.9L338.4 188.2L337.8 188.1L337.3 187.9L337 187.7"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M366.5 167.5L365.7 167.7L349 188.4L348.8 188.5L348.5 188.6L348.1 188.6L347.6 188.6L338.7 187.9L338.2 187.9L337.9 187.8L337 187.7"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="mid"
+                    d="M337 187.7L337.1 187.5L353.8 166.7L354.1 166.5L354.7 166.4L355.3 166.3L356 166.3L365.1 167L365.8 167.1L366.3 167.3L366.5 167.5M366.5 189.8L366.5 190L349.7 210.7L349.4 210.9L348.9 211.1L348.2 211.2L347.5 211.2L338.4 210.5L337.8 210.4L337.3 210.2L337 210M366.5 167.5L366.5 189.8M337 187.7L337 210"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M334.5 61.6L334.5 61.4L353.8 37.5L354.1 37.3L354.7 37.2L355.3 37.1L356 37.1L367.7 38L368.3 38.1L368.8 38.3L369 38.5L369 166L369 166.2L349.7 190.1L349.4 190.3L348.9 190.5L348.2 190.5L347.5 190.5L335.9 189.6L335.2 189.5L334.8 189.4L334.5 189.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M369 166L369 166.2L369 38.7L369 38.5ZM369 166.2L349.7 190.1L349.7 62.6L369 38.7ZM349.7 190.1L349.4 190.3L349.4 62.8L349.7 62.6ZM349.4 190.3L348.9 190.5L348.9 62.9L349.4 62.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M348.9 190.5L348.2 190.5L348.2 63L348.9 62.9Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M348.2 190.5L347.5 190.5L347.5 63L348.2 63ZM347.5 190.5L335.9 189.6L335.9 62.1L347.5 63ZM335.9 189.6L335.2 189.5L335.2 62L335.9 62.1Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M335.2 189.5L334.8 189.4L334.8 61.8L335.2 62ZM334.8 189.4L334.5 189.2L334.5 61.6L334.8 61.8Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M367.7 38L368.3 38.1L368.8 38.3L369 38.5L369 38.7L349.7 62.6L349.4 62.8L348.9 62.9L348.2 63L347.5 63L335.9 62.1L335.2 62L334.8 61.8L334.5 61.6L334.5 61.4L353.8 37.5L354.1 37.3L354.7 37.2L355.3 37.1L356 37.1Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M369 38.5L369 38.7L349.7 62.6L349.4 62.8L348.9 62.9L348.2 63L347.5 63L335.9 62.1L335.2 62L334.8 61.8L334.5 61.6"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M369 38.5L368.2 38.7L349 62.5L348.8 62.6L348.5 62.7L348.1 62.8L347.6 62.8L336.1 61.9L335.7 61.8L335.4 61.7L334.5 61.6"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="hi"
+                    d="M334.5 61.6L334.5 61.4L353.8 37.5L354.1 37.3L354.7 37.2L355.3 37.1L356 37.1L367.7 38L368.3 38.1L368.8 38.3L369 38.5M369 166L369 166.2L349.7 190.1L349.4 190.3L348.9 190.5L348.2 190.5L347.5 190.5L335.9 189.6L335.2 189.5L334.8 189.4L334.5 189.2M369 38.5L369 166M334.5 61.6L334.5 189.2"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M334.8 68.5L334.8 68.4L351.5 47.7L351.6 47.6L351.8 47.6L352.1 47.6L352.3 47.6L352.5 47.6L352.7 47.7L352.8 47.7L352.8 134.4L352.8 134.5L336.1 155.2L336 155.2L335.8 155.3L335.6 155.3L335.3 155.3L335.1 155.3L334.9 155.2L334.8 155.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M352.8 134.4L352.8 134.5L352.8 47.8L352.8 47.7ZM352.8 134.5L336.1 155.2L336.1 68.5L352.8 47.8ZM336.1 155.2L336 155.2L336 68.6L336.1 68.5ZM336 155.2L335.8 155.3L335.8 68.6L336 68.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M335.8 155.3L335.6 155.3L335.6 68.7L335.8 68.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M335.6 155.3L335.3 155.3L335.3 68.6L335.6 68.7ZM335.3 155.3L335.1 155.3L335.1 68.6L335.3 68.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M335.1 155.3L334.9 155.2L334.9 68.6L335.1 68.6ZM334.9 155.2L334.8 155.2L334.8 68.5L334.9 68.6Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M352.3 47.6L352.5 47.6L352.7 47.7L352.8 47.7L352.8 47.8L336.1 68.5L336 68.6L335.8 68.6L335.6 68.7L335.3 68.6L335.3 68.6L335.1 68.6L334.9 68.6L334.8 68.5L334.8 68.4L351.5 47.7L351.6 47.6L351.8 47.6L352.1 47.6L352.3 47.6Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M352.8 47.7L352.8 47.8L336.1 68.5L336 68.6L335.8 68.6L335.6 68.7L335.3 68.6M335.3 68.6L335.1 68.6L334.9 68.6L334.8 68.5"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M352.8 47.7L352 47.8L335.4 68.4L335.4 68.4L335.4 68.4L335.4 68.4L335.3 68.6M335.3 68.6L335.5 68.4L335.6 68.4L334.8 68.5"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M335.3 68.6L335.3 68.6M334.8 68.5L334.8 68.4L351.5 47.7L351.6 47.6L351.8 47.6L352.1 47.6L352.3 47.6L352.3 47.6L352.5 47.6L352.7 47.7L352.8 47.7M352.8 134.4L352.8 134.5L336.1 155.2L336 155.2L335.8 155.3L335.6 155.3L335.3 155.3M335.3 155.3L335.1 155.3L334.9 155.2L334.8 155.2M352.8 47.7L352.8 134.4M335.3 68.6L335.3 155.3M335.3 68.6L335.3 155.3M334.8 68.5L334.8 155.2"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M343.9 179.5L344 179.2L345.3 177.6L345.6 177.4L346.1 177.3L346.8 177.2L347.5 177.2L354.1 177.7L354.7 177.8L355.2 178L355.4 178.2L355.4 186.8L355.4 187.1L354.1 188.7L353.8 188.9L353.2 189L352.6 189.1L351.9 189.1L345.3 188.6L344.7 188.5L344.2 188.3L343.9 188.1Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M355.4 186.8L355.4 187.1L355.4 178.4L355.4 178.2ZM355.4 187.1L354.1 188.7L354.1 180L355.4 178.4ZM354.1 188.7L353.8 188.9L353.8 180.2L354.1 180ZM353.8 188.9L353.2 189L353.2 180.4L353.8 180.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M353.2 189L352.6 189.1L352.6 180.4L353.2 180.4Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M352.6 189.1L351.9 189.1L351.9 180.4L352.6 180.4ZM351.9 189.1L345.3 188.6L345.3 179.9L351.9 180.4ZM345.3 188.6L344.7 188.5L344.7 179.8L345.3 179.9Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M344.7 188.5L344.2 188.3L344.2 179.7L344.7 179.8ZM344.2 188.3L343.9 188.1L343.9 179.5L344.2 179.7Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M354.1 177.7L354.7 177.8L355.2 178L355.4 178.2L355.4 178.4L354.1 180L353.8 180.2L353.2 180.4L352.6 180.4L351.9 180.4L345.3 179.9L344.7 179.8L344.2 179.7L343.9 179.5L344 179.2L345.3 177.6L345.6 177.4L346.1 177.3L346.8 177.2L347.5 177.2Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M355.4 178.2L355.4 178.4L354.1 180L353.8 180.2L353.2 180.4L352.6 180.4L351.9 180.4L345.3 179.9L344.7 179.8L344.2 179.7L343.9 179.5"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M355.4 178.2L354.6 178.4L353.3 179.9L353.1 180.1L352.8 180.2L352.5 180.2L352 180.2L345.6 179.7L345.1 179.6L344.8 179.6L343.9 179.5"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M343.9 179.5L344 179.2L345.3 177.6L345.6 177.4L346.1 177.3L346.8 177.2L347.5 177.2L354.1 177.7L354.7 177.8L355.2 178L355.4 178.2M355.4 186.8L355.4 187.1L354.1 188.7L353.8 188.9L353.2 189L352.6 189.1L351.9 189.1L345.3 188.6L344.7 188.5L344.2 188.3L343.9 188.1M355.4 178.2L355.4 186.8M343.9 179.5L343.9 188.1"
+                  />
+                </g>
+                <circle
+                  cx="351.23811125621665"
+                  cy="157.9356526242231"
+                  r="2.4"
+                  fill="#8c969f"
+                  stroke="#3b444f"
+                  stroke-width=".7"
+                />
+                <circle
+                  cx="351.23811125621665"
+                  cy="48.9734577822164"
+                  r="2.4"
+                  fill="#8c969f"
+                  stroke="#3b444f"
+                  stroke-width=".7"
+                />
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M325 202.9L325.1 202.7L326.4 201L326.7 200.8L327.2 200.7L327.9 200.6L328.6 200.6L335.2 201.1L335.8 201.2L336.3 201.4L336.5 201.6L336.5 210.3L336.5 210.5L335.2 212.1L334.9 212.3L334.4 212.5L333.7 212.5L333 212.5L326.4 212L325.8 211.9L325.3 211.8L325 211.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M336.5 210.3L336.5 210.5L336.5 201.8L336.5 201.6ZM336.5 210.5L335.2 212.1L335.2 203.4L336.5 201.8ZM335.2 212.1L334.9 212.3L334.9 203.6L335.2 203.4ZM334.9 212.3L334.4 212.5L334.4 203.8L334.9 203.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M334.4 212.5L333.7 212.5L333.7 203.9L334.4 203.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M333.7 212.5L333 212.5L333 203.9L333.7 203.9ZM333 212.5L326.4 212L326.4 203.4L333 203.9ZM326.4 212L325.8 211.9L325.8 203.3L326.4 203.4Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M325.8 211.9L325.3 211.8L325.3 203.1L325.8 203.3ZM325.3 211.8L325 211.6L325 202.9L325.3 203.1Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M335.2 201.1L335.8 201.2L336.3 201.4L336.5 201.6L336.5 201.8L335.2 203.4L334.9 203.6L334.4 203.8L333.7 203.9L333 203.9L326.4 203.4L325.8 203.3L325.3 203.1L325 202.9L325.1 202.7L326.4 201L326.7 200.8L327.2 200.7L327.9 200.6L328.6 200.6Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M336.5 201.6L336.5 201.8L335.2 203.4L334.9 203.6L334.4 203.8L333.7 203.9L333 203.9L326.4 203.4L325.8 203.3L325.3 203.1L325 202.9"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M336.5 201.6L335.7 201.8L334.4 203.4L334.3 203.5L333.9 203.6L333.6 203.6L333.1 203.6L326.7 203.1L326.2 203.1L326 203L325 202.9"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M325 202.9L325.1 202.7L326.4 201L326.7 200.8L327.2 200.7L327.9 200.6L328.6 200.6L335.2 201.1L335.8 201.2L336.3 201.4L336.5 201.6M336.5 210.3L336.5 210.5L335.2 212.1L334.9 212.3L334.4 212.5L333.7 212.5L333 212.5L326.4 212L325.8 211.9L325.3 211.8L325 211.6M336.5 201.6L336.5 210.3M325 202.9L325 211.6"
+                  />
+                </g>
+                <circle
+                  cx="336.11980080698424"
+                  cy="176.67327856986384"
+                  r="2.4"
+                  fill="#8c969f"
+                  stroke="#3b444f"
+                  stroke-width=".7"
+                />
+                <circle
+                  cx="336.11980080698424"
+                  cy="67.7110837278571"
+                  r="2.4"
+                  fill="#8c969f"
+                  stroke="#3b444f"
+                  stroke-width=".7"
+                />
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M319 187.2L319.1 186.9L321.3 184.1L321.6 183.9L322.2 183.8L322.8 183.7L323.6 183.7L335.2 184.6L335.8 184.7L336.3 184.9L336.5 185.1L336.5 193.7L336.5 194L334.2 196.8L333.9 197L333.4 197.1L332.7 197.2L332 197.2L320.4 196.3L319.8 196.2L319.3 196L319 195.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M336.5 193.7L336.5 194L336.5 185.3L336.5 185.1ZM336.5 194L334.2 196.8L334.2 188.1L336.5 185.3ZM334.2 196.8L333.9 197L333.9 188.3L334.2 188.1ZM333.9 197L333.4 197.1L333.4 188.5L333.9 188.3Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M333.4 197.1L332.7 197.2L332.7 188.5L333.4 188.5Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M332.7 197.2L332 197.2L332 188.5L332.7 188.5ZM332 197.2L320.4 196.3L320.4 187.6L332 188.5ZM320.4 196.3L319.8 196.2L319.8 187.5L320.4 187.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M319.8 196.2L319.3 196L319.3 187.4L319.8 187.5ZM319.3 196L319 195.8L319 187.2L319.3 187.4Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M335.2 184.6L335.8 184.7L336.3 184.9L336.5 185.1L336.5 185.3L334.2 188.1L333.9 188.3L333.4 188.5L332.7 188.5L332 188.5L320.4 187.6L319.8 187.5L319.3 187.4L319 187.2L319.1 186.9L321.3 184.1L321.6 183.9L322.2 183.8L322.8 183.7L323.6 183.7Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M336.5 185.1L336.5 185.3L334.2 188.1L333.9 188.3L333.4 188.5L332.7 188.5L332 188.5L320.4 187.6L319.8 187.5L319.3 187.4L319 187.2"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M336.5 185.1L335.7 185.3L333.5 188L333.3 188.2L333 188.2L332.6 188.3L332.1 188.3L320.7 187.4L320.2 187.3L320 187.2L319 187.2"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M319 187.2L319.1 186.9L321.3 184.1L321.6 183.9L322.2 183.8L322.8 183.7L323.6 183.7L335.2 184.6L335.8 184.7L336.3 184.9L336.5 185.1M336.5 193.7L336.5 194L334.2 196.8L333.9 197L333.4 197.1L332.7 197.2L332 197.2L320.4 196.3L319.8 196.2L319.3 196L319 195.8M336.5 185.1L336.5 193.7M319 187.2L319 195.8"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M319 159.9L319.1 159.7L321.3 156.9L321.6 156.7L322.2 156.5L322.8 156.5L323.6 156.5L335.2 157.4L335.8 157.5L336.3 157.6L336.5 157.8L336.5 166.5L336.5 166.7L334.2 169.5L333.9 169.7L333.4 169.9L332.7 170L332 169.9L320.4 169L319.8 169L319.3 168.8L319 168.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M336.5 166.5L336.5 166.7L336.5 158.1L336.5 157.8ZM336.5 166.7L334.2 169.5L334.2 160.9L336.5 158.1ZM334.2 169.5L333.9 169.7L333.9 161.1L334.2 160.9ZM333.9 169.7L333.4 169.9L333.4 161.2L333.9 161.1Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M333.4 169.9L332.7 170L332.7 161.3L333.4 161.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M332.7 170L332 169.9L332 161.3L332.7 161.3ZM332 169.9L320.4 169L320.4 160.4L332 161.3ZM320.4 169L319.8 169L319.8 160.3L320.4 160.4Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M319.8 169L319.3 168.8L319.3 160.1L319.8 160.3ZM319.3 168.8L319 168.6L319 159.9L319.3 160.1Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M335.2 157.4L335.8 157.5L336.3 157.6L336.5 157.8L336.5 158.1L334.2 160.9L333.9 161.1L333.4 161.2L332.7 161.3L332 161.3L320.4 160.4L319.8 160.3L319.3 160.1L319 159.9L319.1 159.7L321.3 156.9L321.6 156.7L322.2 156.5L322.8 156.5L323.6 156.5Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M336.5 157.8L336.5 158.1L334.2 160.9L333.9 161.1L333.4 161.2L332.7 161.3L332 161.3L320.4 160.4L319.8 160.3L319.3 160.1L319 159.9"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M336.5 157.8L335.7 158L333.5 160.8L333.3 160.9L333 161L332.6 161L332.1 161L320.7 160.2L320.2 160.1L320 160L319 159.9"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M319 159.9L319.1 159.7L321.3 156.9L321.6 156.7L322.2 156.5L322.8 156.5L323.6 156.5L335.2 157.4L335.8 157.5L336.3 157.6L336.5 157.8M336.5 166.5L336.5 166.7L334.2 169.5L333.9 169.7L333.4 169.9L332.7 170L332 169.9L320.4 169L319.8 169L319.3 168.8L319 168.6M336.5 157.8L336.5 166.5M319 159.9L319 168.6"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M316.2 90.3L316.2 90.1L326.7 77.1L327 76.9L327.5 76.8L328.2 76.7L328.9 76.7L348.1 78.2L348.7 78.3L349.2 78.5L349.4 78.7L349.4 114.6L349.4 114.8L339 127.8L338.7 128L338.1 128.1L337.5 128.2L336.7 128.2L317.5 126.7L316.9 126.6L316.4 126.4L316.2 126.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M349.4 114.6L349.4 114.8L349.4 78.9L349.4 78.7ZM349.4 114.8L339 127.8L339 91.9L349.4 78.9ZM339 127.8L338.7 128L338.7 92.1L339 91.9ZM338.7 128L338.1 128.1L338.1 92.2L338.7 92.1Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M338.1 128.1L337.5 128.2L337.5 92.3L338.1 92.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M337.5 128.2L336.7 128.2L336.7 92.3L337.5 92.3ZM336.7 128.2L317.5 126.7L317.5 90.8L336.7 92.3ZM317.5 126.7L316.9 126.6L316.9 90.7L317.5 90.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M316.9 126.6L316.4 126.4L316.4 90.5L316.9 90.7ZM316.4 126.4L316.2 126.2L316.2 90.3L316.4 90.5Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M348.1 78.2L348.7 78.3L349.2 78.5L349.4 78.7L349.4 78.9L339 91.9L338.7 92.1L338.1 92.2L337.5 92.3L336.7 92.3L317.5 90.8L316.9 90.7L316.4 90.5L316.2 90.3L316.2 90.1L326.7 77.1L327 76.9L327.5 76.8L328.2 76.7L328.9 76.7Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M349.4 78.7L349.4 78.9L339 91.9L338.7 92.1L338.1 92.2L337.5 92.3L336.7 92.3L317.5 90.8L316.9 90.7L316.4 90.5L316.2 90.3"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M349.4 78.7L348.6 78.9L338.2 91.8L338 91.9L337.7 92L337.3 92L336.9 92L317.8 90.6L317.4 90.5L317.1 90.4L316.2 90.3"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="mid"
+                    d="M316.2 90.3L316.2 90.1L326.7 77.1L327 76.9L327.5 76.8L328.2 76.7L328.9 76.7L348.1 78.2L348.7 78.3L349.2 78.5L349.4 78.7M349.4 114.6L349.4 114.8L339 127.8L338.7 128L338.1 128.1L337.5 128.2L336.7 128.2L317.5 126.7L316.9 126.6L316.4 126.4L316.2 126.2M349.4 78.7L349.4 114.6M316.2 90.3L316.2 126.2"
+                  />
+                </g>
+                <circle
+                  cx="360.6086079707805"
+                  cy="103.97900130326383"
+                  r="6"
+                  fill="#2d3035"
+                />
+                <circle
+                  cx="360.6086079707805"
+                  cy="103.97900130326383"
+                  r="2.5"
+                  fill="#ff493b"
+                />
+                <g id="beam">
+                  <path
+                    d="M360.6 104L533.7 117.3"
+                    stroke="#f2483f"
+                    stroke-width="2"
+                  />
+                  <path
+                    d="M533.7 117.3L956.8 141.6L944.2 157.2Z"
+                    fill="#ee493b"
+                    opacity=".08"
+                  />
+                  <path
+                    d="M534.3 116.5L956.8 141.6"
+                    stroke="#e74b40"
+                    stroke-width="1"
+                    opacity=".55"
+                  />
+                  <path
+                    d="M533 118.1L944.2 157.2"
+                    stroke="#e74b40"
+                    stroke-width="1"
+                    opacity=".55"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M496.5 233L496.6 232.8L521.5 201.9L521.8 201.7L522.3 201.6L523 201.5L523.7 201.5L570.7 205.1L571.4 205.2L571.8 205.4L572.1 205.6L572.1 215.5L572 215.7L547.1 246.6L546.8 246.8L546.3 247L545.6 247L544.9 247L497.9 243.4L497.3 243.3L496.8 243.1L496.5 242.9Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M572.1 215.5L572 215.7L572 205.8L572.1 205.6ZM572 215.7L547.1 246.6L547.1 236.7L572 205.8ZM547.1 246.6L546.8 246.8L546.8 236.9L547.1 236.7ZM546.8 246.8L546.3 247L546.3 237.1L546.8 236.9Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M546.3 247L545.6 247L545.6 237.1L546.3 237.1Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M545.6 247L544.9 247L544.9 237.1L545.6 237.1ZM544.9 247L497.9 243.4L497.9 233.5L544.9 237.1ZM497.9 243.4L497.3 243.3L497.3 233.4L497.9 233.5Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M497.3 243.3L496.8 243.1L496.8 233.2L497.3 233.4ZM496.8 243.1L496.5 242.9L496.5 233L496.8 233.2Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M570.7 205.1L571.4 205.2L571.8 205.4L572.1 205.6L572 205.8L547.1 236.7L546.8 236.9L546.3 237.1L545.6 237.1L544.9 237.1L497.9 233.5L497.3 233.4L496.8 233.2L496.5 233L496.6 232.8L521.5 201.9L521.8 201.7L522.3 201.6L523 201.5L523.7 201.5Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M572.1 205.6L572 205.8L547.1 236.7L546.8 236.9L546.3 237.1L545.6 237.1L544.9 237.1L497.9 233.5L497.3 233.4L496.8 233.2L496.5 233"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M572.1 205.6L571.3 205.8L546.4 236.6L546.2 236.8L545.9 236.8L545.5 236.9L545 236.9L498.2 233.3L497.7 233.2L497.4 233.1L496.5 233"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="mid"
+                    d="M496.5 233L496.6 232.8L521.5 201.9L521.8 201.7L522.3 201.6L523 201.5L523.7 201.5L570.7 205.1L571.4 205.2L571.8 205.4L572.1 205.6M572.1 215.5L572 215.7L547.1 246.6L546.8 246.8L546.3 247L545.6 247L544.9 247L497.9 243.4L497.3 243.3L496.8 243.1L496.5 242.9M572.1 205.6L572.1 215.5M496.5 233L496.5 242.9"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M505.7 223.8L505.7 223.6L525.3 199.3L525.6 199.1L526.1 199L526.8 198.9L527.5 198.9L561.9 201.6L562.5 201.6L563 201.8L563.2 202L563.2 208.2L563.2 208.4L543.6 232.7L543.3 232.9L542.8 233.1L542.1 233.1L541.4 233.1L507 230.5L506.4 230.4L505.9 230.2L505.7 230Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M563.2 208.2L563.2 208.4L563.2 202.2L563.2 202ZM563.2 208.4L543.6 232.7L543.6 226.5L563.2 202.2ZM543.6 232.7L543.3 232.9L543.3 226.7L543.6 226.5ZM543.3 232.9L542.8 233.1L542.8 226.9L543.3 226.7Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M542.8 233.1L542.1 233.1L542.1 226.9L542.8 226.9Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M542.1 233.1L541.4 233.1L541.4 226.9L542.1 226.9ZM541.4 233.1L507 230.5L507 224.3L541.4 226.9ZM507 230.5L506.4 230.4L506.4 224.2L507 224.3Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M506.4 230.4L505.9 230.2L505.9 224L506.4 224.2ZM505.9 230.2L505.7 230L505.7 223.8L505.9 224Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M561.9 201.6L562.5 201.6L563 201.8L563.2 202L563.2 202.2L543.6 226.5L543.3 226.7L542.8 226.9L542.1 226.9L541.4 226.9L507 224.3L506.4 224.2L505.9 224L505.7 223.8L505.7 223.6L525.3 199.3L525.6 199.1L526.1 199L526.8 198.9L527.5 198.9Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M563.2 202L563.2 202.2L543.6 226.5L543.3 226.7L542.8 226.9L542.1 226.9L541.4 226.9L507 224.3L506.4 224.2L505.9 224L505.7 223.8"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M563.2 202L562.4 202.2L542.9 226.4L542.7 226.6L542.4 226.7L542 226.7L541.5 226.7L507.3 224.1L506.9 224L506.6 223.9L505.7 223.8"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="hi"
+                    d="M505.7 223.8L505.7 223.6L525.3 199.3L525.6 199.1L526.1 199L526.8 198.9L527.5 198.9L561.9 201.6L562.5 201.6L563 201.8L563.2 202M563.2 208.2L563.2 208.4L543.6 232.7L543.3 232.9L542.8 233.1L542.1 233.1L541.4 233.1L507 230.5L506.4 230.4L505.9 230.2L505.7 230M563.2 202L563.2 208.2M505.7 223.8L505.7 230"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M518.9 201.7L519 201.5L535.7 180.7L536 180.5L536.6 180.4L537.2 180.3L537.9 180.3L547 181L547.7 181.1L548.2 181.3L548.4 181.5L548.4 203.8L548.4 204L531.6 224.8L531.3 225L530.8 225.1L530.1 225.2L529.4 225.2L520.3 224.5L519.7 224.4L519.2 224.2L518.9 224Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M548.4 203.8L548.4 204L548.4 181.7L548.4 181.5ZM548.4 204L531.6 224.8L531.6 202.5L548.4 181.7ZM531.6 224.8L531.3 225L531.3 202.7L531.6 202.5ZM531.3 225L530.8 225.1L530.8 202.8L531.3 202.7Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M530.8 225.1L530.1 225.2L530.1 202.9L530.8 202.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M530.1 225.2L529.4 225.2L529.4 202.9L530.1 202.9ZM529.4 225.2L520.3 224.5L520.3 202.2L529.4 202.9ZM520.3 224.5L519.7 224.4L519.7 202.1L520.3 202.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M519.7 224.4L519.2 224.2L519.2 201.9L519.7 202.1ZM519.2 224.2L518.9 224L518.9 201.7L519.2 201.9Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M547 181L547.7 181.1L548.2 181.3L548.4 181.5L548.4 181.7L531.6 202.5L531.3 202.7L530.8 202.8L530.1 202.9L529.4 202.9L520.3 202.2L519.7 202.1L519.2 201.9L518.9 201.7L519 201.5L535.7 180.7L536 180.5L536.6 180.4L537.2 180.3L537.9 180.3Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M548.4 181.5L548.4 181.7L531.6 202.5L531.3 202.7L530.8 202.8L530.1 202.9L529.4 202.9L520.3 202.2L519.7 202.1L519.2 201.9L518.9 201.7"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M548.4 181.5L547.6 181.7L530.9 202.4L530.7 202.5L530.4 202.6L530 202.7L529.5 202.6L520.6 202L520.1 201.9L519.9 201.8L518.9 201.7"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="mid"
+                    d="M518.9 201.7L519 201.5L535.7 180.7L536 180.5L536.6 180.4L537.2 180.3L537.9 180.3L547 181L547.7 181.1L548.2 181.3L548.4 181.5M548.4 203.8L548.4 204L531.6 224.8L531.3 225L530.8 225.1L530.1 225.2L529.4 225.2L520.3 224.5L519.7 224.4L519.2 224.2L518.9 224M548.4 181.5L548.4 203.8M518.9 201.7L518.9 224"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M516.4 75.7L516.5 75.4L535.7 51.5L536 51.3L536.6 51.2L537.2 51.1L537.9 51.1L549.6 52L550.2 52.1L550.7 52.3L550.9 52.5L550.9 180L550.9 180.2L531.6 204.1L531.3 204.3L530.8 204.5L530.1 204.6L529.4 204.5L517.8 203.6L517.1 203.6L516.7 203.4L516.4 203.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M550.9 180L550.9 180.2L550.9 52.7L550.9 52.5ZM550.9 180.2L531.6 204.1L531.6 76.6L550.9 52.7ZM531.6 204.1L531.3 204.3L531.3 76.8L531.6 76.6ZM531.3 204.3L530.8 204.5L530.8 76.9L531.3 76.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M530.8 204.5L530.1 204.6L530.1 77L530.8 76.9Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M530.1 204.6L529.4 204.5L529.4 77L530.1 77ZM529.4 204.5L517.8 203.6L517.8 76.1L529.4 77ZM517.8 203.6L517.1 203.6L517.1 76L517.8 76.1Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M517.1 203.6L516.7 203.4L516.7 75.9L517.1 76ZM516.7 203.4L516.4 203.2L516.4 75.7L516.7 75.9Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M549.6 52L550.2 52.1L550.7 52.3L550.9 52.5L550.9 52.7L531.6 76.6L531.3 76.8L530.8 76.9L530.1 77L529.4 77L517.8 76.1L517.1 76L516.7 75.9L516.4 75.7L516.5 75.4L535.7 51.5L536 51.3L536.6 51.2L537.2 51.1L537.9 51.1Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M550.9 52.5L550.9 52.7L531.6 76.6L531.3 76.8L530.8 76.9L530.1 77L529.4 77L517.8 76.1L517.1 76L516.7 75.9L516.4 75.7"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M550.9 52.5L550.1 52.7L530.9 76.5L530.7 76.7L530.4 76.7L530 76.8L529.5 76.8L518 75.9L517.6 75.8L517.3 75.7L516.4 75.7"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="hi"
+                    d="M516.4 75.7L516.5 75.4L535.7 51.5L536 51.3L536.6 51.2L537.2 51.1L537.9 51.1L549.6 52L550.2 52.1L550.7 52.3L550.9 52.5M550.9 180L550.9 180.2L531.6 204.1L531.3 204.3L530.8 204.5L530.1 204.6L529.4 204.5L517.8 203.6L517.1 203.6L516.7 203.4L516.4 203.2M550.9 52.5L550.9 180M516.4 75.7L516.4 203.2"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M516.7 82.5L516.7 82.4L533.4 61.7L533.5 61.7L533.7 61.6L534 61.6L534.2 61.6L534.4 61.6L534.6 61.7L534.7 61.8L534.7 148.4L534.7 148.5L518 169.2L517.9 169.3L517.7 169.3L517.5 169.3L517.2 169.3L517 169.3L516.8 169.2L516.7 169.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M534.7 148.4L534.7 148.5L534.7 61.8L534.7 61.8ZM534.7 148.5L518 169.2L518 82.5L534.7 61.8ZM518 169.2L517.9 169.3L517.9 82.6L518 82.5ZM517.9 169.3L517.7 169.3L517.7 82.6L517.9 82.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M517.7 169.3L517.5 169.3L517.5 82.7L517.7 82.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M517.5 169.3L517.2 169.3L517.2 82.7L517.5 82.7ZM517.2 169.3L517 169.3L517 82.6L517.2 82.7Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M517 169.3L516.8 169.2L516.8 82.6L517 82.6ZM516.8 169.2L516.7 169.2L516.7 82.5L516.8 82.6Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M534.2 61.6L534.4 61.6L534.6 61.7L534.7 61.8L534.7 61.8L518 82.5L517.9 82.6L517.7 82.6L517.5 82.7L517.2 82.7L517.2 82.7L517 82.6L516.8 82.6L516.7 82.5L516.7 82.4L533.4 61.7L533.5 61.7L533.7 61.6L534 61.6L534.2 61.6Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M534.7 61.8L534.7 61.8L518 82.5L517.9 82.6L517.7 82.6L517.5 82.7L517.2 82.7M517.2 82.7L517 82.6L516.8 82.6L516.7 82.5"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M534.7 61.8L533.9 61.8L517.3 82.4L517.3 82.4L517.3 82.4L517.4 82.4L517.2 82.7M517.2 82.7L517.4 82.4L517.5 82.4L516.7 82.5"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M517.2 82.7L517.2 82.7M516.7 82.5L516.7 82.4L533.4 61.7L533.5 61.7L533.7 61.6L534 61.6L534.2 61.6L534.2 61.6L534.4 61.6L534.6 61.7L534.7 61.8M534.7 148.4L534.7 148.5L518 169.2L517.9 169.3L517.7 169.3L517.5 169.3L517.2 169.3M517.2 169.3L517 169.3L516.8 169.2L516.7 169.2M534.7 61.8L534.7 148.4M517.2 82.7L517.2 169.3M517.2 82.7L517.2 169.3M516.7 82.5L516.7 169.2"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M525.8 193.5L525.9 193.3L527.2 191.6L527.5 191.4L528 191.3L528.7 191.2L529.4 191.2L536 191.7L536.6 191.8L537.1 192L537.3 192.2L537.3 200.9L537.3 201.1L536 202.7L535.7 202.9L535.2 203.1L534.5 203.1L533.8 203.1L527.2 202.6L526.6 202.5L526.1 202.4L525.8 202.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M537.3 200.9L537.3 201.1L537.3 192.4L537.3 192.2ZM537.3 201.1L536 202.7L536 194L537.3 192.4ZM536 202.7L535.7 202.9L535.7 194.2L536 194ZM535.7 202.9L535.2 203.1L535.2 194.4L535.7 194.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M535.2 203.1L534.5 203.1L534.5 194.5L535.2 194.4Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M534.5 203.1L533.8 203.1L533.8 194.5L534.5 194.5ZM533.8 203.1L527.2 202.6L527.2 193.9L533.8 194.5ZM527.2 202.6L526.6 202.5L526.6 193.9L527.2 193.9Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M526.6 202.5L526.1 202.4L526.1 193.7L526.6 193.9ZM526.1 202.4L525.8 202.2L525.8 193.5L526.1 193.7Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M536 191.7L536.6 191.8L537.1 192L537.3 192.2L537.3 192.4L536 194L535.7 194.2L535.2 194.4L534.5 194.5L533.8 194.5L527.2 193.9L526.6 193.9L526.1 193.7L525.8 193.5L525.9 193.3L527.2 191.6L527.5 191.4L528 191.3L528.7 191.2L529.4 191.2Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M537.3 192.2L537.3 192.4L536 194L535.7 194.2L535.2 194.4L534.5 194.5L533.8 194.5L527.2 193.9L526.6 193.9L526.1 193.7L525.8 193.5"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M537.3 192.2L536.5 192.4L535.3 194L535.1 194.1L534.8 194.2L534.4 194.2L533.9 194.2L527.5 193.7L527 193.7L526.8 193.6L525.8 193.5"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M525.8 193.5L525.9 193.3L527.2 191.6L527.5 191.4L528 191.3L528.7 191.2L529.4 191.2L536 191.7L536.6 191.8L537.1 192L537.3 192.2M537.3 200.9L537.3 201.1L536 202.7L535.7 202.9L535.2 203.1L534.5 203.1L533.8 203.1L527.2 202.6L526.6 202.5L526.1 202.4L525.8 202.2M537.3 192.2L537.3 200.9M525.8 193.5L525.8 202.2"
+                  />
+                </g>
+                <circle
+                  cx="533.146805147388"
+                  cy="171.9510971893706"
+                  r="2.4"
+                  fill="#8c969f"
+                  stroke="#3b444f"
+                  stroke-width=".7"
+                />
+                <circle
+                  cx="533.146805147388"
+                  cy="62.988902347363904"
+                  r="2.4"
+                  fill="#8c969f"
+                  stroke="#3b444f"
+                  stroke-width=".7"
+                />
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M507 216.9L507 216.7L508.3 215L508.6 214.8L509.1 214.7L509.8 214.6L510.5 214.6L517.1 215.1L517.7 215.2L518.2 215.4L518.4 215.6L518.4 224.3L518.4 224.5L517.1 226.1L516.8 226.3L516.3 226.5L515.6 226.6L514.9 226.5L508.3 226L507.7 225.9L507.2 225.8L507 225.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M518.4 224.3L518.4 224.5L518.4 215.8L518.4 215.6ZM518.4 224.5L517.1 226.1L517.1 217.5L518.4 215.8ZM517.1 226.1L516.8 226.3L516.8 217.7L517.1 217.5ZM516.8 226.3L516.3 226.5L516.3 217.8L516.8 217.7Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M516.3 226.5L515.6 226.6L515.6 217.9L516.3 217.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M515.6 226.6L514.9 226.5L514.9 217.9L515.6 217.9ZM514.9 226.5L508.3 226L508.3 217.4L514.9 217.9ZM508.3 226L507.7 225.9L507.7 217.3L508.3 217.4Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M507.7 225.9L507.2 225.8L507.2 217.1L507.7 217.3ZM507.2 225.8L507 225.6L507 216.9L507.2 217.1Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M517.1 215.1L517.7 215.2L518.2 215.4L518.4 215.6L518.4 215.8L517.1 217.5L516.8 217.7L516.3 217.8L515.6 217.9L514.9 217.9L508.3 217.4L507.7 217.3L507.2 217.1L507 216.9L507 216.7L508.3 215L508.6 214.8L509.1 214.7L509.8 214.6L510.5 214.6Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M518.4 215.6L518.4 215.8L517.1 217.5L516.8 217.7L516.3 217.8L515.6 217.9L514.9 217.9L508.3 217.4L507.7 217.3L507.2 217.1L507 216.9"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M518.4 215.6L517.6 215.8L516.4 217.4L516.2 217.5L515.9 217.6L515.5 217.6L515 217.6L508.6 217.1L508.1 217.1L507.9 217L507 216.9"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M507 216.9L507 216.7L508.3 215L508.6 214.8L509.1 214.7L509.8 214.6L510.5 214.6L517.1 215.1L517.7 215.2L518.2 215.4L518.4 215.6M518.4 224.3L518.4 224.5L517.1 226.1L516.8 226.3L516.3 226.5L515.6 226.6L514.9 226.5L508.3 226L507.7 225.9L507.2 225.8L507 225.6M518.4 215.6L518.4 224.3M507 216.9L507 225.6"
+                  />
+                </g>
+                <circle
+                  cx="518.0284946981556"
+                  cy="190.68872313501132"
+                  r="2.4"
+                  fill="#8c969f"
+                  stroke="#3b444f"
+                  stroke-width=".7"
+                />
+                <circle
+                  cx="518.0284946981556"
+                  cy="81.72652829300458"
+                  r="2.4"
+                  fill="#8c969f"
+                  stroke="#3b444f"
+                  stroke-width=".7"
+                />
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M500.9 201.2L501 201L503.3 198.1L503.6 197.9L504.1 197.8L504.7 197.7L505.5 197.7L517.1 198.6L517.7 198.7L518.2 198.9L518.4 199.1L518.4 207.8L518.4 208L516.1 210.8L515.8 211L515.3 211.1L514.6 211.2L513.9 211.2L502.3 210.3L501.7 210.2L501.2 210L500.9 209.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M518.4 207.8L518.4 208L518.4 199.3L518.4 199.1ZM518.4 208L516.1 210.8L516.1 202.1L518.4 199.3ZM516.1 210.8L515.8 211L515.8 202.3L516.1 202.1ZM515.8 211L515.3 211.1L515.3 202.5L515.8 202.3Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M515.3 211.1L514.6 211.2L514.6 202.5L515.3 202.5Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M514.6 211.2L513.9 211.2L513.9 202.5L514.6 202.5ZM513.9 211.2L502.3 210.3L502.3 201.6L513.9 202.5ZM502.3 210.3L501.7 210.2L501.7 201.5L502.3 201.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M501.7 210.2L501.2 210L501.2 201.4L501.7 201.5ZM501.2 210L500.9 209.8L500.9 201.2L501.2 201.4Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M517.1 198.6L517.7 198.7L518.2 198.9L518.4 199.1L518.4 199.3L516.1 202.1L515.8 202.3L515.3 202.5L514.6 202.5L513.9 202.5L502.3 201.6L501.7 201.5L501.2 201.4L500.9 201.2L501 201L503.3 198.1L503.6 197.9L504.1 197.8L504.7 197.7L505.5 197.7Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M518.4 199.1L518.4 199.3L516.1 202.1L515.8 202.3L515.3 202.5L514.6 202.5L513.9 202.5L502.3 201.6L501.7 201.5L501.2 201.4L500.9 201.2"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M518.4 199.1L517.6 199.3L515.4 202L515.2 202.2L514.9 202.3L514.5 202.3L514 202.3L502.6 201.4L502.1 201.3L501.9 201.3L500.9 201.2"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M500.9 201.2L501 201L503.3 198.1L503.6 197.9L504.1 197.8L504.7 197.7L505.5 197.7L517.1 198.6L517.7 198.7L518.2 198.9L518.4 199.1M518.4 207.8L518.4 208L516.1 210.8L515.8 211L515.3 211.1L514.6 211.2L513.9 211.2L502.3 210.3L501.7 210.2L501.2 210L500.9 209.8M518.4 199.1L518.4 207.8M500.9 201.2L500.9 209.8"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M500.9 173.9L501 173.7L503.3 170.9L503.6 170.7L504.1 170.6L504.7 170.5L505.5 170.5L517.1 171.4L517.7 171.5L518.2 171.6L518.4 171.8L518.4 180.5L518.4 180.7L516.1 183.5L515.8 183.7L515.3 183.9L514.6 184L513.9 184L502.3 183.1L501.7 183L501.2 182.8L500.9 182.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M518.4 180.5L518.4 180.7L518.4 172.1L518.4 171.8ZM518.4 180.7L516.1 183.5L516.1 174.9L518.4 172.1ZM516.1 183.5L515.8 183.7L515.8 175.1L516.1 174.9ZM515.8 183.7L515.3 183.9L515.3 175.2L515.8 175.1Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M515.3 183.9L514.6 184L514.6 175.3L515.3 175.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M514.6 184L513.9 184L513.9 175.3L514.6 175.3ZM513.9 184L502.3 183.1L502.3 174.4L513.9 175.3ZM502.3 183.1L501.7 183L501.7 174.3L502.3 174.4Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M501.7 183L501.2 182.8L501.2 174.1L501.7 174.3ZM501.2 182.8L500.9 182.6L500.9 173.9L501.2 174.1Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M517.1 171.4L517.7 171.5L518.2 171.6L518.4 171.8L518.4 172.1L516.1 174.9L515.8 175.1L515.3 175.2L514.6 175.3L513.9 175.3L502.3 174.4L501.7 174.3L501.2 174.1L500.9 173.9L501 173.7L503.3 170.9L503.6 170.7L504.1 170.6L504.7 170.5L505.5 170.5Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M518.4 171.8L518.4 172.1L516.1 174.9L515.8 175.1L515.3 175.2L514.6 175.3L513.9 175.3L502.3 174.4L501.7 174.3L501.2 174.1L500.9 173.9"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M518.4 171.8L517.6 172L515.4 174.8L515.2 174.9L514.9 175L514.5 175.1L514 175L502.6 174.2L502.1 174.1L501.9 174L500.9 173.9"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M500.9 173.9L501 173.7L503.3 170.9L503.6 170.7L504.1 170.6L504.7 170.5L505.5 170.5L517.1 171.4L517.7 171.5L518.2 171.6L518.4 171.8M518.4 180.5L518.4 180.7L516.1 183.5L515.8 183.7L515.3 183.9L514.6 184L513.9 184L502.3 183.1L501.7 183L501.2 182.8L500.9 182.6M518.4 171.8L518.4 180.5M500.9 173.9L500.9 182.6"
+                  />
+                </g>
+                <path
+                  d="M526.7 130.4L526.7 95.7"
+                  stroke="#ff6b55"
+                  stroke-width="2.5"
+                />
+                <path
+                  d="M522.9 135.1L522.9 100.4"
+                  stroke="#ff6b55"
+                  stroke-width="2.5"
+                />
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M913.4 265.2L913.4 264.9L938.4 234L938.7 233.8L939.2 233.7L939.9 233.6L940.6 233.6L987.6 237.2L988.2 237.3L988.7 237.5L989 237.7L989 247.6L988.9 247.8L964 278.7L963.7 278.9L963.1 279.1L962.5 279.2L961.8 279.1L914.8 275.5L914.1 275.4L913.6 275.3L913.4 275.1Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M989 247.6L988.9 247.8L988.9 237.9L989 237.7ZM988.9 247.8L964 278.7L964 268.8L988.9 237.9ZM964 278.7L963.7 278.9L963.7 269L964 268.8ZM963.7 278.9L963.1 279.1L963.1 269.2L963.7 269Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M963.1 279.1L962.5 279.2L962.5 269.2L963.1 269.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M962.5 279.2L961.8 279.1L961.8 269.2L962.5 269.2ZM961.8 279.1L914.8 275.5L914.8 265.6L961.8 269.2ZM914.8 275.5L914.1 275.4L914.1 265.5L914.8 265.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M914.1 275.4L913.6 275.3L913.6 265.4L914.1 265.5ZM913.6 275.3L913.4 275.1L913.4 265.2L913.6 265.4Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M987.6 237.2L988.2 237.3L988.7 237.5L989 237.7L988.9 237.9L964 268.8L963.7 269L963.1 269.2L962.5 269.2L961.8 269.2L914.8 265.6L914.1 265.5L913.6 265.4L913.4 265.2L913.4 264.9L938.4 234L938.7 233.8L939.2 233.7L939.9 233.6L940.6 233.6Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M989 237.7L988.9 237.9L964 268.8L963.7 269L963.1 269.2L962.5 269.2L961.8 269.2L914.8 265.6L914.1 265.5L913.6 265.4L913.4 265.2"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M989 237.7L988.1 237.9L963.2 268.7L963 268.9L962.7 269L962.4 269L961.9 269L915 265.4L914.6 265.3L914.3 265.2L913.4 265.2"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="mid"
+                    d="M913.4 265.2L913.4 264.9L938.4 234L938.7 233.8L939.2 233.7L939.9 233.6L940.6 233.6L987.6 237.2L988.2 237.3L988.7 237.5L989 237.7M989 247.6L988.9 247.8L964 278.7L963.7 278.9L963.1 279.1L962.5 279.2L961.8 279.1L914.8 275.5L914.1 275.4L913.6 275.3L913.4 275.1M989 237.7L989 247.6M913.4 265.2L913.4 275.1"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M922.6 255.9L922.6 255.7L942.2 231.4L942.5 231.2L943 231.1L943.7 231L944.4 231L978.8 233.7L979.4 233.8L979.9 233.9L980.1 234.1L980.1 240.3L980.1 240.5L960.5 264.8L960.2 265L959.7 265.2L959 265.2L958.3 265.2L923.9 262.6L923.3 262.5L922.8 262.3L922.6 262.1Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M980.1 240.3L980.1 240.5L980.1 234.4L980.1 234.1ZM980.1 240.5L960.5 264.8L960.5 258.6L980.1 234.4ZM960.5 264.8L960.2 265L960.2 258.8L960.5 258.6ZM960.2 265L959.7 265.2L959.7 259L960.2 258.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M959.7 265.2L959 265.2L959 259.1L959.7 259Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M959 265.2L958.3 265.2L958.3 259L959 259.1ZM958.3 265.2L923.9 262.6L923.9 256.4L958.3 259ZM923.9 262.6L923.3 262.5L923.3 256.3L923.9 256.4Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M923.3 262.5L922.8 262.3L922.8 256.1L923.3 256.3ZM922.8 262.3L922.6 262.1L922.6 255.9L922.8 256.1Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M978.8 233.7L979.4 233.8L979.9 233.9L980.1 234.1L980.1 234.4L960.5 258.6L960.2 258.8L959.7 259L959 259.1L958.3 259L923.9 256.4L923.3 256.3L922.8 256.1L922.6 255.9L922.6 255.7L942.2 231.4L942.5 231.2L943 231.1L943.7 231L944.4 231Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M980.1 234.1L980.1 234.4L960.5 258.6L960.2 258.8L959.7 259L959 259.1L958.3 259L923.9 256.4L923.3 256.3L922.8 256.1L922.6 255.9"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M980.1 234.1L979.3 234.3L959.8 258.6L959.6 258.7L959.3 258.8L958.9 258.8L958.4 258.8L924.2 256.2L923.7 256.1L923.5 256L922.6 255.9"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="hi"
+                    d="M922.6 255.9L922.6 255.7L942.2 231.4L942.5 231.2L943 231.1L943.7 231L944.4 231L978.8 233.7L979.4 233.8L979.9 233.9L980.1 234.1M980.1 240.3L980.1 240.5L960.5 264.8L960.2 265L959.7 265.2L959 265.2L958.3 265.2L923.9 262.6L923.3 262.5L922.8 262.3L922.6 262.1M980.1 234.1L980.1 240.3M922.6 255.9L922.6 262.1"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M935.8 233.8L935.9 233.6L952.6 212.9L952.9 212.7L953.4 212.5L954.1 212.4L954.8 212.4L963.9 213.1L964.6 213.2L965 213.4L965.3 213.6L965.3 235.9L965.2 236.1L948.5 256.9L948.2 257.1L947.7 257.2L947 257.3L946.3 257.3L937.2 256.6L936.5 256.5L936.1 256.3L935.8 256.1Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M965.3 235.9L965.2 236.1L965.2 213.8L965.3 213.6ZM965.2 236.1L948.5 256.9L948.5 234.6L965.2 213.8ZM948.5 256.9L948.2 257.1L948.2 234.8L948.5 234.6ZM948.2 257.1L947.7 257.2L947.7 234.9L948.2 234.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M947.7 257.2L947 257.3L947 235L947.7 234.9Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M947 257.3L946.3 257.3L946.3 235L947 235ZM946.3 257.3L937.2 256.6L937.2 234.3L946.3 235ZM937.2 256.6L936.5 256.5L936.5 234.2L937.2 234.3Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M936.5 256.5L936.1 256.3L936.1 234L936.5 234.2ZM936.1 256.3L935.8 256.1L935.8 233.8L936.1 234Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M963.9 213.1L964.6 213.2L965 213.4L965.3 213.6L965.2 213.8L948.5 234.6L948.2 234.8L947.7 234.9L947 235L946.3 235L937.2 234.3L936.5 234.2L936.1 234L935.8 233.8L935.9 233.6L952.6 212.9L952.9 212.7L953.4 212.5L954.1 212.4L954.8 212.4Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M965.3 213.6L965.2 213.8L948.5 234.6L948.2 234.8L947.7 234.9L947 235L946.3 235L937.2 234.3L936.5 234.2L936.1 234L935.8 233.8"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M965.3 213.6L964.5 213.8L947.8 234.5L947.6 234.6L947.3 234.7L946.9 234.8L946.4 234.8L937.4 234.1L937 234L936.7 233.9L935.8 233.8"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="mid"
+                    d="M935.8 233.8L935.9 233.6L952.6 212.9L952.9 212.7L953.4 212.5L954.1 212.4L954.8 212.4L963.9 213.1L964.6 213.2L965 213.4L965.3 213.6M965.3 235.9L965.2 236.1L948.5 256.9L948.2 257.1L947.7 257.2L947 257.3L946.3 257.3L937.2 256.6L936.5 256.5L936.1 256.3L935.8 256.1M965.3 213.6L965.3 235.9M935.8 233.8L935.8 256.1"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M933.3 107.8L933.3 107.6L952.6 83.7L952.9 83.5L953.4 83.3L954.1 83.2L954.8 83.2L966.4 84.1L967.1 84.2L967.6 84.4L967.8 84.6L967.8 212.1L967.8 212.4L948.5 236.3L948.2 236.5L947.7 236.6L947 236.7L946.3 236.7L934.7 235.8L934 235.7L933.5 235.5L933.3 235.3Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M967.8 212.1L967.8 212.4L967.8 84.8L967.8 84.6ZM967.8 212.4L948.5 236.3L948.5 108.7L967.8 84.8ZM948.5 236.3L948.2 236.5L948.2 108.9L948.5 108.7ZM948.2 236.5L947.7 236.6L947.7 109.1L948.2 108.9Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M947.7 236.6L947 236.7L947 109.1L947.7 109.1Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M947 236.7L946.3 236.7L946.3 109.1L947 109.1ZM946.3 236.7L934.7 235.8L934.7 108.2L946.3 109.1ZM934.7 235.8L934 235.7L934 108.1L934.7 108.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M934 235.7L933.5 235.5L933.5 108L934 108.1ZM933.5 235.5L933.3 235.3L933.3 107.8L933.5 108Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M966.4 84.1L967.1 84.2L967.6 84.4L967.8 84.6L967.8 84.8L948.5 108.7L948.2 108.9L947.7 109.1L947 109.1L946.3 109.1L934.7 108.2L934 108.1L933.5 108L933.3 107.8L933.3 107.6L952.6 83.7L952.9 83.5L953.4 83.3L954.1 83.2L954.8 83.2Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M967.8 84.6L967.8 84.8L948.5 108.7L948.2 108.9L947.7 109.1L947 109.1L946.3 109.1L934.7 108.2L934 108.1L933.5 108L933.3 107.8"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M967.8 84.6L967 84.8L947.8 108.6L947.6 108.8L947.3 108.9L946.9 108.9L946.4 108.9L934.9 108L934.5 107.9L934.2 107.9L933.3 107.8"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="hi"
+                    d="M933.3 107.8L933.3 107.6L952.6 83.7L952.9 83.5L953.4 83.3L954.1 83.2L954.8 83.2L966.4 84.1L967.1 84.2L967.6 84.4L967.8 84.6M967.8 212.1L967.8 212.4L948.5 236.3L948.2 236.5L947.7 236.6L947 236.7L946.3 236.7L934.7 235.8L934 235.7L933.5 235.5L933.3 235.3M967.8 84.6L967.8 212.1M933.3 107.8L933.3 235.3"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M933.6 114.6L933.6 114.5L950.3 93.8L950.4 93.8L950.6 93.7L950.8 93.7L951.1 93.7L951.3 93.7L951.5 93.8L951.6 93.9L951.6 180.5L951.6 180.6L934.9 201.3L934.8 201.4L934.6 201.4L934.3 201.5L934.1 201.5L933.9 201.4L933.7 201.4L933.6 201.3Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M951.6 180.5L951.6 180.6L951.6 93.9L951.6 93.9ZM951.6 180.6L934.9 201.3L934.9 114.6L951.6 93.9ZM934.9 201.3L934.8 201.4L934.8 114.7L934.9 114.6ZM934.8 201.4L934.6 201.4L934.6 114.8L934.8 114.7Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M934.6 201.4L934.3 201.5L934.3 114.8L934.6 114.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M934.3 201.5L934.1 201.5L934.1 114.8L934.3 114.8ZM934.1 201.5L933.9 201.4L933.9 114.7L934.1 114.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M933.9 201.4L933.7 201.4L933.7 114.7L933.9 114.7ZM933.7 201.4L933.6 201.3L933.6 114.6L933.7 114.7Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M951.1 93.7L951.3 93.7L951.5 93.8L951.6 93.9L951.6 93.9L934.9 114.6L934.8 114.7L934.6 114.8L934.3 114.8L934.1 114.8L934.1 114.8L933.9 114.7L933.7 114.7L933.6 114.6L933.6 114.5L950.3 93.8L950.4 93.8L950.6 93.7L950.8 93.7L951.1 93.7Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M951.6 93.9L951.6 93.9L934.9 114.6L934.8 114.7L934.6 114.8L934.3 114.8L934.1 114.8M934.1 114.8L933.9 114.7L933.7 114.7L933.6 114.6"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M951.6 93.9L950.8 93.9L934.1 114.6L934.1 114.6L934.2 114.6L934.2 114.5L934.1 114.8M934.1 114.8L934.3 114.6L934.4 114.6L933.6 114.6"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M934.1 114.8L934.1 114.8M933.6 114.6L933.6 114.5L950.3 93.8L950.4 93.8L950.6 93.7L950.8 93.7L951.1 93.7L951.1 93.7L951.3 93.7L951.5 93.8L951.6 93.9M951.6 180.5L951.6 180.6L934.9 201.3L934.8 201.4L934.6 201.4L934.3 201.5L934.1 201.5M934.1 201.5L933.9 201.4L933.7 201.4L933.6 201.3M951.6 93.9L951.6 180.5M934.1 114.8L934.1 201.5M934.1 114.8L934.1 201.5M933.6 114.6L933.6 201.3"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M942.7 225.6L942.8 225.4L944.1 223.7L944.4 223.5L944.9 223.4L945.6 223.3L946.3 223.3L952.9 223.8L953.5 223.9L954 224.1L954.2 224.3L954.2 233L954.2 233.2L952.9 234.8L952.6 235L952 235.2L951.4 235.3L950.7 235.2L944.1 234.7L943.4 234.6L943 234.5L942.7 234.3Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M954.2 233L954.2 233.2L954.2 224.5L954.2 224.3ZM954.2 233.2L952.9 234.8L952.9 226.2L954.2 224.5ZM952.9 234.8L952.6 235L952.6 226.4L952.9 226.2ZM952.6 235L952 235.2L952 226.5L952.6 226.4Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M952 235.2L951.4 235.3L951.4 226.6L952 226.5Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M951.4 235.3L950.7 235.2L950.7 226.6L951.4 226.6ZM950.7 235.2L944.1 234.7L944.1 226.1L950.7 226.6ZM944.1 234.7L943.4 234.6L943.4 226L944.1 226.1Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M943.4 234.6L943 234.5L943 225.8L943.4 226ZM943 234.5L942.7 234.3L942.7 225.6L943 225.8Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M952.9 223.8L953.5 223.9L954 224.1L954.2 224.3L954.2 224.5L952.9 226.2L952.6 226.4L952 226.5L951.4 226.6L950.7 226.6L944.1 226.1L943.4 226L943 225.8L942.7 225.6L942.8 225.4L944.1 223.7L944.4 223.5L944.9 223.4L945.6 223.3L946.3 223.3Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M954.2 224.3L954.2 224.5L952.9 226.2L952.6 226.4L952 226.5L951.4 226.6L950.7 226.6L944.1 226.1L943.4 226L943 225.8L942.7 225.6"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M954.2 224.3L953.4 224.5L952.1 226.1L951.9 226.2L951.6 226.3L951.2 226.3L950.8 226.3L944.3 225.8L943.9 225.8L943.6 225.7L942.7 225.6"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M942.7 225.6L942.8 225.4L944.1 223.7L944.4 223.5L944.9 223.4L945.6 223.3L946.3 223.3L952.9 223.8L953.5 223.9L954 224.1L954.2 224.3M954.2 233L954.2 233.2L952.9 234.8L952.6 235L952 235.2L951.4 235.3L950.7 235.2L944.1 234.7L943.4 234.6L943 234.5L942.7 234.3M954.2 224.3L954.2 233M942.7 225.6L942.7 234.3"
+                  />
+                </g>
+                <circle
+                  cx="950.0208953146557"
+                  cy="204.0698243178336"
+                  r="2.4"
+                  fill="#8c969f"
+                  stroke="#3b444f"
+                  stroke-width=".7"
+                />
+                <circle
+                  cx="950.0208953146557"
+                  cy="95.10762947582685"
+                  r="2.4"
+                  fill="#8c969f"
+                  stroke="#3b444f"
+                  stroke-width=".7"
+                />
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M923.8 249L923.9 248.8L925.2 247.2L925.5 247L926 246.8L926.7 246.7L927.4 246.8L934 247.3L934.6 247.4L935.1 247.5L935.3 247.7L935.3 256.4L935.3 256.6L934 258.3L933.7 258.5L933.1 258.6L932.5 258.7L931.8 258.7L925.2 258.2L924.5 258.1L924.1 257.9L923.8 257.7Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M935.3 256.4L935.3 256.6L935.3 247.9L935.3 247.7ZM935.3 256.6L934 258.3L934 249.6L935.3 247.9ZM934 258.3L933.7 258.5L933.7 249.8L934 249.6ZM933.7 258.5L933.1 258.6L933.1 249.9L933.7 249.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M933.1 258.6L932.5 258.7L932.5 250L933.1 249.9Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M932.5 258.7L931.8 258.7L931.8 250L932.5 250ZM931.8 258.7L925.2 258.2L925.2 249.5L931.8 250ZM925.2 258.2L924.5 258.1L924.5 249.4L925.2 249.5Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M924.5 258.1L924.1 257.9L924.1 249.2L924.5 249.4ZM924.1 257.9L923.8 257.7L923.8 249L924.1 249.2Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M934 247.3L934.6 247.4L935.1 247.5L935.3 247.7L935.3 247.9L934 249.6L933.7 249.8L933.1 249.9L932.5 250L931.8 250L925.2 249.5L924.5 249.4L924.1 249.2L923.8 249L923.9 248.8L925.2 247.2L925.5 247L926 246.8L926.7 246.7L927.4 246.8Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M935.3 247.7L935.3 247.9L934 249.6L933.7 249.8L933.1 249.9L932.5 250L931.8 250L925.2 249.5L924.5 249.4L924.1 249.2L923.8 249"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M935.3 247.7L934.5 247.9L933.2 249.5L933 249.6L932.7 249.7L932.3 249.8L931.9 249.8L925.4 249.3L925 249.2L924.7 249.1L923.8 249"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M923.8 249L923.9 248.8L925.2 247.2L925.5 247L926 246.8L926.7 246.7L927.4 246.8L934 247.3L934.6 247.4L935.1 247.5L935.3 247.7M935.3 256.4L935.3 256.6L934 258.3L933.7 258.5L933.1 258.6L932.5 258.7L931.8 258.7L925.2 258.2L924.5 258.1L924.1 257.9L923.8 257.7M935.3 247.7L935.3 256.4M923.8 249L923.8 257.7"
+                  />
+                </g>
+                <circle
+                  cx="934.9025848654233"
+                  cy="222.80745026347432"
+                  r="2.4"
+                  fill="#8c969f"
+                  stroke="#3b444f"
+                  stroke-width=".7"
+                />
+                <circle
+                  cx="934.9025848654233"
+                  cy="113.84525542146758"
+                  r="2.4"
+                  fill="#8c969f"
+                  stroke="#3b444f"
+                  stroke-width=".7"
+                />
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M917.8 233.3L917.9 233.1L920.1 230.3L920.4 230.1L921 229.9L921.6 229.8L922.3 229.8L934 230.7L934.6 230.8L935.1 231L935.3 231.2L935.3 239.9L935.3 240.1L933 242.9L932.7 243.1L932.2 243.3L931.5 243.3L930.8 243.3L919.2 242.4L918.5 242.3L918.1 242.2L917.8 242Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M935.3 239.9L935.3 240.1L935.3 231.4L935.3 231.2ZM935.3 240.1L933 242.9L933 234.2L935.3 231.4ZM933 242.9L932.7 243.1L932.7 234.4L933 234.2ZM932.7 243.1L932.2 243.3L932.2 234.6L932.7 234.4Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M932.2 243.3L931.5 243.3L931.5 234.7L932.2 234.6Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M931.5 243.3L930.8 243.3L930.8 234.6L931.5 234.7ZM930.8 243.3L919.2 242.4L919.2 233.8L930.8 234.6ZM919.2 242.4L918.5 242.3L918.5 233.7L919.2 233.8Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M918.5 242.3L918.1 242.2L918.1 233.5L918.5 233.7ZM918.1 242.2L917.8 242L917.8 233.3L918.1 233.5Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M934 230.7L934.6 230.8L935.1 231L935.3 231.2L935.3 231.4L933 234.2L932.7 234.4L932.2 234.6L931.5 234.7L930.8 234.6L919.2 233.8L918.5 233.7L918.1 233.5L917.8 233.3L917.9 233.1L920.1 230.3L920.4 230.1L921 229.9L921.6 229.8L922.3 229.8Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M935.3 231.2L935.3 231.4L933 234.2L932.7 234.4L932.2 234.6L931.5 234.7L930.8 234.6L919.2 233.8L918.5 233.7L918.1 233.5L917.8 233.3"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M935.3 231.2L934.5 231.4L932.3 234.2L932.1 234.3L931.8 234.4L931.4 234.4L930.9 234.4L919.4 233.5L919 233.5L918.7 233.4L917.8 233.3"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M917.8 233.3L917.9 233.1L920.1 230.3L920.4 230.1L921 229.9L921.6 229.8L922.3 229.8L934 230.7L934.6 230.8L935.1 231L935.3 231.2M935.3 239.9L935.3 240.1L933 242.9L932.7 243.1L932.2 243.3L931.5 243.3L930.8 243.3L919.2 242.4L918.5 242.3L918.1 242.2L917.8 242M935.3 231.2L935.3 239.9M917.8 233.3L917.8 242"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M917.8 206L917.9 205.8L920.1 203L920.4 202.8L921 202.7L921.6 202.6L922.3 202.6L934 203.5L934.6 203.6L935.1 203.8L935.3 204L935.3 212.6L935.3 212.9L933 215.7L932.7 215.9L932.2 216L931.5 216.1L930.8 216.1L919.2 215.2L918.5 215.1L918.1 214.9L917.8 214.7Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M935.3 212.6L935.3 212.9L935.3 204.2L935.3 204ZM935.3 212.9L933 215.7L933 207L935.3 204.2ZM933 215.7L932.7 215.9L932.7 207.2L933 207ZM932.7 215.9L932.2 216L932.2 207.3L932.7 207.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M932.2 216L931.5 216.1L931.5 207.4L932.2 207.3Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M931.5 216.1L930.8 216.1L930.8 207.4L931.5 207.4ZM930.8 216.1L919.2 215.2L919.2 206.5L930.8 207.4ZM919.2 215.2L918.5 215.1L918.5 206.4L919.2 206.5Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M918.5 215.1L918.1 214.9L918.1 206.3L918.5 206.4ZM918.1 214.9L917.8 214.7L917.8 206L918.1 206.3Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M934 203.5L934.6 203.6L935.1 203.8L935.3 204L935.3 204.2L933 207L932.7 207.2L932.2 207.3L931.5 207.4L930.8 207.4L919.2 206.5L918.5 206.4L918.1 206.3L917.8 206L917.9 205.8L920.1 203L920.4 202.8L921 202.7L921.6 202.6L922.3 202.6Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M935.3 204L935.3 204.2L933 207L932.7 207.2L932.2 207.3L931.5 207.4L930.8 207.4L919.2 206.5L918.5 206.4L918.1 206.3L917.8 206"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M935.3 204L934.5 204.2L932.3 206.9L932.1 207.1L931.8 207.1L931.4 207.2L930.9 207.2L919.4 206.3L919 206.2L918.7 206.1L917.8 206"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M917.8 206L917.9 205.8L920.1 203L920.4 202.8L921 202.7L921.6 202.6L922.3 202.6L934 203.5L934.6 203.6L935.1 203.8L935.3 204M935.3 212.6L935.3 212.9L933 215.7L932.7 215.9L932.2 216L931.5 216.1L930.8 216.1L919.2 215.2L918.5 215.1L918.1 214.9L917.8 214.7M935.3 204L935.3 212.6M917.8 206L917.8 214.7"
+                  />
+                </g>
+                <g class="iso-solid">
+                  <path
+                    class="iso-fill"
+                    d="M934.9 125L934.9 125L948.5 108.2L948.6 108.1L948.8 108L949 108L949.3 108L949.5 108.1L949.7 108.1L949.8 108.2L949.8 167.6L949.7 167.7L936.2 184.5L936.1 184.6L935.9 184.6L935.7 184.6L935.4 184.6L935.2 184.6L935 184.5L934.9 184.5Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="0"
+                    d="M949.8 167.6L949.7 167.7L949.7 108.3L949.8 108.2ZM949.7 167.7L936.2 184.5L936.2 125L949.7 108.3ZM936.2 184.5L936.1 184.6L936.1 125.1L936.2 125ZM936.1 184.6L935.9 184.6L935.9 125.2L936.1 125.1Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="1"
+                    d="M935.9 184.6L935.7 184.6L935.7 125.2L935.9 125.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="2"
+                    d="M935.7 184.6L935.4 184.6L935.4 125.2L935.7 125.2ZM935.4 184.6L935.2 184.6L935.2 125.2L935.4 125.2Z"
+                  />
+                  <path
+                    class="iso-shade"
+                    data-shade="3"
+                    d="M935.2 184.6L935 184.5L935 125.1L935.2 125.2ZM935 184.5L934.9 184.5L934.9 125L935 125.1Z"
+                  />
+                  <path
+                    class="iso-top"
+                    d="M949.3 108L949.5 108.1L949.7 108.1L949.8 108.2L949.7 108.3L936.2 125L936.1 125.1L935.9 125.2L935.7 125.2L935.4 125.2L935.4 125.2L935.2 125.2L935 125.1L934.9 125L934.9 125L948.5 108.2L948.6 108.1L948.8 108L949 108L949.3 108Z"
+                  />
+                  <path
+                    class="iso-line iso-crease"
+                    data-tone="faint"
+                    d="M949.8 108.2L949.7 108.3L936.2 125L936.1 125.1L935.9 125.2L935.7 125.2L935.4 125.2M935.4 125.2L935.2 125.2L935 125.1L934.9 125"
+                  />
+                  <path
+                    class="iso-line iso-bevel"
+                    data-tone="faint"
+                    d="M949.8 108.2L949 108.2L935.5 125L935.5 125L935.5 125L935.5 125L935.4 125.2M935.4 125.2L935.6 125L935.7 125L934.9 125"
+                  />
+                  <path
+                    class="iso-line iso-edge"
+                    data-tone="lo"
+                    d="M935.4 125.2L935.4 125.2M934.9 125L934.9 125L948.5 108.2L948.6 108.1L948.8 108L949 108L949.3 108L949.3 108L949.5 108.1L949.7 108.1L949.8 108.2M949.8 167.6L949.7 167.7L936.2 184.5L936.1 184.6L935.9 184.6L935.7 184.6L935.4 184.6M935.4 184.6L935.2 184.6L935 184.5L934.9 184.5M949.8 108.2L949.8 167.6M935.4 125.2L935.4 184.6M935.4 125.2L935.4 184.6M934.9 125L934.9 184.5"
+                  />
+                </g>
+                <g id="probe">
+                  <g class="iso-solid">
+                    <path
+                      class="iso-fill"
+                      d="M937.7 126.6L937.7 126.4L938.1 125.9L938.4 125.7L938.9 125.6L939.6 125.5L940.3 125.5L940.6 125.5L941.2 125.6L941.7 125.8L941.9 126L941.9 163.2L941.9 163.4L941.5 163.8L941.2 164L940.7 164.2L940 164.3L939.3 164.3L939.1 164.2L938.4 164.1L937.9 164L937.7 163.8Z"
+                    />
+                    <path
+                      class="iso-shade"
+                      data-shade="0"
+                      d="M941.9 163.2L941.9 163.4L941.9 126.2L941.9 126ZM941.9 163.4L941.5 163.8L941.5 126.7L941.9 126.2ZM941.5 163.8L941.2 164L941.2 126.9L941.5 126.7ZM941.2 164L940.7 164.2L940.7 127L941.2 126.9Z"
+                    />
+                    <path
+                      class="iso-shade"
+                      data-shade="1"
+                      d="M940.7 164.2L940 164.3L940 127.1L940.7 127Z"
+                    />
+                    <path
+                      class="iso-shade"
+                      data-shade="2"
+                      d="M940 164.3L939.3 164.3L939.3 127.1L940 127.1ZM939.3 164.3L939.1 164.2L939.1 127.1L939.3 127.1ZM939.1 164.2L938.4 164.1L938.4 127L939.1 127.1Z"
+                    />
+                    <path
+                      class="iso-shade"
+                      data-shade="3"
+                      d="M938.4 164.1L937.9 164L937.9 126.8L938.4 127ZM937.9 164L937.7 163.8L937.7 126.6L937.9 126.8Z"
+                    />
+                    <path
+                      class="iso-top"
+                      d="M940.6 125.5L941.2 125.6L941.7 125.8L941.9 126L941.9 126.2L941.5 126.7L941.2 126.9L940.7 127L940 127.1L939.3 127.1L939.1 127.1L938.4 127L937.9 126.8L937.7 126.6L937.7 126.4L938.1 125.9L938.4 125.7L938.9 125.6L939.6 125.5L940.3 125.5Z"
+                    />
+                    <path
+                      class="iso-line iso-crease"
+                      data-tone="faint"
+                      d="M941.9 126L941.9 126.2L941.5 126.7L941.2 126.9L940.7 127L940 127.1L939.3 127.1L939.1 127.1L938.4 127L937.9 126.8L937.7 126.6"
+                    />
+                    <path
+                      class="iso-line iso-bevel"
+                      data-tone="faint"
+                      d="M941.9 126L941.1 126.2L940.8 126.6L940.6 126.8L940.3 126.8L939.9 126.9L939.4 126.9L939.3 126.9L938.9 126.8L938.6 126.7L937.7 126.6"
+                    />
+                    <path
+                      class="iso-line iso-edge"
+                      data-tone="hi"
+                      d="M937.7 126.6L937.7 126.4L938.1 125.9L938.4 125.7L938.9 125.6L939.6 125.5L940.3 125.5L940.6 125.5L941.2 125.6L941.7 125.8L941.9 126M941.9 163.2L941.9 163.4L941.5 163.8L941.2 164L940.7 164.2L940 164.3L939.3 164.3L939.1 164.2L938.4 164.1L937.9 164L937.7 163.8M941.9 126L941.9 163.2M937.7 126.6L937.7 163.8"
+                    />
+                  </g>
+                </g>
+              </svg>
+              <div class="legend">
+                <b>激光器 · 红色单色光</b><b>双缝板 · 缝距 <i class="phys">d</i></b
+                ><b>光强传感器 · 屏距 <i class="phys">L</i></b>
+              </div>
+            </article>
+            <div class="bottom">
+              <article class="card">
+                <div class="cardhead"><span>红光干涉图样</span></div>
+                <div class="plotbody">
+                  <canvas
+                    id="stripe"
+                    width="880"
+                    height="760"
+                    aria-label="红色竖直干涉条纹"
+                  ></canvas>
+                </div>
+                <div class="cursorread">
+                  <span>−12 mm</span><span>0</span><span>+12 mm</span>
+                </div>
+              </article>
+              <article class="card">
+                <div class="cardhead">
+                  <span>光强分布</span><span class="sub">I / I₀</span>
+                </div>
+                <div class="plotbody">
+                  <canvas
+                    id="plot"
+                    width="1600"
+                    height="760"
+                    aria-label="光强随位置变化的曲线；点击设置游标"
+                    tabindex="0"
+                  ></canvas>
+                </div>
+                <div class="cursorread"><span id="cursorText"></span></div>
+              </article>
+            </div>
+          </section>
+          <aside id="control-page">
+            <section class="card control">
+              <h2>实验参数</h2>
+              <div class="param-head"><span>红光波长 <i class="phys">λ</i></span><span class="value-display"><output id="lambdaOut"></output><span class="unit"> nm</span></span></div>
+              <input id="lambda" type="range" min="620" max="700" step="1" value="650" />
+              <div class="param-head"><span>双缝到屏的距离 <i class="phys">L</i></span><span class="value-display"><output id="distanceOut"></output><span class="unit"> m</span></span></div>
+              <input id="distance" type="range" min="0.5" max="2" step="0.05" value="1.2" />
+              <div class="param-head"><span>双缝间距 <i class="phys">d</i></span><span class="value-display"><output id="spacingOut"></output><span class="unit"> mm</span></span></div>
+              <input id="spacing" type="range" min="0.15" max="0.6" step="0.01" value="0.3" />
+            </section>
+            <section class="card control">
+              <h2>游标测量</h2>
+              <div class="buttons">
+                <button class="active" id="selectA">选择游标 A</button
+                ><button id="selectB">选择游标 B</button>
+              </div>
+              <div class="formula-title">相邻条纹间距 Δ<i class="phys">x</i></div>
+              <div class="formula-line">
+                Δ<i class="phys">x</i> =
+                <span class="frac">
+                  <span class="frac-num">|<i class="phys">x</i><sub>B</sub> − <i class="phys">x</i><sub>A</sub>|</span>
+                  <span class="frac-den"><i class="phys">N</i></span>
+                </span>
+                =
+                <span class="frac">
+                  <span class="frac-num"><span id="cursorDelta">—</span></span>
+                  <span class="frac-den"><input id="intervals" type="number" min="1" max="30" step="1" value="4" /></span>
+                </span>
+                =
+                <strong id="deltaResult">—</strong> mm
+              </div>
+              <div class="buttons">
+                <button id="record" class="primary">记录本次测量</button
+                ><button id="reset">重置实验</button>
+              </div>
+              <p id="status" role="status"></p>
+            </section>
+            <section class="card control" style="flex: 1">
+              <div style="display: flex; justify-content: space-between">
+                <h2 style="margin-bottom: 0">实验记录</h2>
+                <button id="clear" style="font-size: 14px; padding: 3px 9px">
+                  清空
+                </button>
+              </div>
+              <div id="records">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>次数</th>
+                      <th><i class="phys">L</i> / m</th>
+                      <th><i class="phys">d</i> / mm</th>
+                      <th>Δ<i class="phys">x</i> / mm</th>
+                      <th><i class="phys">λ</i> / nm</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody">
+                    <tr><td>1</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                    <tr><td>2</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                    <tr><td>3</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                    <tr><td>4</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                    <tr><td>5</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p id="mean"></p>
+            </section>
+          </aside>
+        </div>
+      </main>
+    </div>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const defaultView = { azimuth: 112, elevation: 13 };
+      const state = {
+        on: true,
+        active: "A",
+        A: -5.2,
+        B: 5.2,
+        probe: 0,
+        slotIdx: -1,
+        totalCount: 0,
+        slots: [null, null, null, null, null],
+      };
+      // Anatomy geometry is retained in world coordinates; rotate the camera and
+      // reproject visible solid faces, instead of rotating a flat SVG screenshot.
+      // Optical bench: extruded aluminium rail, sliding shoes, moulded housings.
+      const sceneParts = [
+        {x:-290,y:-45,z:-9,w:580,d:90,h:5,assembly:"bed"},
+      ];
+      for (const y of [-43,-23,-3,17,37]) {
+        sceneParts.push({x:-290,y,z:-4,w:580,d:8,h:4,assembly:"bed"});
+        sceneParts.push({x:-290,y:y+1,z:0,w:580,d:6,h:1,assembly:"bed"});
+      }
+      for (const [assembly,x] of [["laser",-244],["slit",-100],["detector",230]]) {
+        sceneParts.push({x:x-20,y:-38,z:1,w:40,d:76,h:7,assembly});
+        for (const y of [-28,22]) {
+          sceneParts.push({x:x-10,y,z:8,w:20,d:6,h:20,assembly});
+          sceneParts.push({x:x-14,y:y-2,z:8,w:6,d:10,h:13,assembly});
+        }
+        sceneParts.push({x:x-6,y:-32,z:24,w:12,d:64,h:115,r:9,assembly});
+        // Raised rim and recessed front and back panels.
+        for (const side of [-1,1]) {
+          sceneParts.push({x:x+(side<0?-7:6),y:-29,z:28,w:1,d:58,h:107,r:7,assembly});
+          sceneParts.push({x:x+(side<0?-7.3:7),y:-25,z:33,w:.3,d:50,h:97,r:5,color:"#53575b",assembly});
+        }
+      }
+      const view = { ...defaultView };
+      const rig = document.querySelector(".apparatus svg");
+      rig.id = "apparatus";
+      rig.setAttribute("tabindex", "0");
+      rig.setAttribute(
+        "aria-label",
+        "实验装置，可用鼠标拖动旋转，方向键调整视角，双击恢复视角",
+      );
+      let sceneKey = "";
+      function renderApparatus() {
+        const {L, d} = params(),
+          detectorX = 230,
+          slitX = detectorX - 165 * L;
+        const key = [
+          view.azimuth,
+          view.elevation,
+          L,
+          d,
+          state.probe,
+          state.on,
+        ].join(",");
+        if (key === sceneKey) return;
+        sceneKey = key;
+        const a = (view.azimuth * Math.PI) / 180,
+          e = (view.elevation * Math.PI) / 180;
+        const sa = Math.sin(a),
+          ca = Math.cos(a),
+          se = Math.sin(e),
+          ce = Math.cos(e);
+        const raw = ([x, y, z]) => [
+          x * sa - y * ca,
+          (x * ca + y * sa) * se - z * ce,
+        ];
+        const bounds = [];
+        for (const x of [-300, 300])
+          for (const y of [-65, 65])
+            for (const z of [-20, 150]) bounds.push(raw([x, y, z]));
+        const xs = bounds.map((p) => p[0]),
+          ys = bounds.map((p) => p[1]),
+          xmin = Math.min(...xs),
+          xmax = Math.max(...xs),
+          ymin = Math.min(...ys),
+          ymax = Math.max(...ys);
+        const scale = Math.min(1220 / (xmax - xmin), 299 / (ymax - ymin));
+        const project = (p) => {
+          const q = raw(p);
+          return [
+            660 + (q[0] - (xmin + xmax) / 2) * scale,
+            173 + (q[1] - (ymin + ymax) / 2) * scale,
+          ];
+        };
+        const depth = ([x, y, z]) => (x * ca + y * sa) * ce + z * se;
+        const faces = [];
+        function polygon(points, fill, stroke = "#89919a", opacity = 1, layer = 1) {
+          faces.push({
+            depth: points.reduce((n, p) => n + depth(p), 0) / points.length,
+            layer,
+            points,
+            fill,
+            stroke,
+            opacity,
+          });
+        }
+        function roundedOutline(y,z,w,h,r) {
+          const points=[];
+          for (const [cy,cz,start] of [[y+w-r,z+r,-90],[y+w-r,z+h-r,0],[y+r,z+h-r,90],[y+r,z+r,180]])
+            for(let i=0;i<=6;i++) {
+              const t=(start+i*15)*Math.PI/180;
+              points.push([cy+r*Math.cos(t),cz+r*Math.sin(t)]);
+            }
+          return points;
+        }
+        function housing(b) {
+          const outline=roundedOutline(b.y,b.z,b.d,b.h,b.r);
+          for (const side of [-1,1]) {
+            if(side*ca<=0) continue;
+            polygon(outline.map(([y,z])=>[b.x+(side>0?b.w:0),y,z]),
+              b.color || (side<0?"#74787c":"#64686c"),"#44484c");
+          }
+          for(let i=0;i<outline.length;i++) {
+            const [y,z]=outline[i], [Y,Z]=outline[(i+1)%outline.length];
+            const ny=Z-z,nz=y-Y, n=Math.hypot(ny,nz);
+            if(ny*sa*ce+nz*se<=0 || n<.001) continue;
+            const light=Math.max(0,(ny*.35+nz*.85)/n);
+            const g=Math.round(77+light*65);
+            const ink=b.color || `rgb(${g},${g+4},${g+8})`;
+            polygon([[b.x,y,z],[b.x+b.w,y,z],[b.x+b.w,Y,Z],[b.x,Y,Z]],ink,ink);
+          }
+        }
+        function box(b) {
+          if(b.r) { housing(b); return; }
+          const x = b.x,
+            y = b.y,
+            z = b.z,
+            X = x + b.w,
+            Y = y + b.d,
+            Z = z + b.h;
+          const definitions = [
+            [
+              [
+                [x, y, z],
+                [x, Y, z],
+                [x, Y, Z],
+                [x, y, Z],
+              ],
+              -ca * ce,
+              "#c3c8cc",
+            ],
+            [
+              [
+                [X, y, z],
+                [X, Y, z],
+                [X, Y, Z],
+                [X, y, Z],
+              ],
+              ca * ce,
+              "#b9c0c7",
+            ],
+            [
+              [
+                [x, y, z],
+                [X, y, z],
+                [X, y, Z],
+                [x, y, Z],
+              ],
+              -sa * ce,
+              "#d4d9dd",
+            ],
+            [
+              [
+                [x, Y, z],
+                [X, Y, z],
+                [X, Y, Z],
+                [x, Y, Z],
+              ],
+              sa * ce,
+              "#e1e5e8",
+            ],
+            [
+              [
+                [x, y, Z],
+                [X, y, Z],
+                [X, Y, Z],
+                [x, Y, Z],
+              ],
+              se,
+              "#f7f9fa",
+            ],
+          ];
+          const componentFaces = ["#62666a", "#565a5e", "#73777b", "#808488", "#969a9e"];
+          const isComponent = ["laser", "slit", "detector"].includes(b.assembly);
+          for (const [index, [points, visible, color]] of definitions.entries())
+            if (visible > 0)
+              polygon(
+                points,
+                b.color || (isComponent ? componentFaces[index] : color),
+                b.color || (isComponent ? "#484c50" : "#98a2ab"),
+                1,
+                b.assembly === "bed" ? 0 : 1,
+              );
+        }
+        for (const b of sceneParts) {
+          const q = { ...b };
+          if (b.assembly === "slit") q.x += slitX + 100;
+          if (b.assembly === "probe") {
+            q.x += detectorX - 230;
+            q.y += (state.probe / 12) * 18;
+            q.color = "#405871";
+          }
+          if (q.flat) {
+            faces.push({
+              depth: q.depth ?? 0.05,
+              layer: 0.1,
+              points: [
+                [q.x, q.y, q.z],
+                [q.x + q.w, q.y, q.z],
+                [q.x + q.w, q.y + q.d, q.z],
+                [q.x, q.y + q.d, q.z],
+              ],
+              fill: q.color,
+              stroke: q.color,
+              opacity: 1,
+            });
+            continue;
+          }
+          box(q);
+        }
+        // Printed rule ticks are rooted in the ruler edge.
+        for (let x = -275; x <= 275; x += 5)
+          polygon(
+            [
+              [x, 44, 0.75],
+              [x, 44 + (x % 25 === 0 ? 5 : 2), 0.75],
+            ],
+            "none",
+            "#7f8994",
+            1,
+            0.1,
+          );
+        // Features are mounted in each housing face and use the same world projection.
+        function faceRect(x,y,z,w,h,fill,stroke=fill,r=0) {
+          const pts=r?roundedOutline(y,z,w,h,r):[[y,z],[y+w,z],[y+w,z+h],[y,z+h]];
+          polygon(pts.map(([Y,Z])=>[x,Y,Z]),fill,stroke);
+          faces[faces.length-1].depth = depth([x,0,86])+3;
+        }
+        function disc(x,y,z,r,fill,stroke=fill) {
+          polygon(Array.from({length:48},(_,i)=> {
+            const t=i*Math.PI/24; return [x,y+r*Math.cos(t),z+r*Math.sin(t)];
+          }),fill,stroke);
+          faces[faces.length-1].depth = depth([x,0,86])+3;
+        }
+        for(const side of [-1,1]) {
+          if(side*ca<=0) continue;
+          const panel=x=>x+side*7.7;
+          for(const x of [-244,slitX,detectorX]) {
+            for(const y of [-21,21]) for(const z of [39,128]) {
+              disc(panel(x),y,z,1.25,"#34383c","#919599");
+              faceRect(panel(x)+side*.1,y-.65,z-.15,1.3,.3,"#b0b3b6");
+            }
+          }
+          // The battery compartment opens only on the left face; cells stay inside the shell.
+          if (side === -1) {
+          faceRect(panel(-244),-20,38,40,44,"#33383d","#858b90",3);
+          function battery(z) {
+            const firstFace=faces.length;
+            const cx=-244, radius=5.4;
+            const anchor=depth([panel(-244),0,86])+3.2;
+            for(let i=0;i<32;i++) {
+              const t=i*Math.PI/16, T=(i+1)*Math.PI/16;
+              if(side*Math.cos((t+T)/2)*ca*ce+Math.sin((t+T)/2)*se<=0) continue;
+              const shade=Math.max(0,Math.sin((t+T)/2)*.7+side*Math.cos((t+T)/2)*.3);
+              const ink=`rgb(${Math.round(25+shade*40)},${Math.round(94+shade*65)},${Math.round(145+shade*65)})`;
+              polygon([[cx+radius*Math.cos(t),-12,z+radius*Math.sin(t)],
+                [cx+radius*Math.cos(t),12,z+radius*Math.sin(t)],
+                [cx+radius*Math.cos(T),12,z+radius*Math.sin(T)],
+                [cx+radius*Math.cos(T),-12,z+radius*Math.sin(T)]],ink,ink);
+              faces[faces.length-1].depth=anchor;
+            }
+            const end=sa>=0?12:-12;
+            polygon(Array.from({length:32},(_,i)=>[cx+radius*Math.cos(i*Math.PI/16),end,z+radius*Math.sin(i*Math.PI/16)]),"#b4bec5","#667581");
+            faces[faces.length-1].depth=anchor+.1;
+            polygon(Array.from({length:24},(_,i)=>[cx+2*Math.cos(i*Math.PI/12),end+.12*Math.sign(end),z+2*Math.sin(i*Math.PI/12)]),"#e1e6e9","#8796a0");
+            faces[faces.length-1].depth=anchor+.2;
+            for(let i=firstFace;i<faces.length;i++) faces[i].clip="battery-opening";
+          }
+          battery(49); battery(68);
+          }
+          for(const z of [89,108]) {
+            disc(panel(-244),-12,z,4,"#a7acaf","#34383c");
+            disc(panel(-244)+side*.1,-12,z,2.7,"#c2c6c9");
+          }
+          disc(panel(-244),8,104,2.5,state.on?"#ba4b40":"#373b3e");
+          // Double-slit slide, its retaining frame and a white identification window.
+          faceRect(panel(slitX),-18,69,36,48,"#85898c","#393d40",2);
+          faceRect(panel(slitX)+side*.1,-14,74,28,38,"#303438","#a0a4a7");
+          faceRect(panel(slitX)+side*.2,-12,121,24,10,"#edf0ed","#a2a8aa",1);
+          // Visual enlargement of the physical slit spacing, proportional to d.
+          const slitGap=10*d;
+          for(const y of [-slitGap/2,slitGap/2]) faceRect(panel(slitX)+side*.3,y-.25,79,.5,28,"#f3f3e9");
+          // The sensing plate exists only on the face toward the incoming beam.
+          if (side !== -1) continue;
+          disc(panel(detectorX),0,98,23,"#42474b","#a0a4a7");
+          disc(panel(detectorX)+side*.1,0,98,20.5,"#686d71","#353a3e");
+          faceRect(panel(detectorX)+side*.2,-17,94.5,34,3,"#292f34");
+          faceRect(panel(detectorX)+side*.3,-16,95.3,32,1,state.on?"#a94b40":"#454b50");
+          const py=(state.probe/12)*18;
+          faceRect(panel(detectorX)+side*.4,py-.7,93,1.4,6,"#d8dfe2");
+          for(const y of [-15,15]) for(const z of [83,113]) disc(panel(detectorX)+side*.2,y,z,1.2,"#363c40");
+        }
+        const aperture = [];
+        for (let i = 0; i < 24; i++) {
+          const t = (i * Math.PI) / 12;
+          aperture.push([-237.7, 3 * Math.cos(t), 96 + 3 * Math.sin(t)]);
+        }
+        polygon(aperture, state.on ? "#ef503d" : "#45494e", "#394451");
+        if (state.on) {
+          polygon(
+            [
+              [-237.5, 0, 96],
+              [slitX + 6, 0, 96],
+            ],
+            "none",
+            "#f25e4a",
+          );
+          polygon(
+            [
+              [slitX + 6, 0, 96],
+              [detectorX - 6.3, -20, 96],
+              [detectorX - 6.3, 20, 96],
+            ],
+            "#f15642",
+            "none",
+            0.08,
+          );
+          for (const y of [-20, 20])
+            polygon(
+              [
+                [slitX + 6, 0, 96],
+                [detectorX - 6.3, y, 96],
+              ],
+              "none",
+              "#f28675",
+              0.7,
+            );
+        }
+        faces.sort((a, b) => a.layer - b.layer || a.depth - b.depth);
+        const batteryOpening=[[-251.7,-18,40],[-251.7,18,40],[-251.7,18,80],[-251.7,-18,80]]
+          .map(p=>project(p).join(",")).join(" ");
+        rig.innerHTML = `<defs><clipPath id="battery-opening" clipPathUnits="userSpaceOnUse"><polygon points="${batteryOpening}"/></clipPath></defs>` + faces
+          .map((f) => {
+            const points = f.points
+              .map((p) =>
+                project(p)
+                  .map((v) => v.toFixed(2))
+                  .join(","),
+              )
+              .join(" ");
+            return `<${f.points.length === 2 ? "polyline" : "polygon"} points="${points}" fill="${f.fill}" stroke="${f.stroke}" stroke-width=".7" stroke-linejoin="round" opacity="${f.opacity}"${f.clip ? ` clip-path="url(#${f.clip})"` : ""}/>`;
+          })
+          .join("");
+        rig.dataset.spacing = d;
+        rig.dataset.slitGap = 10*d;
+        rig.dataset.distance = L;
+        rig.dataset.slitX = slitX;
+        rig.dataset.detectorX = detectorX;
+        rig.dataset.azimuth = view.azimuth;
+        rig.dataset.elevation = view.elevation;
+      }
+      let orbitDrag = null,
+        orbitFrame = 0;
+      function scheduleOrbit() {
+        if (!orbitFrame)
+          orbitFrame = requestAnimationFrame(() => {
+            orbitFrame = 0;
+            renderApparatus();
+          });
+      }
+      rig.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        rig.focus({ preventScroll: true });
+        rig.setPointerCapture(e.pointerId);
+        orbitDrag = {
+          x: e.clientX,
+          y: e.clientY,
+          a: view.azimuth,
+          e: view.elevation,
+        };
+        rig.classList.add("rotating");
+      });
+      rig.addEventListener("pointermove", (e) => {
+        if (!orbitDrag) return;
+        const size = rig.getBoundingClientRect();
+        view.azimuth =
+          orbitDrag.a + ((e.clientX - orbitDrag.x) / size.width) * 240;
+        view.elevation = Math.max(
+          8,
+          Math.min(
+            65,
+            orbitDrag.e + ((e.clientY - orbitDrag.y) / size.height) * 70,
+          ),
+        );
+        scheduleOrbit();
+      });
+      for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
+        rig.addEventListener(event, () => {
+          orbitDrag = null;
+          rig.classList.remove("rotating");
+        });
+      function resetView() {
+        Object.assign(view, defaultView);
+        renderApparatus();
+      }
+      rig.addEventListener("dblclick", resetView);
+      rig.addEventListener("keydown", (e) => {
+        if (
+          !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home"].includes(
+            e.key,
+          )
+        )
+          return;
+        e.preventDefault();
+        if (e.key === "Home") return resetView();
+        if (e.key === "ArrowLeft") view.azimuth -= 5;
+        if (e.key === "ArrowRight") view.azimuth += 5;
+        if (e.key === "ArrowUp")
+          view.elevation = Math.min(65, view.elevation + 3);
+        if (e.key === "ArrowDown")
+          view.elevation = Math.max(8, view.elevation - 3);
+        renderApparatus();
+      });
+
+      const inputs = ["lambda", "distance", "spacing"];
+      function params() {
+        return {
+          lambda: +$("lambda").value,
+          L: +$("distance").value,
+          d: +$("spacing").value,
+          a: 0.04,
+        };
+      }
+      function period() {
+        const p = params();
+        return (p.lambda * 0.001 * p.L) / p.d;
+      }
+      function intensity(x) {
+        const p = params(),
+          q = (Math.PI * p.a * x) / (p.lambda * 0.001 * p.L),
+          v = q === 0 ? 1 : Math.sin(q) / q;
+        return v * v * Math.cos((Math.PI * x) / period()) ** 2;
+      }
+      function scale() {
+        const c = $("app-container"),
+          s = Math.min(c.clientWidth / 1920, c.clientHeight / 1080);
+        $("app").style.transform =
+          `translate(${(c.clientWidth - 1920 * s) / 2}px,${(c.clientHeight - 1080 * s) / 2}px) scale(${s})`;
+      }
+      new ResizeObserver(scale).observe($("app-container"));
+      scale();
+      function line(ctx, x, y, X, Y, color, width = 1) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(X, Y);
+        ctx.stroke();
+      }
+      function draw() {
+        const p = params(),
+          t = period();
+        $("lambdaOut").value = p.lambda;
+        $("distanceOut").value = p.L.toFixed(2);
+        $("spacingOut").value = p.d.toFixed(2);
+        // 滑动条红色高亮已走过部分
+        [$("lambda"), $("distance"), $("spacing")].forEach((el) => {
+          const pct = ((+el.value - +el.min) / (+el.max - +el.min)) * 100;
+          el.style.setProperty(
+            "background",
+            `linear-gradient(to right, #c4473b 0 ${pct}%, #ddd ${pct}% 100%)`,
+            "important",
+          );
+        });
+        const c = $("stripe"),
+          pb = c.parentElement;
+        if (pb.clientWidth) {
+          c.style.width = pb.clientWidth - 40 + "px";
+          c.style.height = pb.clientHeight - 30 + "px";
+          c.width = 880;
+          c.height = Math.round(
+            (880 * (pb.clientHeight - 30)) / (pb.clientWidth - 40),
+          );
+        }
+        const g = c.getContext("2d"),
+          w = c.width,
+          h = c.height;
+        g.fillStyle = "#08090c";
+        g.fillRect(0, 0, w, h);
+        if (state.on)
+          for (let i = 0; i < w; i++) {
+            const I = intensity((i / w) * 24 - 12);
+            g.fillStyle = `rgb(${Math.round(8 + 247 * Math.pow(I, 0.65))},${Math.round(2 + 32 * I ** 3)},${Math.round(3 + 20 * I ** 3)})`;
+            g.fillRect(i, 0, 1, h);
+          }
+        const cv = $("plot"),
+          pb2 = cv.parentElement;
+        if (pb2.clientWidth) {
+          cv.style.width = pb2.clientWidth - 40 + "px";
+          cv.style.height = pb2.clientHeight - 30 + "px";
+          cv.width = 1600;
+          cv.height = Math.round(
+            (1600 * (pb2.clientHeight - 30)) / (pb2.clientWidth - 40),
+          );
+        }
+        const ctx = cv.getContext("2d"),
+          W = cv.width,
+          H = cv.height,
+          l = 85,
+          r = W - 30,
+          top = 24,
+          b = H - 62,
+          xx = (x) => l + ((x + 12) / 24) * (r - l),
+          yy = (y) => b - y * (b - top);
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(l, top, r - l, b - top);
+        ctx.font = "25px sans-serif";
+        for (let x = -12; x <= 12; x += 1) {
+          line(ctx, xx(x), top, xx(x), b, x % 2 ? "#e9edf2" : "#d8e0e9");
+          if (x % 2 === 0) {
+            ctx.fillStyle = "#7a899b";
+            ctx.textAlign = "center";
+            ctx.fillText(x, xx(x), b + 38);
+          }
+        }
+        for (let y = 0; y <= 1.001; y += 0.2) {
+          line(ctx, l, yy(y), r, yy(y), "#dce3eb");
+          ctx.fillStyle = "#8390a0";
+          ctx.textAlign = "right";
+          ctx.fillText(y.toFixed(1), l - 12, yy(y) + 8);
+        }
+        ctx.textAlign = "right";
+        ctx.fillText("x / mm", r, H - 4);
+        line(ctx, l, b, r, b, "#8191a4", 2);
+        if (state.on) {
+          ctx.strokeStyle = "#e36b3f";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          for (let i = 0; i <= 1500; i++) {
+            const x = -12 + (24 * i) / 1500,
+              y = intensity(x);
+            if (i === 0) ctx.moveTo(xx(x), yy(y));
+            else ctx.lineTo(xx(x), yy(y));
+          }
+          ctx.stroke();
+        }
+        for (const key of ["A", "B"]) {
+          const x = xx(state[key]),
+            col = key === "A" ? "#4b7fba" : "#9673b0";
+          line(ctx, x, top, x, b, col, 3);
+          ctx.fillStyle = col;
+          ctx.textAlign = state[key] < 0 ? "right" : "left";
+          ctx.fillText(key, x + (state[key] < 0 ? -6 : 6), top + 25);
+        }
+        const delta = Math.abs(state.B - state.A),
+          N = +$("intervals").value,
+          valid = Number.isInteger(N) && N >= 1 && N <= 30;
+        $("cursorDelta").textContent = delta.toFixed(3);
+        $("deltaResult").textContent = (valid ? delta / N : 0).toFixed(3);
+        $("cursorText").textContent =
+          `A ${state.A.toFixed(3)} · B ${state.B.toFixed(3)} mm`;
+        renderApparatus();
+        $("laserButton").textContent = state.on
+          ? "● 激光已开启"
+          : "○ 激光已关闭";
+      }
+      for (const id of inputs)
+        $(id).addEventListener("input", () => {
+          draw();
+          $("status").textContent = "参数已改变，请重新选择亮纹并核对 N。";
+        });
+      for (const key of ["A", "B"])
+        $("select" + key).onclick = () => {
+          state.active = key;
+          for (const k of ["A", "B"])
+            $("select" + k).classList.toggle("active", key === k);
+        };
+      function plotPosition(e) {
+        const rect = $("plot").getBoundingClientRect();
+        return Math.max(
+          -12,
+          Math.min(
+            12,
+            ((((e.clientX - rect.left) / rect.width) * 1600 - 85) /
+              (1600 - 30 - 85)) *
+              24 -
+              12,
+          ),
+        );
+      }
+      function place(e) {
+        const x = plotPosition(e);
+        state[state.active] = x;
+        $("status").textContent = "";
+        draw();
+      }
+      let dragging = false;
+      $("plot").onpointerdown = (e) => {
+        dragging = true;
+        $("plot").setPointerCapture(e.pointerId);
+        place(e);
+      };
+      $("plot").onpointermove = (e) => {
+        if (dragging) place(e);
+      };
+      $("plot").onpointerup = $("plot").onpointercancel = () =>
+        (dragging = false);
+      $("plot").onkeydown = (e) => {
+        if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+          e.preventDefault();
+          state[state.active] = Math.max(
+            -12,
+            Math.min(
+              12,
+              state[state.active] + (e.key === "ArrowLeft" ? -0.01 : 0.01),
+            ),
+          );
+          draw();
+        }
+      };
+      $("intervals").oninput = draw;
+      $("laserButton").onclick = () => {
+        state.on = !state.on;
+        draw();
+      };
+      function records() {
+        const rows = state.slots.map((r, slot) => {
+          const seqIdx = slot; // 行号固定1-5
+          if (!r) {
+            return `<tr><td>${seqIdx + 1}</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>`;
+          }
+          return `<tr><td>${state.totalCount - (state.slotIdx - slot + 5) % 5}</td><td>${r.L.toFixed(2)}</td><td>${r.d.toFixed(2)}</td><td>${r.deltaX.toFixed(2)}</td><td>${r.result.toFixed(1)}</td></tr>`;
+        });
+        $("tbody").innerHTML = rows.join("");
+        const filled = state.slots.filter(Boolean);
+        $("mean").textContent = filled.length
+          ? "平均测量波长：" +
+            (
+              filled.reduce((a, r) => a + r.result, 0) /
+              filled.length
+            ).toFixed(1) +
+            " nm"
+          : "";
+      }
+      $("record").onclick = () => {
+        const p = params(),
+          N = +$("intervals").value,
+          delta = Math.abs(state.B - state.A);
+        if (
+          !state.on ||
+          !Number.isInteger(N) ||
+          N < 1 ||
+          N > 30 ||
+          delta < 0.001
+        ) {
+          $("status").textContent =
+            "请开启激光、分开游标，并输入 1–30 的整数间隔数。";
+          return;
+        }
+        state.totalCount++;
+        state.slotIdx = (state.slotIdx + 1) % 5;
+        state.slots[state.slotIdx] = {
+          ...p,
+          N,
+          deltaX: delta / N,
+          result: ((p.d * delta) / (N * p.L)) * 1e3,
+        };
+        records();
+        $("status").textContent =
+          "已记录第 " + state.totalCount + " 组数据。";
+      };
+      $("clear").onclick = () => {
+        state.slots = [null, null, null, null, null];
+        state.slotIdx = -1;
+        state.totalCount = 0;
+        records();
+      };
+      $("reset").onclick = () => {
+        [650, 1.2, 0.3].forEach((v, i) => ($(inputs[i]).value = v));
+        Object.assign(state, {
+          on: true,
+          A: -5.2,
+          B: 5.2,
+          probe: 0,
+          active: "A",
+          slotIdx: -1,
+          totalCount: 0,
+          slots: [null, null, null, null, null],
+        });
+        $("intervals").value = 4;
+        $("selectA").classList.add("active");
+        $("selectB").classList.remove("active");
+        $("status").textContent = "";
+        resetView();
+        records();
+        draw();
+      };
+      draw();
+    </script>
+  </body>
+</html>

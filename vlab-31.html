@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测量玻璃的折射率</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        /* 可自定义尺寸的容器 */
+        #app-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            margin: auto;
+            min-width: 160px;
+            min-height: 90px;
+        }
+
+        #app {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            transform-origin: 0 0;
+            overflow: hidden;
+            /* 初始居中 */
+            transform: translate(calc(50% - 960px), calc(50% - 540px));
+        }
+
+        /* 主布局：第一行占 80% 高（3D、2D、步骤三列），第二行占 20% 高（表格） */
+        #main-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            padding: 16px;
+            gap: 14px;
+        }
+
+        #top-row {
+            flex: 4 1 0;
+            min-height: 0;
+            display: flex;
+            gap: 14px;
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        /* 2D 画面（40%） */
+        #panel2d {
+            flex: 4 1 0;
+            background: linear-gradient(180deg, #fbfdff 0%, #f2f7fb 100%);
+        }
+
+        /* 3D 画面（40%） */
+        #panel3d {
+            flex: 4 1 0;
+            background: linear-gradient(180deg, #f2f8fc 0%, #ffffff 100%);
+        }
+
+        /* 第 3 列：步骤 + 重置按钮（20%） */
+        #panelSteps {
+            flex: 2 1 0;
+            padding: 12px;
+            gap: 10px;
+        }
+
+        .panel-body {
+            position: relative;
+            flex: 1 1 0;
+            min-height: 0;
+        }
+
+        #experimentSvg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+        }
+
+        #view3d {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+        }
+
+        /* 步骤列表 */
+        #step-title {
+            flex: 0 0 auto;
+            font-size: 21px;
+            font-weight: bold;
+            color: #334155;
+            padding-left: 2px;
+        }
+
+        #stepList {
+            flex: 1 1 0;
+            min-height: 0;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .step-item {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            padding: 8px 10px;
+            border: 1px solid #dde3ea;
+            border-radius: 8px;
+            background: #f4f6f8;
+            color: #9aa7b4;
+            font-size: 17px;
+            line-height: 1.35;
+            transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .step-item .idx {
+            flex: 0 0 auto;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e2e8f0;
+            color: #94a3b8;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        .step-item.done {
+            background: #dcfce7;
+            border-color: #86efac;
+            color: #15803d;
+        }
+
+        .step-item.done .idx {
+            background: #22c55e;
+            color: #ffffff;
+        }
+
+        .step-item.current {
+            background: #fef3c7;
+            border-color: #fbbf24;
+            color: #92400e;
+            font-weight: bold;
+        }
+
+        .step-item.current .idx {
+            background: #f59e0b;
+            color: #ffffff;
+        }
+
+        .step-item.clickable {
+            cursor: pointer;
+        }
+
+        .step-item.clickable:hover {
+            filter: brightness(0.96);
+        }
+
+        /* 第 1 步下方的边界线误差选项（互斥） */
+        .step-options {
+            flex: 0 0 auto;
+            display: flex;
+            gap: 8px;
+            padding-left: 33px;
+        }
+
+        .option-btn {
+            flex: 1 1 0;
+            padding: 6px 4px;
+            border: 1px solid #dde3ea;
+            border-radius: 8px;
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .option-btn:hover {
+            filter: brightness(0.97);
+        }
+
+        .option-btn.active {
+            background: #e0f2fe;
+            border-color: #38bdf8;
+            color: #0369a1;
+            font-weight: bold;
+        }
+
+        /* 第二行：数据表格 */
+        #bottom-row {
+            flex: 1 1 0;
+            min-height: 0;
+            padding: 8px 16px 10px;
+        }
+
+        #table-head {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 6px;
+        }
+
+        #table-head h3 {
+            font-size: 21px;
+            color: #334155;
+        }
+
+        .table-scroll {
+            flex: 1 1 0;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .tables-wrap {
+            display: flex;
+            gap: 14px;
+        }
+
+        .table-col {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        /* 按钮样式 */
+        .control-button {
+            flex: 0 0 auto;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+            font-size: 22px;
+            font-weight: 500;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: white;
+        }
+
+        .control-button svg {
+            width: 30px;
+            height: 30px;
+            flex: 0 0 auto;
+        }
+
+        /* 按钮禁用态 */
+        .control-button:disabled {
+            background: linear-gradient(135deg, #cbd5e1 0%, #94a3b8 100%);
+            box-shadow: none;
+            cursor: not-allowed;
+            pointer-events: none;
+            color: #f1f5f9;
+        }
+
+        /* 重置按钮 */
+        .btn-reset {
+            background: linear-gradient(135deg, #64748b 0%, #475569 100%);
+            box-shadow: 0 2px 8px rgba(71, 85, 105, 0.3);
+        }
+
+        .btn-reset:hover {
+            background: linear-gradient(135deg, #475569 0%, #334155 100%);
+            box-shadow: 0 4px 12px rgba(71, 85, 105, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-reset:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(71, 85, 105, 0.3);
+        }
+
+        /* 测量按钮 */
+        .btn-measure {
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-measure:hover {
+            background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-measure:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
+        }
+
+        /* 数据表格 */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 20px;
+        }
+
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 4px 8px;
+            text-align: center;
+        }
+
+        table thead tr {
+            background-color: #eef2f7;
+            color: #333;
+        }
+
+        table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background-color: #eef2f7;
+        }
+
+        table tbody tr:nth-child(even) {
+            background-color: #fafafa;
+        }
+
+        .average-line {
+            color: #666;
+            font-size: 20px;
+        }
+
+        .average-line span {
+            color: #2563eb;
+            font-weight: bold;
+        }
+    </style>
+<script>
+(()=>{let last=0,target;
+document.addEventListener("wheel",e=>{
+ const t=e.target;
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
+ e.preventDefault();
+ if(t===target&&performance.now()-last<65)return;
+ target=t;last=performance.now();
+ const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
+ if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
+ else if(sign>0)t.stepUp(n);else t.stepDown(n);
+ if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
+},{passive:false});
+})();
+</script></head>
+<body>
+    <!-- 可自定义尺寸的容器 -->
+    <div id="app-container">
+        <div id="app">
+            <div id="main-container">
+                <!-- 第一行（80% 高）：3D / 2D / 步骤三列 -->
+                <div id="top-row">
+                    <!-- 第 1 列（40%）：3D 画面 -->
+                    <div id="panel3d" class="panel">
+                        <div class="panel-body">
+                            <canvas id="view3d"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 第 2 列（40%）：2D 画面 -->
+                    <div id="panel2d" class="panel">
+                        <div class="panel-body">
+                            <svg id="experimentSvg" viewBox="0 0 810 900"></svg>
+                        </div>
+                    </div>
+
+                    <!-- 第 3 列（20%）：实验步骤 + 重置按钮 -->
+                    <div id="panelSteps" class="panel">
+                        <div id="step-title">实验步骤</div>
+                        <div id="stepList"></div>
+                        <button id="resetButton" class="control-button btn-reset">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                                </path>
+                            </svg>
+                            重置
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 第二行（20% 高）：数据表格 -->
+                <div id="bottom-row" class="panel">
+                    <div id="table-head">
+                        <h3>测量数据</h3>
+                        <div class="average-line">平均折射率：<span id="averageRefractiveIndex">--</span></div>
+                    </div>
+                    <div class="table-scroll tables-wrap">
+                        <div class="table-col">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>次数</th>
+                                        <th><i>θ</i>₁(°)</th>
+                                        <th><i>θ</i>₂(°)</th>
+                                        <th><i>n</i> = sin<i>θ</i>₁/sin<i>θ</i>₂</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dataTableLeft">
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="table-col">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>次数</th>
+                                        <th><i>θ</i>₁(°)</th>
+                                        <th><i>θ</i>₂(°)</th>
+                                        <th><i>n</i> = sin<i>θ</i>₁/sin<i>θ</i>₂</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dataTableRight">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const NS = 'http://www.w3.org/2000/svg';
+
+            const app = document.getElementById('app');
+            const appContainer = document.getElementById('app-container');
+            const svg = document.getElementById('experimentSvg');
+            const canvas3d = document.getElementById('view3d');
+            const ctx3d = canvas3d.getContext('2d');
+
+            // 控制元素
+            const resetButton = document.getElementById('resetButton');
+            const dataTableLeft = document.getElementById('dataTableLeft');
+            const dataTableRight = document.getElementById('dataTableRight');
+            const averageRefractiveIndex = document.getElementById('averageRefractiveIndex');
+
+            // 实验参数
+            const GLASS_N = 1.5;        // 玻璃折射率
+            const MIN_ANGLE = 10;       // 入射角下限
+            const MAX_ANGLE = 75;       // 入射角上限
+
+            const TABLE_SLOTS = 6;
+            let measurements = new Array(TABLE_SLOTS).fill(null);   // 两个表格共 6 个位置，第 7 组覆盖第 1 组
+            let measurementCount = 0;
+            let eyePos = null;      // 人眼位置（自由拖动），null 表示自动落在出射光线远端
+            let ghostPin = null;    // 第 3、4、5 步光标跟随的预览大头针位置 {x,y}，null 表示无
+            let viewYaw = 0;        // 3D 视角水平旋转角（从第一步即可拖拽）
+            let viewPitch = 0;      // 3D 视角俯仰旋转角
+            let viewZoom = 1;       // 3D 视角缩放（滚轮 / 双指捏合）
+            let eyeAngle = null;    // 人眼图标当前朝向（度）
+            let eyeAngleAnimating = false;
+            let dragging3D = false; // 3D 画布是否正在拖拽
+            let last3DX = 0, last3DY = 0;
+            let boundaryIssue = null;  // 第 1 步边界线误差选项：null / 'unparallel'（不平行）/ 'gap'（间距偏差）
+
+            // 操作步骤状态
+            let currentStep = 0;                        // 已完成步骤数（0~8）
+            const pinPos = [null, null, null, null];    // 大头针 a、b、c、d 的实际坐标 {x,y}
+
+            // 绘图坐标系（与第 1 列面板比例匹配的固定 viewBox）
+            const view = { W: 810, H: 900 };
+
+            // 颜色定义
+            const C = {
+                ray: '#e8453c',
+                glassFill: '#bfe4f3',
+                glassStroke: '#9fd0e6',
+                normal: '#333333',
+                aux: '#909090',
+                pin: '#222222',
+                text: '#333333',
+                handle: '#2563eb'
+            };
+
+            // 大头针配色（2D 与 3D 一致）
+            const PIN_COLORS = ['#16a34a', '#ea580c', '#2563eb', '#111827'];
+            const PIN_LABELS = ['a', 'b', 'c', 'd'];
+
+            /* ---------------- 绘图工具 ---------------- */
+
+            function el(tag, attrs) {
+                const node = document.createElementNS(NS, tag);
+                for (const key in attrs) {
+                    node.setAttribute(key, attrs[key]);
+                }
+                return node;
+            }
+
+            function polar(cx, cy, r, deg) {
+                const a = deg * Math.PI / 180;
+                return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+            }
+
+            // SVG角度制圆弧（0°指向右，顺时针为正）
+            function arcPath(cx, cy, r, a1, a2) {
+                const s = polar(cx, cy, r, a1);
+                const e = polar(cx, cy, r, a2);
+                const large = Math.abs(a2 - a1) > 180 ? 1 : 0;
+                const sweep = a2 > a1 ? 1 : 0;
+                return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${r} ${r} 0 ${large} ${sweep} ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
+            }
+
+            // 箭头（方向角为SVG角度制）
+            function arrow(x, y, deg, color) {
+                const g = el('g', { transform: `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${deg.toFixed(2)})` });
+                g.appendChild(el('path', { d: 'M -13 -7 L 12 0 L -13 7 Z', fill: color }));
+                return g;
+            }
+
+            // 大头针
+            function pin(p, label, color) {
+                const g = el('g', {});
+                g.appendChild(el('circle', { cx: p.x.toFixed(2), cy: p.y.toFixed(2), r: 8, fill: color || C.pin }));
+                const t = el('text', {
+                    x: (p.x - 16).toFixed(2), y: p.y.toFixed(2),
+                    'text-anchor': 'end', 'dominant-baseline': 'middle',
+                    'font-size': 30, 'font-style': 'italic', 'font-weight': 'bold', fill: color || C.pin
+                });
+                t.textContent = label;
+                g.appendChild(t);
+                return g;
+            }
+
+            // 人眼图标：使用附件「眼睛.svg」的图形，图标原始视线朝左约 -180°
+            const EYE_NATURAL_DEG = -180;
+            const EYE_MARKUP = `<g transform="translate(-2091 -1335)"><path d="M2113.55 1349.17C2113.55 1349.17 2126.47 1337.69 2135.76 1341.54 2145.06 1345.39 2152.6 1353.33 2165.1 1368.36 2177.59 1383.38 2179.27 1388.61 2189.96 1396.32 2200.64 1404.04 2204.2 1405.35 2204.2 1405.35" stroke="#181717" stroke-width="5.04167" stroke-miterlimit="1" fill="none" fill-rule="evenodd"/><path d="M2091.42 1346.98C2091.78 1346.52 2092.64 1346.46 2094.12 1346.91 2094.12 1346.91 2102.4 1348.37 2108 1349.75 2112.2 1350.77 2116.18 1350.46 2122.67 1351.84L2128.02 1353.32 2154.08 1390.58 2151.15 1392.4C2149.31 1393.44 2146.97 1394.58 2144.96 1395 2140.92 1395.84 2133.46 1391.81 2133.46 1391.81 2133.46 1391.81 2136.13 1403.16 2144.32 1407.33 2150.47 1410.45 2153.02 1399.39 2153.91 1393.66L2154.27 1390.84 2158.28 1396.58 2156.74 1405.25 2165.05 1406.26 2168.01 1410.48 2164.71 1410.02C2151.91 1408.42 2144.42 1411.23 2134.69 1413.4 2124.98 1415.59 2126.23 1423.96 2123.56 1425.83 2120.89 1427.69 2117.3 1421.61 2121.53 1415.36 2125.74 1409.11 2137.71 1407.32 2137.71 1407.32 2137.71 1407.32 2136.66 1406.76 2133.06 1400.68 2129.48 1394.6 2126.24 1390.92 2124.95 1380.6 2123.68 1370.26 2130.16 1364.41 2130.16 1364.41 2130.16 1364.41 2127.89 1364.01 2120.22 1363.43 2112.54 1362.86 2105.33 1364.82 2098.72 1358.22 2093.77 1353.27 2090.33 1348.36 2091.42 1346.98Z" fill="#181717" fill-rule="evenodd"/><path d="M2128.01 1353.32 2130.09 1353.89C2141.33 1357.7 2144.48 1359.68 2151.17 1370.19 2157.86 1380.68 2165.44 1390.57 2170.1 1397.23 2174.74 1403.88 2183.74 1407.28 2185.46 1410.69 2186.33 1412.4 2184.35 1412.63 2180.55 1412.24L2168.01 1410.48 2165.05 1406.26 2173.36 1407.27 2159.42 1390.17 2158.28 1396.58 2154.27 1390.84 2154.32 1390.43 2154.08 1390.58 2128.01 1353.32Z" fill="#181717" fill-rule="evenodd"/></g>`;
+
+            function eyeIcon(x, y, rotDeg) {
+                const g = el('g', {
+                    transform: `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rotDeg.toFixed(2)}) scale(0.62) translate(-58 -46)`
+                });
+                g.innerHTML = EYE_MARKUP;
+                return g;
+            }
+
+            // 实验步骤文案
+            const STEP_TEXTS = [
+                '沿玻璃砖上下表面画两条直线',
+                '在玻璃砖左上方插上大头针 a',
+                '在玻璃砖左上方插上大头针 b（位于 a 右下方）',
+                '在 O 点右侧插上大头针 c（与 a、b 的像对齐）',
+                '在玻璃砖下方插上大头针 d（与 a、b 的像共线）',
+                '连接 a、b，与玻璃砖相交 O 点',
+                '连接 c、d，与玻璃砖相交 O′ 点',
+                '连接 O、O′ 点',
+                '测量 O 点处入射角和折射角'
+            ];
+
+            // 第 3 列步骤列表：未做=灰色，当前=琥珀色，已完成=绿色
+            const stepList = document.getElementById('stepList');
+
+            function buildStepList() {
+                stepList.innerHTML = '';
+                STEP_TEXTS.forEach(function (txt, i) {
+                    const n = i + 1;
+                    const item = document.createElement('div');
+                    item.className = 'step-item';
+
+                    const idx = document.createElement('div');
+                    idx.className = 'idx';
+                    idx.textContent = n;
+
+                    const label = document.createElement('div');
+                    label.className = 'step-text';
+                    label.textContent = txt;
+
+                    item.appendChild(idx);
+                    item.appendChild(label);
+                    item.addEventListener('click', function () { onStepClick(n); });
+                    stepList.appendChild(item);
+
+                    // 第 1 步下方：边界线误差选项，两者互斥
+                    if (n === 1) stepList.appendChild(buildBoundaryOptions());
+                });
+                refreshStepList();
+            }
+
+            // 第 1 步下方的两个互斥选项：边界线不平行 / 边界线间距偏差
+            function buildBoundaryOptions() {
+                const box = document.createElement('div');
+                box.className = 'step-options';
+                [['unparallel', '边界线不平行'], ['gap', '边界线间距偏差']].forEach(function (opt) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'option-btn';
+                    btn.textContent = opt[1];
+                    btn.dataset.value = opt[0];
+                    btn.classList.toggle('active', boundaryIssue === opt[0]);
+                    btn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        boundaryIssue = boundaryIssue === opt[0] ? null : opt[0];
+                        box.querySelectorAll('.option-btn').forEach(function (b) {
+                            b.classList.toggle('active', b.dataset.value === boundaryIssue);
+                        });
+                        render();
+                        render3D(computeGeometry());
+                    });
+                    box.appendChild(btn);
+                });
+                return box;
+            }
+
+            // 刷新步骤状态：已完成、当前、可点击（已完成步骤可回退，下一步可执行）
+            function refreshStepList() {
+                const items = stepList.querySelectorAll('.step-item');
+                for (let i = 0; i < items.length; i++) {
+                    const n = i + 1;
+                    const item = items[i];
+                    item.classList.toggle('done', currentStep >= n);
+                    item.classList.toggle('current', currentStep === n - 1);
+                    const canExec = n === 1 || n >= 6;   // 插针步骤需在图上点击完成，不由按钮执行
+                    const clickable = n <= currentStep || (n === currentStep + 1 && canExec);
+                    item.classList.toggle('clickable', clickable);
+                }
+            }
+
+            /* ---------------- 布局与绘制 ---------------- */
+
+            // 由大头针坐标推导全部几何：入射光线由 a、b 确定；出射光线由 c、d 确定
+            function computeGeometry() {
+                const W = view.W, H = view.H;
+                const entryX = W * 0.5;         // 玻璃砖中心横坐标（界面正中）
+                const topY = H * 0.35;          // 玻璃砖上表面
+                const botY = H * 0.65;          // 玻璃砖下表面
+                const halfW = W * 0.26;         // 矩形玻璃砖半宽
+                const glassH = botY - topY;
+
+                // 默认入射点在玻璃砖上表面中心（a、b 未放好时）
+                let entry = { x: entryX, y: topY };
+                let start = null;       // 入射光线起点（离玻璃砖较远的那枚针）
+                let dx = 0, dy = 1;     // 入射光线方向单位向量
+                let incidentAngle = 0;  // 入射角（度）
+                let theta2 = 0;         // 按 n=1.5 计算的理论折射角（用于推导默认出射光线）
+
+                // 物理推导出的出射光线（用于人眼朝向与 3D 相机目标）
+                let exitPhy = null, maxTPhy = 0;
+
+                const a = pinPos[0], b = pinPos[1];
+                if (a && b) {
+                    // 由 a、b 两点确定入射光线方向
+                    let vx = b.x - a.x, vy = b.y - a.y;
+                    if (vy < 0) { vx = -vx; vy = -vy; }   // 统一指向下方
+                    const len = Math.hypot(vx, vy) || 1;
+                    dx = vx / len; dy = vy / len;
+
+                    // 入射点 O：直线 ab 与玻璃砖上表面的交点
+                    const tEntry = (topY - a.y) / dy;
+                    entry = { x: a.x + tEntry * dx, y: topY };
+
+                    // 入射角（光线与法线的夹角）
+                    incidentAngle = Math.atan2(Math.abs(dx), dy) * 180 / Math.PI;
+                    const rad = incidentAngle * Math.PI / 180;
+                    theta2 = Math.asin(Math.sin(rad) / GLASS_N);
+
+                    // 理论出射点 O′（n=1.5，用于人眼朝向与 3D 相机目标的回退）
+                    const sign = dx >= 0 ? 1 : -1;
+                    exitPhy = { x: entry.x + sign * glassH * Math.tan(theta2), y: botY };
+                    maxTPhy = Math.min(420, (H - 60 - exitPhy.y) / dy, (W - 60 - exitPhy.x) / dx);
+                    maxTPhy = Math.max(maxTPhy, 150);
+
+                    // 入射光线起点：取离玻璃砖较远的那枚针
+                    const distA = Math.hypot(a.x - entry.x, a.y - entry.y);
+                    const distB = Math.hypot(b.x - entry.x, b.y - entry.y);
+                    start = distA >= distB ? a : b;
+                }
+
+                // 玻璃砖下边界：选“不平行”时左端稍高、右端稍低，轮廓成为梯形
+                const gx1 = entryX - halfW, gx2 = entryX + halfW;
+                let gy1 = botY, gy2 = botY;
+                if (boundaryIssue === 'unparallel') { gy1 = botY - 20; gy2 = botY + 20; }
+                const brick = { x1: gx1, x2: gx2, y1: gy1, y2: gy2 };
+
+                // 第 1 步画的两条边界线：下边线与玻璃砖下边界共线，选“间距偏差”时整体再低一点
+                const extend = 130;
+                const slope = (gy2 - gy1) / (gx2 - gx1);
+                const downShift = boundaryIssue === 'gap' ? 22 : 0;
+                const bLine = {
+                    x1: gx1 - extend, y1: gy1 - slope * extend + downShift,
+                    x2: gx2 + extend, y2: gy2 + slope * extend + downShift
+                };
+
+                // 实际出射光线：由 c、d 两点确定（与 a、b 确定入射光线对称）
+                let exitActual = exitPhy;    // 出射点 O′（实际）
+                let dxActual = dx, dyActual = dy;
+                let maxTActual = maxTPhy;
+                let theta2Actual = theta2 * 180 / Math.PI;   // 实际折射角（角度制；由 OO′ 反算后覆盖）
+
+                const c = pinPos[2], d = pinPos[3];
+                if (c && d) {
+                    let vx = d.x - c.x, vy = d.y - c.y;
+                    if (vy < 0) { vx = -vx; vy = -vy; }   // 统一指向下方（远离玻璃砖）
+                    const len = Math.hypot(vx, vy) || 1;
+                    dxActual = vx / len; dyActual = vy / len;
+
+                    // 实际出射点 O′：直线 cd 与第 1 步所画下边界线（黑线）的交点
+                    const mB = (bLine.y2 - bLine.y1) / (bLine.x2 - bLine.x1);
+                    const denom = dyActual - mB * dxActual;
+                    let tExit;
+                    if (Math.abs(denom) < 1e-9) {
+                        tExit = (botY - c.y) / dyActual;   // 两线平行时退回参考下边界
+                    } else {
+                        tExit = (bLine.y1 + (c.x - bLine.x1) * mB - c.y) / denom;
+                    }
+                    exitActual = { x: c.x + tExit * dxActual, y: c.y + tExit * dyActual };
+
+                    // 实际折射角：由 OO′ 与法线的夹角反算
+                    const rx = exitActual.x - entry.x, ry = exitActual.y - entry.y;
+                    theta2Actual = Math.atan2(Math.abs(rx), ry) * 180 / Math.PI;
+
+                    // 出射光线绘制长度（受画布边缘限制）
+                    maxTActual = Math.min(420, (H - 60 - exitActual.y) / dyActual, (W - 60 - exitActual.x) / dxActual);
+                    maxTActual = Math.max(maxTActual, 150);
+                }
+
+                // 人眼：始终显示在默认位置，拖动后停留在拖放处（不自动跟随出射光线，避免挡住插针区域）
+                const defaultEye = { x: entryX + halfW * 0.4, y: botY + 190 };
+                const eyePoint = eyePos ? { x: eyePos.x, y: eyePos.y } : defaultEye;
+
+                return {
+                    W, H, entryX, topY, botY, halfW, glassH, brick, bLine,
+                    entry, start, dx, dy, incidentAngle, theta2,
+                    exitPhy, maxTPhy,
+                    exitActual, dxActual, dyActual, maxTActual, theta2Actual,
+                    eyePoint
+                };
+            }
+
+            function render() {
+                const W = view.W, H = view.H;
+                if (!W || !H) return;
+
+                const g = computeGeometry();
+                const th = g.incidentAngle;
+                const rayDeg = Math.atan2(g.dy, g.dx) * 180 / Math.PI;   // 入射光线方向对应的SVG角度
+                const theta2Deg = g.theta2Actual;                       // 实际折射角（由 OO′ 反算）
+                // 读数（游标分度 0.5°）
+                const readT1 = Math.round(th * 2) / 2;
+                const readT2 = Math.round(theta2Deg * 2) / 2;
+
+                const frag = document.createDocumentFragment();
+
+                /* 0. 背景网格（与 3D 地面网格对应：间隔 100，原点为玻璃砖中心） */
+                const gridG = el('g', { stroke: 'rgba(170,182,194,0.45)', 'stroke-width': 1.2 });
+                const gridCX = g.entryX, gridCY = (g.topY + g.botY) / 2;
+                for (let gx = ((gridCX % 100) + 100) % 100; gx <= W; gx += 100) {
+                    gridG.appendChild(el('line', {
+                        x1: gx.toFixed(2), y1: '0', x2: gx.toFixed(2), y2: H.toFixed(2)
+                    }));
+                }
+                for (let gy = ((gridCY % 100) + 100) % 100; gy <= H; gy += 100) {
+                    gridG.appendChild(el('line', {
+                        x1: '0', y1: gy.toFixed(2), x2: W.toFixed(2), y2: gy.toFixed(2)
+                    }));
+                }
+                frag.appendChild(gridG);
+
+                /* 1. 矩形/梯形玻璃砖（第 6 步起拿走玻璃砖，不再绘制） */
+                if (currentStep < 6) {
+                    if (boundaryIssue === 'unparallel') {
+                        const pts = [
+                            g.brick.x1, g.topY, g.brick.x2, g.topY,
+                            g.brick.x2, g.brick.y2, g.brick.x1, g.brick.y1
+                        ].map(function (v) { return v.toFixed(2); }).join(' ');
+                        frag.appendChild(el('polygon', {
+                            points: pts, fill: C.glassFill, stroke: C.glassStroke, 'stroke-width': 2
+                        }));
+                    } else {
+                        frag.appendChild(el('rect', {
+                            x: g.brick.x1.toFixed(2), y: g.topY.toFixed(2),
+                            width: (g.brick.x2 - g.brick.x1).toFixed(2), height: g.glassH.toFixed(2),
+                            fill: C.glassFill, stroke: C.glassStroke, 'stroke-width': 2
+                        }));
+                    }
+                }
+
+                /* 2. 第 1 步：沿玻璃砖上、下表面画两条直线 */
+                if (currentStep >= 1) {
+                    const x1 = g.bLine.x1, x2 = g.bLine.x2;
+                    frag.appendChild(el('line', {
+                        x1: x1.toFixed(2), y1: g.topY.toFixed(2),
+                        x2: x2.toFixed(2), y2: g.topY.toFixed(2),
+                        stroke: '#4b5563', 'stroke-width': 3
+                    }));
+                    frag.appendChild(el('line', {
+                        x1: x1.toFixed(2), y1: g.bLine.y1.toFixed(2),
+                        x2: x2.toFixed(2), y2: g.bLine.y2.toFixed(2),
+                        stroke: '#4b5563', 'stroke-width': 3
+                    }));
+                }
+
+                /* 3. 光路（红实线）：入射 → 折射 → 出射，按步骤依次出现 */
+                if (g.start && currentStep >= 6) {
+                    // 连接 a、b 的直线向左（入射侧）出头，超出远离玻璃砖的那枚针
+                    const extStart = { x: g.start.x - 130 * g.dx, y: g.start.y - 130 * g.dy };
+                    frag.appendChild(el('line', {
+                        x1: extStart.x.toFixed(2), y1: extStart.y.toFixed(2),
+                        x2: g.entry.x.toFixed(2), y2: g.entry.y.toFixed(2),
+                        stroke: C.ray, 'stroke-width': 4, 'stroke-linecap': 'round'
+                    }));
+                    const ai = { x: g.start.x + 0.86 * (g.entry.x - g.start.x), y: g.start.y + 0.86 * (g.entry.y - g.start.y) };
+                    frag.appendChild(arrow(ai.x, ai.y, rayDeg, C.ray));
+                }
+                if (g.exitActual && currentStep >= 8) {
+                    frag.appendChild(el('line', {
+                        x1: g.entry.x.toFixed(2), y1: g.entry.y.toFixed(2),
+                        x2: g.exitActual.x.toFixed(2), y2: g.exitActual.y.toFixed(2),
+                        stroke: C.ray, 'stroke-width': 4, 'stroke-linecap': 'round'
+                    }));
+                }
+                if (g.exitActual && currentStep >= 7) {
+                    const rayEnd = {
+                        x: g.exitActual.x + g.maxTActual * g.dxActual,
+                        y: g.exitActual.y + g.maxTActual * g.dyActual
+                    };
+                    frag.appendChild(el('line', {
+                        x1: g.exitActual.x.toFixed(2), y1: g.exitActual.y.toFixed(2),
+                        x2: rayEnd.x.toFixed(2), y2: rayEnd.y.toFixed(2),
+                        stroke: C.ray, 'stroke-width': 4, 'stroke-linecap': 'round'
+                    }));
+                    const ae = { x: g.exitActual.x + 0.55 * (rayEnd.x - g.exitActual.x), y: g.exitActual.y + 0.55 * (rayEnd.y - g.exitActual.y) };
+                    const exitDeg = Math.atan2(g.dyActual, g.dxActual) * 180 / Math.PI;
+                    frag.appendChild(arrow(ae.x, ae.y, exitDeg, C.ray));
+                }
+
+                /* 6. 交点 O、O′ 标注 */
+                if (currentStep >= 6) {
+                    frag.appendChild(el('circle', { cx: g.entry.x.toFixed(2), cy: g.entry.y.toFixed(2), r: 6, fill: C.pin }));
+                    const tO = el('text', {
+                        x: (g.entry.x + 28).toFixed(2), y: (g.entry.y - 16).toFixed(2),
+                        'text-anchor': 'start', 'dominant-baseline': 'middle',
+                        'font-size': 30, 'font-style': 'italic', 'font-weight': 'bold', fill: C.text
+                    });
+                    tO.textContent = 'O';
+                    frag.appendChild(tO);
+                }
+                if (g.exitActual && currentStep >= 7) {
+                    frag.appendChild(el('circle', { cx: g.exitActual.x.toFixed(2), cy: g.exitActual.y.toFixed(2), r: 6, fill: C.pin }));
+                    const tO2 = el('text', {
+                        x: (g.exitActual.x - 34).toFixed(2), y: (g.exitActual.y + 24).toFixed(2),
+                        'text-anchor': 'end', 'dominant-baseline': 'middle',
+                        'font-size': 30, 'font-style': 'italic', 'font-weight': 'bold', fill: C.text
+                    });
+                    tO2.textContent = 'O′';
+                    frag.appendChild(tO2);
+                }
+
+                /* 7. 大头针 a、b（入射侧）与 c、d（出射侧）：插上一枚显示一枚（第 i 枚属于第 i+2 步） */
+                for (let i = 0; i < 4; i++) {
+                    if (currentStep >= i + 2 && pinPos[i]) {
+                        frag.appendChild(pin(pinPos[i], PIN_LABELS[i], PIN_COLORS[i]));
+                    }
+                }
+
+                /* 7b. 第 3、4、5 步光标跟随的预览大头针 */
+                if (ghostPin && (currentStep === 2 || currentStep === 3 || currentStep === 4)) {
+                    const idx = currentStep - 1;   // 2→b(idx1), 3→c(idx2), 4→d(idx3)
+                    const gPin = pin(ghostPin, PIN_LABELS[idx], PIN_COLORS[idx]);
+                    gPin.setAttribute('opacity', '0.55');
+                    frag.appendChild(gPin);
+                }
+
+                /* 8. 法线（第 9 步测量时绘制） */
+                if (currentStep >= 9) {
+                    frag.appendChild(el('line', {
+                        x1: g.entry.x.toFixed(2), y1: (g.topY - 240).toFixed(2),
+                        x2: g.entry.x.toFixed(2), y2: (g.botY + 180).toFixed(2),
+                        stroke: C.normal, 'stroke-width': 2, 'stroke-dasharray': '8,7'
+                    }));
+                    const nTop = el('text', {
+                        x: g.entry.x.toFixed(2), y: (g.topY - 268).toFixed(2),
+                        'text-anchor': 'middle', 'dominant-baseline': 'middle',
+                        'font-size': 40, 'font-style': 'italic', 'font-weight': 'bold', fill: C.text
+                    });
+                    nTop.textContent = 'N';
+                    frag.appendChild(nTop);
+                    const nBot = el('text', {
+                        x: g.entry.x.toFixed(2), y: (g.botY + 218).toFixed(2),
+                        'text-anchor': 'middle', 'dominant-baseline': 'middle',
+                        'font-size': 40, 'font-style': 'italic', 'font-weight': 'bold', fill: C.text
+                    });
+                    nBot.textContent = 'N';
+                    frag.appendChild(nBot);
+                }
+
+                /* 9. 角度标注：完成“测量”步骤后出现 */
+                if (currentStep >= 9) {
+                    // 入射角 θ₁：向上法线与入射光线之间的夹角
+                    frag.appendChild(el('path', {
+                        d: arcPath(g.entry.x, g.entry.y, 96, -90 - th, -90),
+                        fill: 'none', stroke: '#666', 'stroke-width': 2
+                    }));
+                    const mid1 = (-90 - th / 2) * Math.PI / 180;
+                    const t1 = el('text', {
+                        x: (g.entry.x + Math.cos(mid1) * 140).toFixed(2),
+                        y: (g.entry.y + Math.sin(mid1) * 140).toFixed(2),
+                        'text-anchor': 'middle', 'dominant-baseline': 'middle',
+                        'font-size': 34, 'font-weight': 'bold', fill: C.text
+                    });
+                    t1.textContent = `θ₁=${readT1.toFixed(1)}°`;
+                    frag.appendChild(t1);
+
+                    // 折射角 θ₂：向下法线与折射光线之间的夹角
+                    frag.appendChild(el('path', {
+                        d: arcPath(g.entry.x, g.entry.y, 78, 90 - theta2Deg, 90),
+                        fill: 'none', stroke: '#666', 'stroke-width': 2
+                    }));
+                    const t2 = el('text', {
+                        x: (g.entry.x - 80).toFixed(2), y: (g.entry.y + 72).toFixed(2),
+                        'text-anchor': 'middle', 'dominant-baseline': 'middle',
+                        'font-size': 34, 'font-weight': 'bold', fill: C.text
+                    });
+                    t2.textContent = `θ₂=${readT2.toFixed(1)}°`;
+                    frag.appendChild(t2);
+                }
+
+                /* 9. 观察者（人眼图标，始终显示，可在玻璃砖下方区域自由拖动） */
+                if (g.eyePoint) {
+                    const eyeG = el('g', { style: 'cursor: grab;' });
+                    // 未拖动眼睛前保持默认朝向；拖动后才转向出射光线方向，角度平滑过渡
+                    const look = (eyePos && (g.exitActual || g.exitPhy)) || { x: g.entryX, y: g.botY };
+                    const lookDeg = Math.atan2(look.y - g.eyePoint.y, look.x - g.eyePoint.x) * 180 / Math.PI;
+                    if (eyeAngle === null) {
+                        eyeAngle = lookDeg;
+                    } else {
+                        let diff = lookDeg - eyeAngle;
+                        while (diff > 180) diff -= 360;
+                        while (diff < -180) diff += 360;
+                        eyeAngle += diff * 0.18;
+                        if (Math.abs(diff) < 0.5) {
+                            eyeAngle = lookDeg;
+                        } else if (!eyeAngleAnimating) {
+                            eyeAngleAnimating = true;
+                            requestAnimationFrame(function () {
+                                eyeAngleAnimating = false;
+                                render();
+                            });
+                        }
+                    }
+                    eyeG.appendChild(eyeIcon(g.eyePoint.x, g.eyePoint.y, eyeAngle - EYE_NATURAL_DEG));
+                    frag.appendChild(eyeG);
+                }
+
+                svg.innerHTML = '';
+                svg.appendChild(frag);
+
+                // 同步 3D 画面
+                render3D(g);
+            }
+
+            /* ---------------- 3D 人眼视角 ---------------- */
+
+            const V3 = {
+                GLASS_H: 120,    // 玻璃砖高度
+                PIN_H: 145,      // 大头针杆高（略高于玻璃砖，保证玻璃后面的针能露出针头）
+                HEAD_R: 8.5,     // 针头半径
+                EYE_H: 88,       // 人眼离地高度
+                NEAR: 4
+            };
+
+            // 向量工具
+            function vsub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+            function vdot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+            function vcross(a, b) {
+                return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+            }
+            function vnorm(a) {
+                const l = Math.hypot(a[0], a[1], a[2]) || 1;
+                return [a[0] / l, a[1] / l, a[2] / l];
+            }
+
+            // 3D 渲染：g 为 computeGeometry() 的结果；2D 俯视平面映射为 3D 地面（x→x，y→z）
+            let last3DKey = null;
+            function render3D(g) {
+                const dpr = window.devicePixelRatio || 1;
+                const cw = canvas3d.clientWidth, ch = canvas3d.clientHeight;
+                if (!cw || !ch) return;
+                if (canvas3d.width !== Math.round(cw * dpr) || canvas3d.height !== Math.round(ch * dpr)) {
+                    canvas3d.width = Math.round(cw * dpr);
+                    canvas3d.height = Math.round(ch * dpr);
+                }
+                const renderKey=JSON.stringify([cw,ch,dpr,currentStep,g.eyePoint,g.brick,g.bLine,pinPos,ghostPin,viewYaw,viewPitch,viewZoom]);
+                if(renderKey===last3DKey) return;
+                last3DKey=renderKey;
+                ctx3d.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                // 背景
+                const grad = ctx3d.createLinearGradient(0, 0, 0, ch);
+                grad.addColorStop(0, '#dcebf6');
+                grad.addColorStop(0.45, '#f3f9fd');
+                grad.addColorStop(1, '#ffffff');
+                ctx3d.fillStyle = grad;
+                ctx3d.fillRect(0, 0, cw, ch);
+
+                // 世界参数：以玻璃砖中心为原点
+                const cx = g.entryX, cz = (g.topY + g.botY) / 2;
+                const hw = g.halfW, hd = g.glassH / 2;
+                const toWorld = function (p) { return [p.x - cx, 0, p.y - cz]; };
+
+                // 相机：位于人眼位置，视线固定朝向玻璃砖中心，不随插针位置变化（避免放置 b 后镜头突然转动）
+                let camPos;
+                const camTarget = [0, V3.GLASS_H * 0.35, 0];
+                const baseEye = [g.eyePoint.x - cx, V3.EYE_H, g.eyePoint.y - cz];
+
+                // 从第一步即可拖拽旋转、滚轮缩放视角
+                let eyeVec = vsub(baseEye, camTarget);
+                eyeVec = [eyeVec[0] / viewZoom, eyeVec[1] / viewZoom, eyeVec[2] / viewZoom];
+                if (viewYaw !== 0 || viewPitch !== 0) {
+                    const yawRad = viewYaw * Math.PI / 180;
+                    const cosY = Math.cos(yawRad), sinY = Math.sin(yawRad);
+                    eyeVec = [
+                        eyeVec[0] * cosY + eyeVec[2] * sinY,
+                        eyeVec[1],
+                        -eyeVec[0] * sinY + eyeVec[2] * cosY
+                    ];
+                    const pitchRad = viewPitch * Math.PI / 180;
+                    const cosP = Math.cos(pitchRad), sinP = Math.sin(pitchRad);
+                    eyeVec = [
+                        eyeVec[0],
+                        eyeVec[1] * cosP - eyeVec[2] * sinP,
+                        eyeVec[1] * sinP + eyeVec[2] * cosP
+                    ];
+                }
+                camPos = [camTarget[0] + eyeVec[0], camTarget[1] + eyeVec[1], camTarget[2] + eyeVec[2]];
+
+                const f = vnorm(vsub(camTarget, camPos));
+                const r = vnorm(vcross(f, [0, 1, 0]));
+                const u = vcross(r, f);
+                const FL = (cw / 2) / Math.tan(28 * Math.PI / 180);   // 按水平视场角设定焦距（竖屏画布）
+                const cx0 = cw / 2, cy0 = ch * 0.46;
+                const NEAR = V3.NEAR;
+
+                function toCam(P) {
+                    const v = vsub(P, camPos);
+                    return { x: vdot(v, r), y: vdot(v, u), z: vdot(v, f) };
+                }
+                function projCam(c) {
+                    return [cx0 + c.x * FL / c.z, cy0 - c.y * FL / c.z];
+                }
+
+
+                // 只计算朝向观察者的前平面与后平面的折射。
+                // 在物体的每个高度分别求视线，保留玻璃上方针杆的实体位置。
+                const apparentCache = new Map();
+                function apparent(P) {
+                    if (currentStep >= 6 || camPos[2] <= hd + 0.01 || P[2] >= hd) return {p:P, refracted:false};
+                    const key=P.join(',');
+                    if(apparentCache.has(key)) return apparentCache.get(key);
+                    const airGap=camPos[2]-hd+Math.max(0,-hd-P[2]);
+                    const thickness=hd-Math.max(P[2],-hd);
+                    const vx=P[0]-camPos[0], vy=P[1]-camPos[1];
+                    const distance=Math.hypot(vx,vy);
+                    // Newton 求解单调的平行板方程，避免逐点多轮二分。
+                    let q=distance/(airGap+thickness/GLASS_N);
+                    for(let k=0;k<5;k++) {
+                        const n2=GLASS_N*GLASS_N;
+                        const den=Math.sqrt(n2+(n2-1)*q*q);
+                        const error=airGap*q+thickness*q/den-distance;
+                        q=Math.max(0,q-error/(airGap+thickness*n2/(den*den*den)));
+                    }
+                    const ux=distance?vx/distance:0, uy=distance?vy/distance:0;
+                    const frontDist=(camPos[2]-hd)*q;
+                    const backDist=frontDist+thickness*q/Math.sqrt(GLASS_N*GLASS_N+(GLASS_N*GLASS_N-1)*q*q);
+                    const fx=camPos[0]+ux*frontDist, fy=camPos[1]+uy*frontDist;
+                    const bx=camPos[0]+ux*backDist, by=camPos[1]+uy*backDist;
+                    const valid=Math.abs(fx)<=hw && fy>=-0.01 && fy<=V3.GLASS_H && Math.abs(bx)<=hw && by>=-0.01 && by<=V3.GLASS_H;
+                    const result=valid?{p:[camPos[0]+ux*q*(camPos[2]-P[2]),camPos[1]+uy*q*(camPos[2]-P[2]),P[2]],refracted:true}:{p:P,refracted:false};
+                    apparentCache.set(key,result);
+                    return result;
+                }
+
+                const items = [];   // {z, draw} 画家算法：按深度由远及近绘制
+
+                // 线段（自动近裁剪）
+                function addLine(P1, P2, color, width, dash, projected) {
+                    if(currentStep<6 && !projected) {
+                        const length=Math.hypot(...vsub(P2,P1));
+                        const segments=Math.max(1,Math.ceil(length/(length>500?24:4)));
+                        let prev=apparent(P1);
+                        for(let j=1;j<=segments;j++) {
+                            const next=apparent(P1.map((v,k)=>v+(P2[k]-v)*j/segments));
+                            if(prev.refracted===next.refracted) addLine(prev.p,next.p,color,width,dash,true);
+                            prev=next;
+                        }
+                        return;
+                    }
+                    let c1 = toCam(P1), c2 = toCam(P2);
+                    if (c1.z < NEAR && c2.z < NEAR) return;
+                    if (c1.z < NEAR) {
+                        const t = (NEAR - c1.z) / (c2.z - c1.z);
+                        c1 = { x: c1.x + t * (c2.x - c1.x), y: c1.y + t * (c2.y - c1.y), z: NEAR };
+                    } else if (c2.z < NEAR) {
+                        const t = (NEAR - c2.z) / (c1.z - c2.z);
+                        c2 = { x: c2.x + t * (c1.x - c2.x), y: c2.y + t * (c1.y - c2.y), z: NEAR };
+                    }
+                    const p1 = projCam(c1), p2 = projCam(c2);
+                    const zAvg = (c1.z + c2.z) / 2;
+                    const w = Math.max(1, width * FL / zAvg);
+                    items.push({
+                        z: zAvg,
+                        draw: function () {
+                            ctx3d.strokeStyle = color;
+                            ctx3d.lineWidth = w;
+                            ctx3d.lineCap = 'round';
+                            ctx3d.setLineDash(dash || []);
+                            ctx3d.beginPath();
+                            ctx3d.moveTo(p1[0], p1[1]);
+                            ctx3d.lineTo(p2[0], p2[1]);
+                            ctx3d.stroke();
+                            ctx3d.setLineDash([]);
+                        }
+                    });
+                }
+
+                // 多边形面片（近裁剪）
+                function addFace(points, fill, stroke) {
+                    let pts = points.map(toCam);
+                    // 近平面裁剪（Sutherland–Hodgman，单平面）
+                    const clipped = [];
+                    for (let i = 0; i < pts.length; i++) {
+                        const cur = pts[i], prev = pts[(i + pts.length - 1) % pts.length];
+                        const curIn = cur.z >= NEAR, prevIn = prev.z >= NEAR;
+                        if (curIn !== prevIn) {
+                            const t = (NEAR - prev.z) / (cur.z - prev.z);
+                            clipped.push({
+                                x: prev.x + t * (cur.x - prev.x),
+                                y: prev.y + t * (cur.y - prev.y),
+                                z: NEAR
+                            });
+                        }
+                        if (curIn) clipped.push(cur);
+                    }
+                    if (clipped.length < 3) return;
+                    const zAvg = clipped.reduce((s, c) => s + c.z, 0) / clipped.length;
+                    const path = clipped.map(projCam);
+                    items.push({
+                        z: zAvg,
+                        draw: function () {
+                            ctx3d.beginPath();
+                            ctx3d.moveTo(path[0][0], path[0][1]);
+                            for (let i = 1; i < path.length; i++) ctx3d.lineTo(path[i][0], path[i][1]);
+                            ctx3d.closePath();
+                            if (fill) { ctx3d.fillStyle = fill; ctx3d.fill(); }
+                            if (stroke) {
+                                ctx3d.strokeStyle = stroke;
+                                ctx3d.lineWidth = Math.max(1, 1.6 * FL / zAvg);
+                                ctx3d.stroke();
+                            }
+                        }
+                    });
+                }
+
+                // 圆点（球/针头/标记点）
+                function addDot(P, radius, fill, stroke, label, labelColor) {
+                    const c = toCam(apparent(P).p);
+                    if (c.z < NEAR) return;
+                    const p = projCam(c);
+                    const rr = Math.max(1.5, radius * FL / c.z);
+                    items.push({
+                        z: c.z,
+                        draw: function () {
+                            ctx3d.beginPath();
+                            ctx3d.arc(p[0], p[1], rr, 0, Math.PI * 2);
+                            ctx3d.fillStyle = fill;
+                            ctx3d.fill();
+                            if (stroke) {
+                                ctx3d.strokeStyle = stroke;
+                                ctx3d.lineWidth = Math.max(1, 2.5 * FL / c.z);
+                                ctx3d.stroke();
+                            }
+                            if (label) {
+                                ctx3d.font = 'italic bold ' + Math.max(13, 24 * FL / c.z) + 'px "Microsoft YaHei", sans-serif';
+                                ctx3d.textAlign = 'center';
+                                ctx3d.textBaseline = 'bottom';
+                                ctx3d.fillStyle = labelColor || fill;
+                                ctx3d.fillText(label, p[0], p[1] - rr - 4);
+                            }
+                        }
+                    });
+                }
+
+                /* 地面（先直接绘制，作为背景平面） */
+                (function drawGround() {
+                    const GP = 1100;
+                    addFace(
+                        [[-GP, 0, -GP], [GP, 0, -GP], [GP, 0, GP], [-GP, 0, GP]],
+                        '#f5f2ea', null
+                    );
+                    // 地面最先绘制：直接取出执行
+                    const ground = items.pop();
+                    ground.draw();
+                })();
+
+                /* 地面网格 */
+                for (let i = -800; i <= 800; i += 100) {
+                    addLine([i, 0, -800], [i, 0, 800], 'rgba(170,182,194,0.45)', 1.2);
+                    addLine([-800, 0, i], [800, 0, i], 'rgba(170,182,194,0.45)', 1.2);
+                }
+
+                /* 第 1 步：玻璃砖上、下表面两条直线（与 2D 同步） */
+                if (currentStep >= 1) {
+                    addLine([g.bLine.x1 - cx, 2, g.topY - cz], [g.bLine.x2 - cx, 2, g.topY - cz], '#4b5563', 4);
+                    addLine([g.bLine.x1 - cx, 2, g.bLine.y1 - cz], [g.bLine.x2 - cx, 2, g.bLine.y2 - cz], '#4b5563', 4);
+                }
+
+                /* 光路（地面红色实线，按步骤出现） */
+                if (g.start && currentStep >= 6) {
+                    addLine([g.start.x - cx, 2, g.start.y - cz], [g.entry.x - cx, 2, g.entry.y - cz], C.ray, 5);
+                }
+                if (g.exitActual && currentStep >= 8) {
+                    addLine([g.entry.x - cx, 2, g.entry.y - cz], [g.exitActual.x - cx, 2, g.exitActual.y - cz], C.ray, 5);
+                }
+                if (g.exitActual && currentStep >= 7) {
+                    const re = {
+                        x: g.exitActual.x + (g.maxTActual + 60) * g.dxActual,
+                        y: g.exitActual.y + (g.maxTActual + 60) * g.dyActual
+                    };
+                    addLine([g.exitActual.x - cx, 2, g.exitActual.y - cz], [re.x - cx, 2, re.y - cz], C.ray, 5);
+                }
+
+                /* O、O′ 标记 */
+                if (currentStep >= 6) {
+                    addDot([g.entry.x - cx, 2, g.entry.y - cz], 6, '#333333');
+                }
+                if (g.exitActual && currentStep >= 7) {
+                    addDot([g.exitActual.x - cx, 2, g.exitActual.y - cz], 6, '#333333');
+                }
+
+                /* 半透明玻璃砖（顶面 + 四个侧面；不平行时前边界随梯形倾斜；第 6 步起拿走） */
+                if (currentStep < 6) {
+                    const GH = V3.GLASS_H;
+                    const nb1 = g.brick.y1 - cz;   // 左端前边界
+                    const nb2 = g.brick.y2 - cz;   // 右端前边界
+                    const corners = [
+                        [-hw, 0, -hd], [hw, 0, -hd], [hw, 0, nb2], [-hw, 0, nb1],
+                        [-hw, GH, -hd], [hw, GH, -hd], [hw, GH, nb2], [-hw, GH, nb1]
+                    ];
+                    const faceFill = 'rgba(150,205,232,0.12)';
+                    const faceStroke = 'rgba(70,120,150,0.6)';
+                    addFace([corners[4], corners[5], corners[6], corners[7]], faceFill, faceStroke); // 顶面
+                    addFace([corners[0], corners[1], corners[5], corners[4]], faceFill, faceStroke); // 后面
+                    addFace([corners[3], corners[2], corners[6], corners[7]], faceFill, faceStroke); // 前面
+                    addFace([corners[0], corners[3], corners[7], corners[4]], faceFill, faceStroke); // 左面
+                    addFace([corners[1], corners[2], corners[6], corners[5]], faceFill, faceStroke); // 右面
+                }
+
+                /* 大头针：第 6 步前显示完整针杆+针头；第 6 步起只显示 4 个对应点 */
+                for (let i = 0; i < 4; i++) {
+                    if (!(currentStep >= i + 2 && pinPos[i])) continue;
+                    const color = PIN_COLORS[i];
+                    const w = toWorld(pinPos[i]);
+                    if (currentStep >= 6) {
+                        addDot([w[0], 2, w[2]], 10, color, '#ffffff', PIN_LABELS[i]);
+                        continue;
+                    }
+                    addLine([w[0], 0, w[2]], [w[0], V3.PIN_H, w[2]], color, 7);
+                    addDot([w[0], V3.PIN_H + V3.HEAD_R, w[2]], V3.HEAD_R, color, 'rgba(255,255,255,0.85)', PIN_LABELS[i]);
+                }
+
+                /* 第 3、4、5 步光标跟随的预览大头针（3D） */
+                if (ghostPin && (currentStep === 2 || currentStep === 3 || currentStep === 4)) {
+                    const idx = currentStep - 1;
+                    let gp = ghostPin;
+                    const w = toWorld(gp);
+                    const color = PIN_COLORS[idx];
+                    addLine([w[0], 0, w[2]], [w[0], V3.PIN_H, w[2]], color, 7);
+                    addDot([w[0], V3.PIN_H + V3.HEAD_R, w[2]], V3.HEAD_R, color, 'rgba(255,255,255,0.85)', PIN_LABELS[idx]);
+                }
+
+                /* 第 9 步：法线 + 角度圆弧（3D） */
+                if (currentStep >= 9) {
+                    const Ow = [g.entry.x - cx, 2, g.entry.y - cz];
+                    // 法线：水平面内过 O 点、垂直于玻璃砖上下表面（沿 z 轴，与 2D 法线一致）
+                    addLine([Ow[0], 2, g.topY - 240 - cz], [Ow[0], 2, g.botY + 180 - cz], 'rgba(80,80,80,0.7)', 2.2, [10, 9]);
+
+                    // 在地面（y=2）上绘制角度圆弧
+                    function addArc3D(center, radius, dir1, dir2, color, width) {
+                        const a1 = Math.atan2(dir1[1], dir1[0]);
+                        const a2 = Math.atan2(dir2[1], dir2[0]);
+                        let diff = a2 - a1;
+                        while (diff > Math.PI) diff -= 2 * Math.PI;
+                        while (diff < -Math.PI) diff += 2 * Math.PI;
+                        const segs = 36;
+                        for (let i = 0; i < segs; i++) {
+                            const t1 = i / segs, t2 = (i + 1) / segs;
+                            const ang1 = a1 + diff * t1, ang2 = a1 + diff * t2;
+                            const p1 = [center[0] + radius * Math.cos(ang1), center[1], center[2] + radius * Math.sin(ang1)];
+                            const p2 = [center[0] + radius * Math.cos(ang2), center[1], center[2] + radius * Math.sin(ang2)];
+                            addLine(p1, p2, color, width);
+                        }
+                    }
+                    // θ₁ 弧：向上法线(0,-1) 与 入射光线反向(-dx,-dy) 的夹角
+                    addArc3D(Ow, 96, [0, -1], [-g.dx, -g.dy], '#666', 2.5);
+                    // θ₂ 弧：向下法线(0,+1) 与 折射光线(rx,ry) 的夹角
+                    if (g.exitActual) {
+                        const rx = g.exitActual.x - g.entry.x, ry = g.exitActual.y - g.entry.y;
+                        const rl = Math.hypot(rx, ry) || 1;
+                        addArc3D(Ow, 78, [0, 1], [rx / rl, ry / rl], '#666', 2.5);
+                    }
+                }
+
+                /* 由远及近绘制 */
+                items.sort(function (a, b) { return b.z - a.z; });
+                items.forEach(function (it) { it.draw(); });
+            }
+
+            /* ---------------- 交互 ---------------- */
+
+            // 客户端坐标（含缩放与 viewBox 留白）转 SVG 坐标
+            function toSvgPoint(e) {
+                const rect = svg.getBoundingClientRect();
+                const s = Math.min(rect.width / view.W, rect.height / view.H);   // xMidYMid meet 缩放
+                const offX = (rect.width - view.W * s) / 2;
+                const offY = (rect.height - view.H * s) / 2;
+                return {
+                    x: (e.clientX - rect.left - offX) / s,
+                    y: (e.clientY - rect.top - offY) / s
+                };
+            }
+
+            let dragMode = null;    // 'eye'
+
+            // 校验 a、b 两点连线能否有效穿过玻璃砖（入射点、出射点都在玻璃砖表面内，角度合理）
+            function validateAB(a, b) {
+                const g = computeGeometry();
+                let vx = b.x - a.x, vy = b.y - a.y;
+                if (Math.abs(vy) < 1) return false;                 // 接近水平，无意义
+                if (vy < 0) { vx = -vx; vy = -vy; }
+                const len = Math.hypot(vx, vy) || 1;
+                const dx = vx / len, dy = vy / len;
+                const tEntry = (g.topY - a.y) / dy;
+                const ox = a.x + tEntry * dx;
+                if (ox < g.entryX - g.halfW || ox > g.entryX + g.halfW) return false;  // 入射点不在上表面
+                const angle = Math.atan2(Math.abs(dx), dy) * 180 / Math.PI;
+                if (angle < MIN_ANGLE || angle > MAX_ANGLE) return false;
+                const theta2 = Math.asin(Math.sin(angle * Math.PI / 180) / GLASS_N);
+                const sign = dx >= 0 ? 1 : -1;
+                const oX = ox + sign * (g.botY - g.topY) * Math.tan(theta2);
+                if (oX < g.entryX - g.halfW || oX > g.entryX + g.halfW) return false;  // 出射点不在下表面
+                return true;
+            }
+
+            // 视线折射作图：眼睛 → 下表面 B → 上表面 T → 大头针，返回折线、像点
+            function traceSight(pin, eye, g) {
+                if (!pin || !eye) return null;
+                if (!(pin.y < g.topY - 5 && eye.y > g.botY + 5)) return null;
+                const n = GLASS_N;
+                const s = Math.sign(pin.x - eye.x) || 1;
+                const target = Math.abs(pin.x - eye.x);
+                const gap1 = eye.y - g.botY;     // 眼睛到下表面
+                const gap2 = g.topY - pin.y;     // 上表面到大头针
+                const t = g.botY - g.topY;       // 玻璃砖厚度
+                const base = gap1 + gap2;
+                const tanGlass = function (th) {
+                    const sin = Math.sin(th);
+                    return (sin / n) / Math.sqrt(1 - (sin / n) * (sin / n));
+                };
+                const f = function (th) {
+                    return base * Math.tan(th) + t * tanGlass(th) - target;
+                };
+                let lo = 0, hi = 1.42;
+                if (f(hi) < 0) return null;
+                for (let i = 0; i < 40; i++) {
+                    const mid = (lo + hi) / 2;
+                    if (f(mid) < 0) lo = mid; else hi = mid;
+                }
+                const th = (lo + hi) / 2;
+                const B = { x: eye.x + s * gap1 * Math.tan(th), y: g.botY };
+                const T = { x: B.x + s * t * tanGlass(th), y: g.topY };
+                const left = g.entryX - g.halfW, right = g.entryX + g.halfW;
+                if (B.x < left || B.x > right || T.x < left || T.x > right) return null;  // 视线没穿过玻璃砖
+                // 像：沿眼睛→B 的视线方向，放在与针相近的距离处
+                const de = Math.hypot(B.x - eye.x, B.y - eye.y);
+                if (de < 1) return null;
+                const dp = Math.hypot(pin.x - eye.x, pin.y - eye.y);
+                const k = dp / de;
+                const image = { x: eye.x + (B.x - eye.x) * k, y: eye.y + (B.y - eye.y) * k };
+                return { B: B, T: T, image: image };
+            }
+
+            // 当前步骤下，点 p 是否落在允许放置大头针的区域
+            function canPlacePinAt(p, g) {
+                // 第 2、3 步：a、b 只能放在玻璃砖左上方，且 b 位于 a 的右下方
+                if (currentStep === 1) {
+                    return p.y < g.topY - 15 && p.x < g.entryX;
+                }
+                if (currentStep === 2) {
+                    // b 必须严格位于 a 的右下方、玻璃砖中线（x = entryX）左侧，且 a、b 连线能有效穿过玻璃砖
+                    if (!pinPos[0] || p.y >= g.topY - 15) return false;
+                    if (!(p.x > pinPos[0].x && p.y > pinPos[0].y && p.x < g.entryX)) return false;
+                    return validateAB(pinPos[0], p);
+                }
+                // 第 4 步：c 位于 O 点右侧、玻璃砖下方
+                if (currentStep === 3) {
+                    return p.y > g.botY + 15 && p.x > g.entry.x;
+                }
+                // 第 5 步：d 位于玻璃砖下方
+                if (currentStep === 4) {
+                    return p.y > g.botY + 15;
+                }
+                return false;
+            }
+
+            function handleDown(e) {
+                const p = toSvgPoint(e);
+
+                const g = computeGeometry();
+
+                // 1) 拖动人眼（优先于插针：第 4、5 步点击/拖动眼睛不落针）
+                if (Math.hypot(p.x - g.eyePoint.x, p.y - g.eyePoint.y) < 85) {
+                    dragMode = 'eye';
+                    try { svg.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件无活动指针 */ }
+                    e.preventDefault();
+                    updateEyeFromPoint(p);
+                    return;
+                }
+
+                // 2) 插大头针（a、b 在玻璃砖左上方，c 在 O 点右侧、玻璃砖下方）
+                if (canPlacePinAt(p, g)) {
+                    e.preventDefault();
+                    // 触摸屏没有悬停：先显示预览针，跟随手指移动，抬手时才落针
+                    if (e.pointerType === 'touch') {
+                        dragMode = 'pin';
+                        ghostPin = { x: p.x, y: p.y };
+                        try { svg.setPointerCapture(e.pointerId); } catch (err) { }
+                        render();
+                        return;
+                    }
+                    placePin(p);
+                }
+            }
+
+            function handleMove(e) {
+                const p = toSvgPoint(e);
+                if (dragMode === 'eye') {
+                    updateEyeFromPoint(p);
+                    e.preventDefault();
+                    return;
+                }
+                // 触摸屏拖动：预览大头针实时跟随手指
+                if (dragMode === 'pin') {
+                    const g = computeGeometry();
+                    ghostPin = canPlacePinAt(p, g) ? { x: p.x, y: p.y } : null;
+                    render();
+                    e.preventDefault();
+                    return;
+                }
+                // 第 3、4、5 步：光标在允许区域内时，显示跟随光标的预览大头针
+                if (currentStep === 2 || currentStep === 3 || currentStep === 4) {
+                    const g = computeGeometry();
+                    if (Math.hypot(p.x - g.eyePoint.x, p.y - g.eyePoint.y) < 85 || !canPlacePinAt(p, g)) {
+                        ghostPin = null;   // 光标在眼睛上或不在允许区域，不显示预览针
+                    } else {
+                        ghostPin = { x: p.x, y: p.y };
+                    }
+                    render();
+                    e.preventDefault();
+                }
+            }
+
+            function handleUp(e) {
+                if (dragMode === 'pin') {
+                    // 触摸屏抬手：在预览针位置落针
+                    const p = ghostPin;
+                    ghostPin = null;
+                    if (e.type === 'pointerup' && p && canPlacePinAt(p, computeGeometry())) {
+                        placePin(p);
+                    } else {
+                        render();
+                    }
+                }
+                dragMode = null;
+                if (svg.hasPointerCapture && svg.hasPointerCapture(e.pointerId)) {
+                    svg.releasePointerCapture(e.pointerId);
+                }
+            }
+
+            // 拖动人眼：限制在玻璃砖下方区域内自由移动
+            function updateEyeFromPoint(p) {
+                const g = computeGeometry();
+                if (!g.eyePoint) return;
+                const nx = Math.min(Math.max(p.x, 40), view.W - 40);
+                const ny = Math.min(Math.max(p.y, g.botY + 20), view.H - 40);
+                if (!eyePos || Math.hypot(nx - eyePos.x, ny - eyePos.y) > 0.5) {
+                    eyePos = { x: nx, y: ny };
+                    render();
+                }
+            }
+
+            /* ---------------- 操作步骤推进 ---------------- */
+
+            // 在图上插入大头针（a、b 在玻璃砖左上方；c、d 在玻璃砖下方自由放置）
+            function placePin(p) {
+                if (currentStep < 1 || currentStep > 4) return;
+                const idx = currentStep - 1;   // 第 2、3、4、5 步分别插入 a、b、c、d
+
+                // 同侧两针（a-b、c-d）需保持间距，避免重叠
+                const mateIdx = idx === 1 ? 0 : (idx === 3 ? 2 : -1);
+                if (mateIdx >= 0 && pinPos[mateIdx]) {
+                    if (Math.hypot(p.x - pinPos[mateIdx].x, p.y - pinPos[mateIdx].y) < 40) return;
+                }
+
+                // 插上 b 时校验 a、b 连线能有效穿过玻璃砖
+                if (idx === 1 && !validateAB(pinPos[0], p)) return;
+
+                pinPos[idx] = p;
+                ghostPin = null;   // 落针后清除预览
+                currentStep++;
+                updateButtons();
+                render();
+            }
+
+            // 点击步骤：已完成步骤→回退到该步；下一步→执行该步
+            function onStepClick(n) {
+                if (n <= currentStep) {
+                    setStep(n - 1);
+                } else if (n === currentStep + 1 && (n === 1 || n >= 6)) {
+                    performStep(n);   // 第 1 步（画界面线）与第 6 步之后由按钮执行
+                }
+            }
+
+            // 回退到指定步骤：target 为该步之前已完成的步骤数
+            function setStep(target) {
+                currentStep = Math.max(0, Math.min(target, 9));
+                // 清掉超出当前步骤的大头针（第 i 枚针属于第 i+2 步）
+                for (let i = 0; i < 4; i++) {
+                    if (currentStep < i + 2) pinPos[i] = null;
+                }
+                ghostPin = null;
+                updateButtons();
+                render();
+            }
+
+            // 执行第 1 步与第 6 步之后的操作
+            function performStep(n) {
+                currentStep = n;
+                updateButtons();
+                render();
+                if (n === 9) recordMeasurement();   // 第 9 步测量并记录数据
+            }
+
+            function updateButtons() {
+                refreshStepList();
+                // 仅剩“重置”按钮，始终可用
+                canvas3d.style.cursor = 'grab';
+            }
+
+            /* ---------------- 数据记录 ---------------- */
+
+            function recordMeasurement() {
+                const g = computeGeometry();
+                const t2 = Math.round(g.theta2Actual * 2) / 2;   // 实际折射角（由 OO′ 反算）
+                const t1 = Math.round(g.incidentAngle * 2) / 2;
+                const sin1 = Math.sin(t1 * Math.PI / 180);
+                const sin2 = Math.sin(t2 * Math.PI / 180);
+                const n = sin1 / sin2;
+
+                measurementCount++;
+                const slot = (measurementCount - 1) % TABLE_SLOTS;   // 第 7 组回到第 1 个位置，依次覆盖
+                measurements[slot] = { count: measurementCount, t1: t1, t2: t2, n: n };
+
+                updateDataTable();
+
+                const valid = measurements.filter(m => m);
+                const avg = valid.reduce((s, m) => s + m.n, 0) / valid.length;
+                averageRefractiveIndex.textContent = avg.toFixed(3);
+            }
+
+            function updateDataTable() {
+                const rowHtml = function (m, idx) {
+                    if (!m) return `<tr><td>${idx}</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>`;
+                    return `<tr><td>${idx}</td><td>${m.t1.toFixed(1)}</td><td>${m.t2.toFixed(1)}</td><td>${m.n.toFixed(3)}</td></tr>`;
+                };
+                dataTableLeft.innerHTML = measurements.slice(0, 3).map((m, i) => rowHtml(m, i + 1)).join('');
+                dataTableRight.innerHTML = measurements.slice(3, 6).map((m, i) => rowHtml(m, i + 4)).join('');
+            }
+
+            function resetExperiment() {
+                measurements = new Array(TABLE_SLOTS).fill(null);
+                measurementCount = 0;
+                eyePos = null;
+                ghostPin = null;
+                viewYaw = 0;
+                viewPitch = 0;
+                viewZoom = 1;
+                eyeAngle = null;
+                currentStep = 0;
+                pinPos[0] = pinPos[1] = pinPos[2] = pinPos[3] = null;
+                boundaryIssue = null;
+                stepList.querySelectorAll('.option-btn').forEach(function (b) { b.classList.remove('active'); });
+                updateDataTable();
+                averageRefractiveIndex.textContent = '--';
+                updateButtons();
+                render();
+            }
+
+            /* ---------------- 缩放与初始化 ---------------- */
+
+            function updateScale() {
+                const containerWidth = appContainer.clientWidth;
+                const containerHeight = appContainer.clientHeight;
+                const scaleX = containerWidth / 1920;
+                const scaleY = containerHeight / 1080;
+                const scale = Math.min(scaleX, scaleY);
+                const offsetX = (containerWidth - 1920 * scale) / 2;
+                const offsetY = (containerHeight - 1080 * scale) / 2;
+                app.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+            }
+
+            svg.addEventListener('pointerdown', handleDown);
+            svg.addEventListener('pointermove', handleMove);
+            svg.addEventListener('pointerup', handleUp);
+            svg.addEventListener('pointercancel', handleUp);
+            // 光标移出 2D 画面时隐藏预览大头针（拖动中不清除）
+            svg.addEventListener('pointerleave', function () {
+                if (dragMode) return;
+                if (ghostPin) {
+                    ghostPin = null;
+                    render();
+                }
+            });
+            svg.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+            svg.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+            // 3D 画布：从第一步即可单指/鼠标拖拽旋转，滚轮或双指捏合缩放视角
+            const active3DTouches = new Map();
+            let pinch3DDistance = 0;
+            let pinch3DZoom = 1;
+
+            function get3DPinchDistance() {
+                const points = Array.from(active3DTouches.values());
+                if (points.length < 2) return 0;
+                return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+            }
+
+            function reset3DPinch() {
+                pinch3DDistance = get3DPinchDistance();
+                pinch3DZoom = viewZoom;
+            }
+
+            canvas3d.addEventListener('pointerdown', function (e) {
+                if (e.pointerType === 'touch') {
+                    active3DTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                    if (active3DTouches.size >= 2) {
+                        dragging3D = false;
+                        reset3DPinch();
+                    } else {
+                        dragging3D = true;
+                        last3DX = e.clientX;
+                        last3DY = e.clientY;
+                    }
+                } else {
+                    dragging3D = true;
+                    last3DX = e.clientX;
+                    last3DY = e.clientY;
+                }
+                try { canvas3d.setPointerCapture(e.pointerId); } catch (err) {}
+                canvas3d.style.cursor = 'grabbing';
+                e.preventDefault();
+            });
+            canvas3d.addEventListener('pointermove', function (e) {
+                if (e.pointerType === 'touch') {
+                    if (!active3DTouches.has(e.pointerId)) return;
+                    active3DTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                    if (active3DTouches.size >= 2) {
+                        const distance = get3DPinchDistance();
+                        if (pinch3DDistance > 0 && distance > 0) {
+                            viewZoom = Math.min(2.5, Math.max(0.5, pinch3DZoom * distance / pinch3DDistance));
+                            render();
+                        }
+                        e.preventDefault();
+                        return;
+                    }
+                }
+                if (!dragging3D) return;
+                const dx = e.clientX - last3DX;
+                const dy = e.clientY - last3DY;
+                last3DX = e.clientX;
+                last3DY = e.clientY;
+                // 拖动方向与装置转动方向一致：向右拖→装置右转，向上拖→装置上转
+                viewYaw -= dx * 0.4;
+                viewPitch = Math.max(-70, Math.min(70, viewPitch - dy * 0.4));
+                render();
+                e.preventDefault();
+            });
+            function end3DInteraction(e) {
+                if (e.pointerType === 'touch') {
+                    if (!active3DTouches.has(e.pointerId)) return;
+                    active3DTouches.delete(e.pointerId);
+                    if (active3DTouches.size >= 2) {
+                        reset3DPinch();
+                    } else if (active3DTouches.size === 1) {
+                        // 捏合后剩余一根手指时，从当前位置继续旋转，避免视角跳变
+                        const remaining = active3DTouches.values().next().value;
+                        last3DX = remaining.x;
+                        last3DY = remaining.y;
+                        dragging3D = true;
+                        pinch3DDistance = 0;
+                    } else {
+                        dragging3D = false;
+                        pinch3DDistance = 0;
+                    }
+                } else {
+                    if (!dragging3D) return;
+                    dragging3D = false;
+                }
+                canvas3d.style.cursor = 'grab';
+                try { canvas3d.releasePointerCapture(e.pointerId); } catch (err) {}
+            }
+            canvas3d.addEventListener('pointerup', end3DInteraction);
+            canvas3d.addEventListener('pointercancel', end3DInteraction);
+            canvas3d.addEventListener('pointerleave', function (e) {
+                if (e.pointerType !== 'touch') end3DInteraction(e);
+            });
+
+            // 滚轮缩放 3D 场景
+            canvas3d.addEventListener('wheel', function (e) {
+                viewZoom = Math.min(2.5, Math.max(0.5, viewZoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+                render();
+                e.preventDefault();
+            }, { passive: false });
+
+            resetButton.addEventListener('click', resetExperiment);
+
+            const resizeObserver = new ResizeObserver(function () {
+                updateScale();
+                render();
+            });
+            resizeObserver.observe(appContainer);
+
+            updateScale();
+            buildStepList();
+            updateButtons();
+            updateDataTable();
+            render();
+        });
+    </script>
+</body>
+</html>
