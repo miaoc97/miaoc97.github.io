@@ -811,11 +811,6 @@ body:has(.hs-drawer[open]),body:has(.hs-desk .m-light[open]){overflow:hidden}
 .hs-scroll .hs-point[aria-current=location]{color:#085d58;font-weight:600;background:#e8f4f1;box-shadow:none}
 .hs-scroll .hs-point[aria-current=location] .hs-point-num{color:inherit}
 .hs-scroll .hs-examples .hs-point[aria-current=location]{color:#974323;background:#fdf2eb}
-.hs-desk #m20 .m-entry.hs-target{scroll-margin-top:.22rem}
-.hs-desk #m20 .hs-target>summary{background:#eff7f5;box-shadow:inset 3px 0 var(--teal);padding-left:.9rem;padding-right:.7rem}
-.hs-desk #m20 #m-examples .hs-target>summary{background:#fdf5ee;box-shadow:inset 3px 0 #c26338}
-.hs-desk #m20 .hs-target>summary:focus{outline-offset:-2px}
-.hs-desk #m20 .hs-target>summary:focus:not(:focus-visible){outline:none}
 @media(max-width:1020px){
  .hs-scroll .hs-points{margin-left:.86rem;padding-left:.42rem}
  .hs-scroll .hs-point{padding-inline:.32rem;grid-template-columns:1.95rem 1fr}
@@ -826,6 +821,27 @@ body:has(.hs-drawer[open]),body:has(.hs-desk .m-light[open]){overflow:hidden}
  .hs-scroll .hs-branch{flex-basis:42px}
  .hs-scroll .hs-points{margin-left:1rem;padding-left:.5rem}
  .hs-scroll .hs-point-num{font-size:.8rem}
+}
+/* Single knowledge point or worked example */
+.hs-desk #m20 .hs-single{--item-accent:var(--teal)}
+.hs-desk #m20 .hs-single.hs-question{--item-accent:#aa512d}
+.hs-desk #m20 .hs-single .m-crumb{gap:.28rem .66rem;overflow-wrap:anywhere}
+.hs-desk #m20 .hs-single .hs-parent-link{min-width:0}
+.hs-desk #m20 .hs-single h1{line-height:1.4;overflow-wrap:anywhere;margin:.72rem 0 .8rem}
+.hs-desk #m20 .hs-single-meta{border-bottom:2px solid var(--item-accent);display:flex;gap:.6rem;flex-wrap:wrap;line-height:1.7;align-items:baseline;padding-bottom:.7rem}
+.hs-desk #m20 .hs-single-type{font-weight:600;font-size:1.02rem;color:var(--item-accent)}
+.hs-desk #m20 .hs-single .m-body>.m-entry{margin:1.25rem 0 0;border-bottom:none}
+.hs-desk #m20 .hs-single .m-focus{margin:0 0 .96rem}
+.hs-desk #m20 .hs-single .m-pager{margin-top:1rem;display:grid;grid-template-columns:1fr auto 1fr;gap:.8rem;padding-top:.8rem}
+.hs-desk #m20 .hs-single .m-pager>:last-child{text-align:right}
+.hs-desk #m20 .hs-single .m-pager a{padding:.42rem 0;line-height:1.65}
+@media(max-width:820px){
+ .hs-desk #m20 .hs-single .m-crumb{gap:.18rem .45rem}
+ .hs-desk #m20 .hs-single h1{margin:.68rem 0 .56rem;font-size:1.57rem}
+ .hs-desk #m20 .hs-single .m-body>.m-entry{margin-top:.85rem}
+ .hs-desk #m20 .hs-single .m-pager{gap:.3rem}
+ .hs-desk #m20 .hs-single-meta{padding-bottom:.48rem}
+ .hs-desk #m20 .hs-single-type{font-size:.92rem}
 }
 
 </style>
@@ -2037,7 +2053,7 @@ const schoolCourse=(()=>{
    units.set(link,{unit,tree,expand,points,sections});
   }
   sourceTemplate.innerHTML='';
-  let selected=null,point=null,filterSaved=null,scrollTop=0,firstResult=null,targetRow=null;
+  let selected=null,point=null,filterSaved=null,scrollTop=0,firstResult=null;
   function visibleLink(){
    return point&&!point.hidden&&!point.closest('.hs-points').hidden?point:selected;
   }
@@ -2145,11 +2161,8 @@ const schoolCourse=(()=>{
    if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
    if(a.hash===location.hash){
     e.preventDefault();dismiss();
-    if(a.classList.contains('hs-point'))land();
-    else{
-     if(a===selected)units.get(selected).expand(true);
-     host.focus({preventScroll:true});window.scrollTo(0,0);
-    }
+    if(a===selected)units.get(selected).expand(true);
+    host.focus({preventScroll:true});window.scrollTo(0,0);
    }
   });
   host.addEventListener('click',e=>{
@@ -2161,6 +2174,52 @@ const schoolCourse=(()=>{
     openDirectory();
    }
   });
+  function singlePage(page,unit){
+   // Extract the selected block before mounting the reader or requesting any images.
+   const tpl=document.createElement('template');
+   tpl.innerHTML=page.html;
+   const fragment=tpl.content,read=fragment.querySelector('.m-read');
+   const key=point.dataset.key,isExample=key.startsWith('example');
+   const row=read.querySelector('[data-part="'+key+'"]').closest('.m-entry');
+   const summary=row.querySelector('summary'),body=read.querySelector('.m-body');
+   const number=summary.querySelector('.m-count').textContent.trim();
+   const tag=isExample?number:(key.startsWith('tool')?'数学工具':subject==='experiments'?'实验知识点':'知识点')+' '+number;
+   const pageNumber=summary.querySelector('.m-pg');
+   const title=read.querySelector('h1');
+   const parent=node('a','hs-parent-link',page.title);
+   parent.href=selected.hash;
+   const crumb=read.querySelector('.m-crumb');
+   crumb.append(node('span','','/'),parent);
+   read.classList.add('hs-single');
+   if(isExample)read.classList.add('hs-question');
+   title.textContent=point.title;
+   const bar=node('div','hs-single-meta');
+   bar.append(node('span','hs-single-type',tag));
+   if(pageNumber)bar.append(pageNumber);
+   read.querySelector('.m-jump').replaceWith(bar);
+   const entry=node('section','m-entry');
+   entry.setAttribute('aria-label',tag+' '+point.title);
+   const intro=body.querySelector('.m-focus');
+   if(!isExample&&intro)entry.append(intro);
+   summary.remove();
+   entry.append(...row.childNodes);
+   body.replaceChildren(entry);
+   const index=unit.points.indexOf(point);
+   function step(item,label){
+    if(!item)return node('span','');
+    const link=node('a','',label);
+    link.href=item.hash;
+    link.title=item.title;
+    return link;
+   }
+   const whole=step(selected,'查看整讲');
+   if(subject==='experiments')whole.textContent='完整实验';
+   else if(key.startsWith('tool'))whole.textContent='数学工具箱';
+   read.querySelector('.m-pager').replaceChildren(
+    step(unit.points[index-1],'← 上一条'),whole,step(unit.points[index+1],'下一条 →')
+   );
+   return fragment;
+  }
   function select(part,key){
    const link=byHash.get(currentBase+'/'+part)||scroller.querySelector('.m-row');
    const changed=selected!==link;
@@ -2169,7 +2228,7 @@ const schoolCourse=(()=>{
     if(changed&&!filterSaved)units.get(selected).expand(false);
    }
    if(point)point.removeAttribute('aria-current');
-   if(targetRow)targetRow.classList.remove('hs-target');
+   const oldPoint=point;
    selected=link;
    const unit=units.get(link);
    point=unit.points.find(p=>p.dataset.key===key)||null;
@@ -2188,28 +2247,20 @@ const schoolCourse=(()=>{
    const detail=point?(point.dataset.key.startsWith('example')?point.firstElementChild.textContent+' ':'')+point.title:'';
    $('.hs-current').textContent=labels[subject]+' · '+(detail||page.title);
    if(detail)document.title=detail+' · '+document.title;
-   if(changed){
+   if(changed||point!==oldPoint){
     if(controller)controller.abort();
     controller=null;
-    host.innerHTML=page.html;
-    for(const row of host.querySelectorAll('.m-entry'))row.open=true;
-    const back=host.querySelector('.m-pager a[href="'+currentBase+'"]');
-    if(back)back.textContent='查看'+heading;
-   }
-   targetRow=point?host.querySelector('[data-part="'+point.dataset.key+'"]').closest('.m-entry'):null;
-   if(targetRow){
-    targetRow.classList.add('hs-target');
-    targetRow.open=true;
+    if(point)host.replaceChildren(singlePage(page,unit));
+    else{
+     host.innerHTML=page.html;
+     for(const row of host.querySelectorAll('.m-entry'))row.open=true;
+     const back=host.querySelector('.m-pager a[href="'+currentBase+'"]');
+     if(back)back.textContent='查看'+heading;
+    }
    }
    reveal(visibleLink());
   }
-  function land(){
-   if(!targetRow||!host.isConnected||!host.querySelector('.m-state').hidden)return;
-   targetRow.open=true;
-   targetRow.querySelector('summary').focus({preventScroll:true});
-   targetRow.scrollIntoView({block:'start',behavior:'instant'});
-  }
-  return {subject,host,select,popup,dismiss,openDirectory,land};
+  return {subject,host,select,popup,dismiss,openDirectory};
  }
  function show(root,subject,part,labels,mode){
   if(!desk||!desk.host.isConnected||desk.subject!==subject||mode==='language')desk=createDesk(root,subject,labels);
@@ -2223,23 +2274,26 @@ const schoolCourse=(()=>{
 
   const source=$('.m-read');
   if(!source)return;
-  if(source.dataset.bound){desk.land();return}
+  if(source.dataset.bound)return;
   source.dataset.bound='true';
   const lessonID=source.dataset.lesson;
-  const list=all('.m-entry'),toggle=$('.m-toggle');
-  const update=()=>{toggle.textContent=list.every(x=>x.open)?'全部收起':'全部展开'};
-  for(const row of list)row.addEventListener('toggle',update);
-  toggle.onclick=()=>{
-   const next=!list.every(x=>x.open);
-   for(const row of list)row.open=next;
+  const toggle=$('.m-toggle');
+  if(toggle){
+   const list=all('.m-entry');
+   const update=()=>{toggle.textContent=list.every(x=>x.open)?'全部收起':'全部展开'};
+   for(const row of list)row.addEventListener('toggle',update);
+   toggle.onclick=()=>{
+    const next=!list.every(x=>x.open);
+    for(const row of list)row.open=next;
+    update();
+   };
+   for(const b of all('[data-scroll]'))b.onclick=()=>{
+    const section=$('#'+b.dataset.scroll);
+    section.querySelector('details').open=true;
+    section.scrollIntoView({block:'start'});
+   };
    update();
-  };
-  for(const b of all('[data-scroll]'))b.onclick=()=>{
-   const section=$('#'+b.dataset.scroll);
-   section.querySelector('details').open=true;
-   section.scrollIntoView({block:'start'});
-  };
-  update();
+  }
   const modal=$('.m-light'),viewport=$('.m-scroll');
   let factor=1;
   const zoom=f=>{
@@ -2304,7 +2358,6 @@ const schoolCourse=(()=>{
     });
     parts.forEach((part,i)=>part.replaceChildren(figures[i]));
     message.hidden=true;
-    if(desk?.host===host)desk.land();
    }catch(error){
     if(!host.isConnected||request!==controller)return;
     message.textContent='讲义暂时没有加载成功。';
@@ -2437,7 +2490,7 @@ function render(mode='route'){
  if(name==='wishes')mountPool(document.getElementById('main'),poolBase,en);
  if(name==='home')document.getElementById('copy').onclick=copyEmail;
  Pendulum.mount();
- if(mode==='route'){main.focus({preventScroll:true});if(!inCourse||!at||!document.querySelector('#m20 .hs-target')||!document.querySelector('#m20 .m-state').hidden)window.scrollTo(0,0)}
+ if(mode==='route'){main.focus({preventScroll:true});window.scrollTo(0,0)}
  if(inGR&&!gr)restoreGr();
  if(inCourse){
   if(mode==='route')document.getElementById('m20').focus({preventScroll:true});
