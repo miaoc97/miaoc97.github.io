@@ -4164,7 +4164,7 @@ function mountPool(root,english=false){
  const more=get('.wp-more'),refresh=get('.wp-refresh'),submit=form.querySelector('[type=submit]');
  const target=get('.wp-target'),cancel=get('.wp-cancel'),heading=get('.wp-caption label');
  const container=root.querySelector('.hp-list');
- const stamp=new Intl.DateTimeFormat(english?'en-GB':'zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'short',day:'numeric'});
+ const stamp=new Intl.DateTimeFormat(english?'en-GB':'zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  const uid=s=>typeof s==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(s);
  let config=null,waiting=false,sending=false,parentID=null,prefix="",hold=null,cursor=0,seen=new Set();
  const element=(tag,cl='',content='')=>{
