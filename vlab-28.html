@@ -1,1487 +1,422 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>多普勒效应</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        /* 可自定义尺寸的容器 */
-        #app-container {
-            position: relative;
-            width: 100vw;            /* 可以按需修改尺寸 */
-            height: 100vh;            /* 可以按需修改尺寸 */
-            overflow: hidden;
-            margin: auto;
-            min-width: 160px;
-            min-height: 90px;
-        }
-        
-        #app {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 1920px;
-            height: 1080px;
-            transform-origin: 0 0;
-            overflow: hidden;
-            /* 初始居中 */
-            transform: translate(calc(50% - 960px), calc(50% - 540px));
-        }
-        
-        #main-container {
-            display: flex;
-            width: 100%;
-            height: 100%;
-            padding: 20px;
-            gap:20px;
-        }
-        
-        /* 左侧内容页 */
-        #content-page {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-        
-        /* 右侧控制页 */
-        #control-page {
-            width: 500px;            
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-            font-size: 24px;
-        }
-
-        /* SVG容器样式 */
-        #svg-container {
-            flex: 1;
-            background-color: #f0f0f0;
-            border: 1px solid #ccc;
-            border-radius: 8px;
-            overflow: hidden;
-            position: relative;
-        }
-
-        #doppler-svg {
-            width: 100%;
-            height: 100%;
-            display: block;
-            touch-action: none;
-            cursor: default;
-        }
-
-        /* 控制面板样式 */
-        .control-group {
-            margin-bottom: 20px;
-        }
-
-        .control-label {
-
-            display: block;
-            margin-bottom: 10px;
-            font-weight: bold;
-            color: #333;
-        }
-
-        /* 滑块说明文字中的速度值 */
-        .control-label span {
-            margin-left: 10px;
-            color: #e8590c;
-            font-size: 26px;
-        }
-
-        .control-slider {
-            width: 100%;
-            height: 8px;
-            border-radius: 5px;
-            background: #ddd;
-            outline: none;
-        }
-
-        .control-slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #4CAF50;
-            cursor: pointer;
-        }
-
-        .control-slider::-moz-range-thumb {
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #4CAF50;
-            cursor: pointer;
-            border: none;
-        }
-
-        .control-value {
-            margin-top: 5px;
-            font-size: 18px;
-            color: #666;
-        }
-
-        .control-button {
-            padding: 10px 20px;
-            font-size: 18px;
-            background-color: #4CAF50;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            margin-right: 10px;
-        }
-
-        .control-button:hover {
-            background-color: #45a049;
-        }
-
-        .control-button:active {
-            background-color: #3e8e41;
-        }
-
-        /* 按钮容器 */
-        .button-container {
-            display: flex;
-            width: 100%;
-            gap: 10px;
-        }
-
-        /* 播放/重置按钮（参照“波的产生与传播”课件） */
-        .button-container .control-button {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 12px 20px;
-            font-size: 28px;
-            font-weight: 500;
-            border-radius: 8px;
-            transition: all 0.2s ease;
-            margin-right: 0;
-        }
-
-        .button-container .control-button svg {
-            width: 40px;
-            height: 40px;
-        }
-
-        /* 播放/暂停按钮 */
-        .btn-play-pause {
-            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
-            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
-        }
-
-        .btn-play-pause:hover {
-            background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
-            transform: translateY(-1px);
-        }
-
-        .btn-play-pause:active {
-            transform: translateY(1px);
-            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
-        }
-
-        /* 重置按钮 */
-        .btn-reset {
-            background: linear-gradient(135deg, #64748b 0%, #475569 100%);
-            box-shadow: 0 2px 8px rgba(71, 85, 105, 0.3);
-        }
-
-        .btn-reset:hover {
-            background: linear-gradient(135deg, #475569 0%, #334155 100%);
-            box-shadow: 0 4px 12px rgba(71, 85, 105, 0.4);
-            transform: translateY(-1px);
-        }
-
-        .btn-reset:active {
-            transform: translateY(1px);
-            box-shadow: 0 2px 4px rgba(71, 85, 105, 0.3);
-        }
-
-        .control-button:disabled {
-            background-color: #cccccc;
-            cursor: not-allowed;
-        }
-
-        .direction-controls {
-            display: flex;
-            gap: 10px;
-            margin-top: 10px;
-        }
-
-        .direction-button {
-            flex: 1;
-            padding: 10px;
-            font-size: 18px;
-            background-color: #2196F3;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-
-        .direction-button:hover {
-            background-color: #1976D2;
-        }
-
-        .direction-button.active {
-            background-color: #FF9800;
-        }
-
-        .direction-button:disabled {
-            background-color: #90CAF9;
-            cursor: not-allowed;
-        }
-
-        /* 滑块与按钮组合布局 */
-        .slider-with-buttons {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .slider-button-left, .slider-button-right {
-            flex: 0 0 80px; /* 固定按钮宽度 */
-            padding: 10px;
-            font-size: 18px;
-            background-color: #2196F3;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-
-        .slider-button-left:hover, .slider-button-right:hover {
-            background-color: #1976D2;
-        }
-
-        .slider-button-left:active, .slider-button-right:active {
-            background-color: #1565C0;
-        }
-
-        .slider-button-left.active, .slider-button-right.active {
-            background-color: #FF9800;
-        }
-
-        /* 声音开关（位于左侧画布右下角） */
-        #audio-switch {
-            position: absolute;
-            right: 28px;
-            bottom: 28px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 10px 18px;
-            background: #ffffff;
-            border: 2px solid #005c8b;
-            border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
-            font-size: 24px;
-            color: #333;
-            user-select: none;
-            z-index: 10;
-        }
-
-        .switch-label {
-            letter-spacing: 1px;
-        }
-
-        .switch-track {
-            position: relative;
-            width: 62px;
-            height: 32px;
-            padding: 0;
-            border: none;
-            border-radius: 16px;
-            background: #c8c8c8;
-            cursor: pointer;
-            transition: background 0.25s ease;
-            outline: none;
-        }
-
-        .switch-track.on {
-            background: #4CAF50;
-        }
-
-        .switch-knob {
-            position: absolute;
-            top: 3px;
-            left: 3px;
-            width: 26px;
-            height: 26px;
-            border-radius: 50%;
-            background: #fff;
-            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-            transition: transform 0.25s ease;
-        }
-
-        .switch-track.on .switch-knob {
-            transform: translateX(30px);
-        }
-
-        /* 左侧上方并排频率显示 */
-        #frequency-banner {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 70px;
-            padding: 6px 30px;
-            background: #ffffff;
-            border: 2px solid #005c8b;
-            border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
-        }
-
-        .freq-item {
-            display: flex;
-            align-items: baseline;
-            gap: 16px;
-        }
-
-        .freq-caption {
-            font-size: 28px;
-            font-weight: bold;
-            color: #005c8b;
-        }
-
-        .freq-value {
-            font-size: 48px;
-            font-weight: bold;
-            color: #005c8b;
-            min-width: 200px;
-            text-align: center;
-            letter-spacing: 1px;
-        }
-
-        #observed-frequency-value {
-            color: #e8590c;
-        }
-
-        .freq-divider {
-            width: 2px;
-            height: 48px;
-            background: #cfd8dc;
-        }
-
-        /* 右下角说明文档图标 */
-        .menu-link {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            width: 60px;
-            height: 60px;
-            background: #005c8b;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-            transition: all 0.3s ease;
-            z-index: 1000;
-            text-decoration: none;
-        }
-
-        .menu-link:hover {
-            background: #0077a8;
-            transform: scale(1.1);
-        }
-
-        .menu-link svg {
-            width: 30px;
-            height: 30px;
-        }
-    </style>
-<script>
-(()=>{let last=0,target;
-document.addEventListener("wheel",e=>{
- const t=e.target;
- if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
- e.preventDefault();
- if(t===target&&performance.now()-last<65)return;
- target=t;last=performance.now();
- const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
- if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
- else if(sign>0)t.stepUp(n);else t.stepDown(n);
- if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
-},{passive:false});
-})();
-</script></head>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f7f8">
+<title>多普勒效应 · 物理实验室</title>
+<style id="labCSS">:root{color-scheme:light;--ink:#102d37;--sub:#506974;--teal:#087365;--ice:#e6f4f0;--hair:#dce5e7;--paper:#fff;--bg:#f3f7f8;--mint:#57dfc0;--sans:system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--roman:"Iowan Old Style",Georgia,"Songti SC","Source Han Serif SC","Noto Serif CJK SC",serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:16px/1.55 var(--sans);color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}button,input{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.5rem .8rem;border-radius:.55rem;background:transparent;border:none;cursor:pointer;white-space:nowrap;font-size:.94rem;font-weight:500;min-height:38px;-webkit-tap-highlight-color:transparent}button:disabled{opacity:.42;cursor:default}button:hover:not(:disabled){background:#e7f1f2}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #f39c55;outline-offset:3px}svg{display:block;flex-shrink:0}button,summary{touch-action:manipulation}button svg{width:19px;height:19px}button.primary{background:var(--teal);color:white;min-height:46px;letter-spacing:.02em}button.primary:hover:not(:disabled){background:#005f53}button.soft{background:var(--ice);color:var(--teal)}button.soft:hover{background:#d7eee9}[hidden]{display:none!important}
+.frame{width:min(93%,1280px);margin-inline:auto}header{border-bottom:1px solid var(--hair);background:white}
+.top,.brand,.heading,.titleline,.sequence,.sidehead,.transport,.dhead,.dfoot,.row,footer,h2{display:flex;align-items:center}
+.top{height:71px;gap:.5rem}.top button{font-size:.94rem}.brand{gap:.7rem;font-family:var(--roman);font-size:1.42rem;letter-spacing:.045em;font-weight:700}.push{flex:1}#menu{margin-left:1.45rem}#count{font-size:.8rem;color:var(--teal);border-radius:5rem;background:var(--ice);padding:0 .4rem}
+.heading,.row,.sidehead,.dhead,footer,.dfoot{justify-content:space-between}.heading{gap:1rem;padding:1.55rem 0 1.3rem}.titleline{gap:.9rem}.titleline span{font-size:.875rem;font-weight:500;padding:.12rem .6rem;border-radius:.36rem;color:var(--teal);border:1px solid #bcded7;background:#edf8f4;white-space:nowrap}h1{font:700 clamp(1.8rem,2.45vw,2.25rem)/1.38 var(--roman);letter-spacing:.02em}#question{color:var(--sub);margin-top:.42rem;font-size:1.045rem}.sequence{gap:.15rem}.sequence button{padding:.25rem;width:36px;background:white;border:1px solid var(--hair)}#position{min-width:5.2rem;font:500 .9rem var(--mono);text-align:center;color:var(--sub)}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,27%,354px);gap:1.35rem;align-items:stretch}
+.display,aside,.notes,dialog{border-radius:1rem;box-shadow:0 3px 10px #18374705}
+.display{background:#0b2130;color:#fff;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.plot{display:grid;align-items:center;justify-items:center;flex:1;min-height:0;position:relative;overflow:hidden}#screen{display:block;width:100%;height:auto;max-height:min(57vh,550px);object-fit:contain;aspect-ratio:90/53}#screen.cursor{touch-action:none;cursor:crosshair}
+#values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 1.65rem;border-top:1px solid #ffffff24;padding:1rem 0}
+.stat{padding-left:clamp(1rem,3.4vw,3.3rem);border-left:1px solid #ffffff24}.stat:first-child{padding-left:.3rem;border:none}.slabel{font-size:.9rem;color:#b0c6d3;display:flex;gap:.5rem;align-items:center}.slabel:before{content:'';width:7px;height:7px;background:var(--tone);border-radius:100%}.metric{display:flex;align-items:baseline;flex-wrap:wrap;color:var(--tone);font:600 clamp(1.32rem,2vw,1.75rem)/1.35 var(--sans);font-variant-numeric:tabular-nums;gap:0 .48rem}.metric small{font:400 .88rem var(--sans);white-space:nowrap;color:#c1d4e1}
+.transport{background:#102c3c;gap:.65rem;padding:.78rem 1.5rem}.transport button{color:#dcf5fa;font-size:1rem;min-height:39px;padding:.42rem;border-radius:50%;width:39px}.transport button:hover:not(:disabled){background:#ffffff16}#play{background:var(--mint);color:#072d2c;height:42px;width:42px;flex:none}#play:hover{background:#8be8d1}#play svg{width:21px;height:21px}#rate{background:#ffffff10;border-radius:.45rem;width:3.8rem;min-height:34px;height:34px;font-size:.91rem}#clock{font:.91rem var(--mono);min-width:5.4rem;text-align:center;white-space:nowrap}
+input[type=range]{display:block;appearance:none;margin:0;width:100%;background:transparent;height:28px;cursor:pointer;--on:var(--teal);--off:#dae6e9;--ring:#fff}
+input[type=range]::-webkit-slider-runnable-track{height:5px;background:linear-gradient(to right,var(--on) var(--pct),var(--off) var(--pct));border-radius:20px}input[type=range]::-webkit-slider-thumb{appearance:none;height:17px;width:17px;border-radius:50%;background:var(--on);box-shadow:0 0 0 2px var(--ring),0 1px 7px #0c2c3d35;margin-top:-6px}
+input[type=range]::-moz-range-track{height:5px;background:linear-gradient(to right,var(--on) var(--pct),var(--off) var(--pct));border-radius:20px}input[type=range]::-moz-range-thumb{height:17px;width:17px;border:none;border-radius:50%;background:var(--on);box-shadow:0 0 0 2px var(--ring)}
+#time{flex:1;min-width:32px;margin:0 .5rem;--on:var(--mint);--off:#375567;--ring:#102c3c}
+aside,.notes,dialog{background:var(--paper);border:1px solid var(--hair)}aside{display:flex;flex-direction:column;padding:1.25rem 1.35rem 1.3rem;gap:1.08rem;min-width:0}h2{font-size:1.12rem;font-weight:650;gap:.55rem}#reset{min-height:34px;padding:.15rem .25rem;font-size:.89rem;color:var(--teal)}#reset svg{width:16px;height:16px}
+#controls{display:flex;flex-direction:column;justify-content:space-around;gap:.95rem;flex:1}#controls label{display:block}#controls input{margin-top:.34rem}.row{font-size:.96rem;gap:.4rem}.row output{font-weight:650;color:var(--teal);font-variant-numeric:tabular-nums}.row small{font-size:.86rem;font-weight:450;margin-left:.2rem}
+#checks{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1.2rem;border-block:1px solid var(--hair);padding:1rem 0}
+#checks label{display:flex;gap:.5rem;align-items:center;font-size:.92rem;cursor:pointer}input[type=checkbox]{margin:0;width:17px;height:17px;accent-color:var(--teal);cursor:pointer}
+h3{font-size:.9rem;font-weight:550;color:var(--sub);margin-bottom:.68rem}#presets{display:flex;flex-wrap:wrap;gap:.42rem}
+#presets button{font-size:.88rem;padding:.36rem .6rem;border:1px solid var(--hair);min-height:36px}#presets button[aria-pressed=true]{color:var(--teal);background:var(--ice);border-color:#acd8d0}
+.notes{display:grid;grid-template-columns:1fr 1fr;margin-top:1.35rem;padding:1.45rem 1.65rem;gap:2rem}.notes h2{font-size:1.05rem;margin-bottom:.55rem}.notes svg{color:var(--teal)}.notes>div+div{padding-left:2rem;border-left:1px solid var(--hair)}.notes p{color:var(--sub);line-height:1.85}#formula{font-family:Georgia,"Times New Roman",var(--sans);font-size:1.13rem;line-height:1.72;color:#145e55}details{margin-top:.38rem}summary{color:var(--teal);font-size:.91rem;cursor:pointer;width:fit-content}details p{margin-top:.5rem}
+footer{padding:1.3rem 0 2rem;gap:1rem;color:var(--sub);font-size:.85rem}footer button{color:var(--teal);font-size:.9rem}
+dialog{width:min(900px,94vw);max-height:90dvh;overflow:auto;padding:1.5rem;color:var(--ink);border:none}dialog::backdrop{background:#02182287;backdrop-filter:blur(3px)}.dhead{margin-bottom:.8rem}.dhead h2{font-size:1.35rem}#options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}#options button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;white-space:normal;text-align:left;padding:.38rem;overflow:hidden;border:1.5px solid transparent}#options button.active{border-color:var(--teal);background:var(--ice)}#options canvas{display:block;width:100%;border-radius:.44rem}#options b,#options small{display:block;margin:.3rem .15rem 0;line-height:1.35}#options small{font-size:.8rem;color:var(--sub);font-weight:400}#options b{font-size:.96rem;font-weight:550}
+#subject{color:var(--sub);font-size:.93rem}.scroller{margin:1rem 0;overflow:auto}table{width:100%;border-collapse:collapse;font-size:.91rem;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:.62rem;border-bottom:1px solid var(--hair)}th{background:var(--ice);color:var(--teal)}#empty{padding:2rem 0 3rem;text-align:center;color:var(--sub)}.dfoot{gap:.6rem}#clear{font-size:.88rem;color:#9b3b24}.hint{color:var(--sub);font-size:.86rem;margin-top:1rem}
+#toast{position:fixed;z-index:9;bottom:2rem;left:50%;transform:translate(-50%,14px);opacity:0;transition:.2s;pointer-events:none;background:#123c41;padding:.77rem 1.18rem;border-radius:.65rem;color:#fff;white-space:nowrap;box-shadow:0 4px 24px #0002}#toast.on{opacity:1;transform:translate(-50%,0)}#exit{display:none}
+@media(max-width:1100px){.frame{width:94%}.desk{gap:1rem;grid-template-columns:minmax(0,1fr) 304px}aside{padding:1rem;gap:.8rem}#controls{gap:.72rem}.transport{gap:.42rem;padding:.68rem 1rem}#values{margin-inline:1rem}.stat{padding-left:1.1rem}.notes{margin-top:1rem}.cases button{font-size:.87rem}#checks{gap:.5rem .85rem}.metric small{font-size:.82rem}}
+@media(max-width:900px){.frame{width:min(94%,760px)}.desk{grid-template-columns:100%}#screen{max-height:none}aside{display:grid;grid-template-columns:1fr 1fr;padding:1.15rem;gap:1rem}.sidehead,#controls,#checks{grid-column:1/-1}#controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.6rem}#record{align-self:center}#checks{gap:1.8rem}#options{grid-template-columns:repeat(3,minmax(0,1fr))}.notes{padding:1rem;gap:1.2rem}.notes>div+div{padding-left:1.2rem}.stat{padding-left:1.5rem}#keyTip{display:none}.heading{padding:1.25rem 0}.top{height:62px}}
+@media(max-width:610px){.frame{width:93%}.brand{font-size:1.05rem;gap:.35rem;letter-spacing:0}.brand svg{width:29px}.top{gap:.05rem;height:56px}.top button{font-size:.86rem;gap:.22rem;padding:0 .35rem}.top button svg{width:16px;height:16px}#menu{margin-left:.55rem}#wide{font-size:0;width:30px;gap:0}#wide svg{width:18px;height:18px}.titleline{gap:.65rem}h1{font-size:1.48rem}.titleline span{font-size:.81rem}.heading{position:relative;display:block;padding:1.1rem 0 .98rem}.sequence{position:absolute;right:0;top:1rem;gap:.24rem}#position{display:none}.sequence button{width:31px;min-height:32px}.sequence button svg{width:16px}.heading:has(.sequence:not([hidden])) .titleline{padding-right:70px}#question{font-size:.95rem;line-height:1.58;margin-top:.48rem}.display,aside,.notes{border-radius:.78rem}.display{margin-inline:-1.5%}#values{padding:.75rem 0;margin:0 .72rem}.stat{padding-inline:.55rem .14rem}.slabel{font-size:.78rem;gap:.3rem}.slabel:before{width:5px;height:5px}.metric{font-size:1.15rem;gap:.15rem;line-height:1.5}.metric small{font-size:.72rem}.transport{gap:.18rem;padding:.54rem .65rem}.transport .step{width:29px;padding:.22rem}.transport button svg{width:17px}#play{width:36px;height:36px;min-height:36px}#time{margin:0 .5rem}#clock{font-size:.77rem;min-width:auto;padding-right:.33rem}#rate{font-size:.79rem;width:2.65rem}aside,#controls{display:flex;gap:.68rem}#record{width:100%;margin-top:.35rem}#checks{padding:.8rem 0}#controls input{margin-top:.15rem}h3{margin-bottom:.4rem}.notes{grid-template-columns:1fr}.notes>div+div{padding:1rem 0 0;border-left:0;border-top:1px solid var(--hair)}#formula{font-size:1.03rem}.notes p{font-size:.95rem}#options{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}dialog{padding:1rem}#options button{padding:.28rem}footer{padding:.7rem 0 1.5rem}}
+@media(max-width:375px){.top #menu svg,.top #logs svg,.slabel:before{display:none}.stat{padding-left:.35rem}.slabel{font-size:.75rem}#checks{gap:.9rem}.titleline span{display:none}.metric{font-size:1.03rem}h1{font-size:1.28rem}}
+body.present{background:#071a27;overflow:hidden}.present header,.present .heading,.present aside,.present .notes,.present footer{display:none}.present .frame{width:100%;margin:0}.present .desk{display:block}.present .display{height:100vh;height:100dvh;border-radius:0;margin:0}.present .plot{min-height:0}.present #screen{position:absolute;inset:0;margin:auto;max-height:100%;width:100%;height:100%;object-fit:contain}.present #exit{position:fixed;display:flex;top:max(.5rem,env(safe-area-inset-top));right:max(.6rem,env(safe-area-inset-right));background:#102c3cf0;color:#fff;border:1px solid #ffffff30;font-size:.85rem}.present .transport{padding-bottom:max(.7rem,env(safe-area-inset-bottom))}
+@media(max-height:560px) and (orientation:landscape){.present #values{position:absolute;z-index:2;right:0;top:50%;margin:0;border:0;display:flex;flex-direction:column;transform:translateY(-50%);gap:.6rem;width:24%}.present .stat{padding:.15rem .5rem;border:0}.present .plot{width:76%}.present #exit{top:.22rem;min-height:28px;padding:.1rem .44rem;font-size:.78rem}.present .slabel{font-size:.76rem}.present .metric{font-size:1rem}.present .metric small{font-size:.7rem}.present .transport{padding:.34rem 1rem}.present .transport button{height:32px!important;min-height:30px!important}.present #play{width:32px}}</style>
+</head>
 <body>
-    <!-- 可自定义尺寸的容器 -->
-    <div id="app-container">
-        <div id="app">
-            <div id="main-container">
-                <!-- 左侧内容页 -->
-                <div id="content-page">
-                    <!-- 频率显示 -->
-                    <div id="frequency-banner">
-                        <div class="freq-item">
-                            <span class="freq-caption">源频率:</span>
-                            <span class="freq-value" id="source-frequency-value">1000 Hz</span>
-                        </div>
-                        <div class="freq-divider"></div>
-                        <div class="freq-item">
-                            <span class="freq-caption">观察频率:</span>
-                            <span class="freq-value" id="observed-frequency-value">1000 Hz</span>
-                        </div>
-                    </div>
-                    <div id="svg-container">
-                        <svg id="doppler-svg" viewBox="0 0 1000 800" xmlns="http://www.w3.org/2000/svg">
-                            <defs>
-                                <!-- 喇叭外圈（金属质感） -->
-                                <radialGradient id="spkOuter" cx="35%" cy="28%" r="80%">
-                                    <stop offset="0%" stop-color="#f4f4f4"/>
-                                    <stop offset="45%" stop-color="#c9c9c9"/>
-                                    <stop offset="100%" stop-color="#7a7a7a"/>
-                                </radialGradient>
-                                <!-- 喇叭纸盆（深色） -->
-                                <radialGradient id="spkCone" cx="50%" cy="30%" r="72%">
-                                    <stop offset="0%" stop-color="#2e2e2e"/>
-                                    <stop offset="55%" stop-color="#0e0e0e"/>
-                                    <stop offset="100%" stop-color="#000000"/>
-                                </radialGradient>
-                                <!-- 喇叭中心音圈 -->
-                                <radialGradient id="spkCap" cx="38%" cy="26%" r="78%">
-                                    <stop offset="0%" stop-color="#adadad"/>
-                                    <stop offset="55%" stop-color="#707070"/>
-                                    <stop offset="100%" stop-color="#3d3d3d"/>
-                                </radialGradient>
-                            </defs>
-                            <!-- 波前组 -->
-                            <g id="waves-group"></g>
-                            <!-- 观察者组 -->
-                            <g id="observer-group"></g>
-                            <!-- 声源组 -->
-                            <g id="source-group"></g>
-                        </svg>
-                        <!-- 声音开关（左侧画布右下角） -->
-                        <div id="audio-switch">
-                            <span class="switch-label">开启声音</span>
-                            <button class="switch-track" id="sound-toggle" role="switch" aria-checked="false" aria-label="开启声音">
-                                <span class="switch-knob"></span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- 右侧控制页 -->
-                <div id="control-page">
-                    <h2>多普勒效应</h2>
-                    
-                    <!-- 声源移动控制（合并滑块和按钮） -->
-                    <div class="control-group">
-                        <label class="control-label">声源移动速度:<span id="speed-value">170 m/s</span></label>
-                        <div class="slider-with-buttons">
-                            <button class="direction-button slider-button-left" id="left-button">向左</button>
-                            <input type="range" id="speed-slider" class="control-slider" min="0" max="680" step="34" value="170">
-                            <button class="direction-button slider-button-right" id="right-button">向右</button>
-                        </div>
-                    </div>
-
-                    <!-- 观察者移动控制（合并滑块和按钮） -->
-                    <div class="control-group">
-                        <label class="control-label">观察者移动速度:<span id="observer-speed-value">170 m/s</span></label>
-                        <div class="slider-with-buttons">
-                            <button class="direction-button slider-button-left" id="observer-left-button">向左</button>
-                            <input type="range" id="observer-speed-slider" class="control-slider" min="0" max="680" step="34" value="170">
-                            <button class="direction-button slider-button-right" id="observer-right-button">向右</button>
-                        </div>
-                    </div>
-
-                    <!-- 声波参数控制 -->
-                    <div class="control-group">
-                        <label class="control-label" for="frequency-slider">波源频率：<span id="frequency-value">1000 Hz</span></label>
-                        <input type="range" id="frequency-slider" class="control-slider" min="500" max="2000" step="100" value="1000">
-                    </div>
-
-                    <!-- 接收波数显示 -->
-                    <div class="control-group">
-                        <label class="control-label">观察者单位时间接收到的波数：<span id="received-wave-rate" style="color:#e8590c;font-weight:bold;">—</span></label>
-                    </div>
-
-                    <!-- 动画控制 -->
-                    <div class="control-group">
-                        <div class="button-container">
-                            <button class="control-button btn-play-pause" id="play-pause-button">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" id="play-icon" style="display: none;">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" id="pause-icon">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                                <span id="play-pause-text">暂停</span>
-                            </button>
-                            <button class="control-button btn-reset" id="reset-button">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-                                </svg>
-                                重置
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- 声音开关已移至左侧画布右下角 -->
-                </div>
-            </div>
-
-            <!-- 右下角说明文档图标 -->
-            <a href="https://enjoyphysics.cn/Article3797" class="menu-link" title="查看说明文档">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                    <polyline points="14 2 14 8 20 8"></polyline>
-                    <line x1="8" y1="13" x2="16" y2="13"></line>
-                    <line x1="8" y1="17" x2="16" y2="17"></line>
-                </svg>
-            </a>
-        </div>
-    </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const app = document.getElementById('app');  
-            const appContainer = document.getElementById('app-container');
-            const svg = document.getElementById('doppler-svg');
-            
-            // 获取SVG组
-            const wavesGroup = document.getElementById('waves-group');
-            const observerGroup = document.getElementById('observer-group');
-            const sourceGroup = document.getElementById('source-group');
-
-            // 声源/观察者的 SVG 节点只在启动时创建一次，之后每帧只更新位置和朝向
-            const SVG_NS = 'http://www.w3.org/2000/svg';
-            let sourceNode = null;
-            let sourceArrow = null;
-            let lastSourceDir = null;
-            let observerNode = null;
-            let observerEarGroup = null;
-            let observerArrow = null;
-            let lastObserverDir = null;
-            let lastEarFlipped = null;
-
-            // 物理参数（长度用 px，时间用 s，速度用 px/s）
-            // 真实声波每秒振动上千次，若每个波前都画出来会糊成一片，所以按 visualScale 抽稀：
-            // 每 200 Hz 只画 1 个可见波前，1000 Hz 在画面上呈现为每秒 5 个圈。
-            // 抽稀仅影响「画几个圈」；频率与声音由连续发射轨迹独立计算。
-            const params = {
-                frequency: 1000,        // Hz，真实声波频率（决定音调，也决定每秒接收的波数）
-                visualScale: 200,       // Hz/个，可见波前抽稀倍率（频率 ÷ 该值 = 每秒画几个圈）
-                speed: 100,             // px/s，波速（由介质决定，调频率时保持不变）
-                sourceSpeed: 50,        // px/s，声源移动速度（默认 170 m/s，即马赫 0.5）
-                observerSpeed: 50,      // px/s，观察者移动速度（默认 170 m/s）
-                maxRadius: 1500,        // px，波前存活半径上限，超出即删除以控制 DOM 节点数量
-                time: 0                 // s，动画总时间，所有波前半径都由它统一推算
-            };
-
-            // 单位换算：画面中的 100 px/s 波速对应真实声速 340 m/s，即 1 px/s = 3.4 m/s
-            const MPS_PER_PX = 340 / params.speed;
-
-            // 声源状态
-            const source = {
-                x: 500,      // 初始x坐标
-                y: 400,      // 初始y坐标
-                direction: 0 // 0: 停止, 1: 向左, 2: 向右
-            };
-
-            // 观察者状态
-            const observer = {
-                x: 800,      // 初始x坐标
-                y: 400,      // 初始y坐标
-                direction: 0 // 0: 停止, 1: 向左, 2: 向右
-            };
-
-            // 拖动耳朵相当于让观察者运动：把鼠标位移换算成速度后并入多普勒公式的 v_观察者。
-            // 松手或停住不动时按指数衰减到 0，避免"拖着不动却一直保持高音"的假象。
-            const observerDragVel = { vx: 0, vy: 0 };
-            // 拖动位移和速度采用相同的画面单位，保持传播几何一致。
-            const DRAG_VEL_SCALE = 1;
-
-            // 声波数组
-            const waves = [];
-            // 连续发射轨迹：与用于展示的稀疏波前分开，保留传播延迟及所有到达分支。
-            const emissionHistory = [];
-
-            // 动画状态
-            let animationId = null;
-            let lastTime = 0;
-            // 初始为暂停状态：打开页面先展示声源与观察者，点击"播放"后才产生波前
-            let isPlaying = false;
-
-            // 声音状态（Web Audio）
-            const sound = {
-                enabled: false,          // 开关是否打开
-                muted: false,            // 当前是否处于“听不到”的静音状态
-                blockedBySupersonic: false, // 静音是否由超音速（马赫锥未扫到）引起
-                ctx: null,
-                voices: [],
-                volume: 0.12
-            };
-
-            // 初始缩放
-            updateScale();
-            
-            // 监听容器大小变化
-            const resizeObserver = new ResizeObserver(updateScale);
-            resizeObserver.observe(appContainer);
-
-            // 更新缩放比例和位置
-            function updateScale() {
-                const containerWidth = appContainer.clientWidth;
-                const containerHeight = appContainer.clientHeight;
-                
-                // 计算缩放比例
-                const scaleX = containerWidth / 1920;
-                const scaleY = containerHeight / 1080;
-                const scale = Math.min(scaleX, scaleY);
-                
-                // 计算居中偏移
-                const scaledWidth = 1920 * scale;
-                const scaledHeight = 1080 * scale;
-                const offsetX = (containerWidth - scaledWidth) / 2;
-                const offsetY = (containerHeight - scaledHeight) / 2;
-                
-                // 应用变换
-                app.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
-            }
-
-            // ── 波前的物理含义（理解本课件的第一块基石）──
-            // 波前是「同一时刻、同一相位」的点构成的曲面，二维里就是一个个圆（等相位面）。
-            // 发声 = 在声源当前位置激发一个半径 0 的波前；此后它脱离声源，以波速 v 相对（静止的）
-            // 介质匀速向外扩张。注意是"相对介质"，不是相对声源。
-            // 于是有一条铁律：波前的位置只由「发射时刻 + 介质」决定，与声源之后往哪飞、飞多快完全无关。
-            // 所以每个波前的圆心必须永久钉死在它的发射点，绝不能被声源的移动"拖着走"。
-            // 声源运动只影响两件事：① 下一个波前的圆心换了地方；② 圆心间距不再等于半径差。
-            // 这个"间距被压缩/拉伸"的比例，正是多普勒效应（亚音速）与马赫锥（超音速）的共同来源。
-            // 波前保存发射瞬间的速度和频率；连续频率计算使用同样保留历史参数的发射轨迹。
-            function generateWave() {
-                waves.push({
-                    x: source.x,
-                    y: source.y,
-                    radius: 0,
-                    timeCreated: params.time,
-                    vx: source.direction === 1 ? -params.sourceSpeed :
-                        source.direction === 2 ? params.sourceSpeed : 0,
-                    frequency: params.frequency
-                });
-            }
-
-            // 波前推进：半径 = 波速 × 飞行时间，与声源此刻在哪毫无关系。
-            // 超过 maxRadius 的老波前删除——它们已飞出画布，留着只会白白增加节点数。
-            function updateWaves() {
-                // 倒序遍历并删除，避免 forEach + splice 跳过元素
-                for (let i = waves.length - 1; i >= 0; i--) {
-                    const wave = waves[i];
-                    wave.radius = (params.time - wave.timeCreated) * params.speed;
-                    if (wave.radius > params.maxRadius) {
-                        waves.splice(i, 1);
-                    }
-                }
-            }
-
-            // 分段匀速发射轨迹。反弹时在边界处分段，调参只影响之后发出的声音。
-            function advanceSource(dt) {
-                let remaining = dt;
-                let t = params.time - dt;
-                while (remaining > 1e-9) {
-                    const vx = source.direction === 1 ? -params.sourceSpeed :
-                        source.direction === 2 ? params.sourceSpeed : 0;
-                    const toEdge = vx > 0 ? (980 - source.x) / vx :
-                        vx < 0 ? (20 - source.x) / vx : Infinity;
-                    const duration = Math.min(remaining, Math.max(0, toEdge));
-                    if (duration > 0) {
-                        const previous = emissionHistory[emissionHistory.length - 1];
-                        if (previous && Math.abs(previous.end - t) < 1e-8 &&
-                            previous.vx === vx && previous.frequency === params.frequency &&
-                            previous.y === source.y &&
-                            Math.abs(previous.x + vx * (t - previous.start) - source.x) < 1e-6) {
-                            previous.end = t + duration;
-                        } else {
-                            emissionHistory.push({ start: t, end: t + duration,
-                                x: source.x, y: source.y, vx, frequency: params.frequency });
-                        }
-                        source.x += vx * duration;
-                        t += duration;
-                        remaining -= duration;
-                    }
-                    if (toEdge <= duration) {
-                        source.x = vx > 0 ? 980 : 20;
-                        source.direction = vx > 0 ? 1 : 2;
-                    }
-                }
-                const cutoff = params.time - params.maxRadius / params.speed;
-                while (emissionHistory.length && emissionHistory[0].end < cutoff) {
-                    emissionHistory.shift();
-                }
-                const first = emissionHistory[0];
-                if (first && first.start < cutoff) {
-                    first.x += first.vx * (cutoff - first.start);
-                    first.start = cutoff;
-                }
-            }
-
-            // 解 |观察位置 - 发射位置(τ)| = v(t - τ)。每段最多两个根，
-            // 超音速时保留全部到达分支，不能只选“最新覆盖耳朵”的可见圆。
-            function getDoppler() {
-                const v = params.speed;
-                const vox = (observer.direction === 1 ? -params.observerSpeed :
-                    observer.direction === 2 ? params.observerSpeed : 0) + observerDragVel.vx;
-                const branches = [];
-                for (let i = 0; i < emissionHistory.length; i++) {
-                    const segment = emissionHistory[i];
-                    const age = params.time - segment.start;
-                    const dx = observer.x - segment.x, dy = observer.y - segment.y;
-                    const a = segment.vx ** 2 - v ** 2;
-                    const b = 2 * (v ** 2 * age - dx * segment.vx);
-                    const c = dx ** 2 + dy ** 2 - v ** 2 * age ** 2;
-                    let roots;
-                    if (Math.abs(a) < 1e-8) {
-                        if (Math.abs(b) < 1e-8) {
-                            // 整段波前同时到达（理想声速压缩面），没有有限的单一频率。
-                            if (Math.abs(c) < 1e-6) branches.push({ time: segment.start, frequency: Infinity });
-                            continue;
-                        }
-                        roots = [-c / b];
-                    } else {
-                        const discriminant = b * b - 4 * a * c;
-                        const tolerance = 1e-12 * Math.max(1, b * b, Math.abs(4 * a * c));
-                        if (discriminant < -tolerance) continue;
-                        const d = Math.sqrt(Math.abs(discriminant) <= tolerance ? 0 : Math.max(0, discriminant));
-                        const q = -0.5 * (b + (b >= 0 ? d : -d));
-                        roots = q === 0 ? [-b / (2 * a)] : [q / a, c / q];
-                    }
-                    for (const u of roots) {
-                        const time = segment.start + u;
-                        // 相邻段采用左闭右开区间，参数切换处使用新发射参数。
-                        const next = emissionHistory[i + 1];
-                        const sharedEnd = next && Math.abs(next.start - segment.end) < 1e-8;
-                        if (u < -1e-8 || time > params.time + 1e-8 ||
-                            time > segment.end + 1e-8 ||
-                            (sharedEnd && time >= segment.end - 1e-8) ||
-                            branches.some(branch => Math.abs(branch.time - time) < 1e-7)) continue;
-                        const rx = dx - segment.vx * u;
-                        const dist = Math.hypot(rx, dy);
-                        const nx = dist < 1e-8 ? 1 : rx / dist;
-                        const ny = dist < 1e-8 ? 0 : dy / dist;
-                        const numerator = v - vox * nx - observerDragVel.vy * ny;
-                        const denominator = v - segment.vx * nx;
-                        // 负导数表示倒序穿越相位面，计数频率取绝对值；分子为零则为零频。
-                        const frequency = Math.abs(denominator) < 1e-7 ? Infinity :
-                            segment.frequency * Math.abs(numerator / denominator);
-                        branches.push({ time, frequency });
-                    }
-                }
-                branches.sort((a, b) => a.time - b.time);
-                return { branches, reached: branches.length > 0 };
-            }
-
-            // 每个到达分支独立发声；显示保留真实计算值，仅在音频输出时限制可听范围。
-            function startSound() {
-                if (!sound.ctx) {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (!AudioCtx) return;
-                    sound.ctx = new AudioCtx();
-                }
-                if (sound.ctx.state === 'suspended') sound.ctx.resume();
-                updateSound();
-            }
-
-            function stopSound() {
-                if (!sound.ctx) return;
-                const now = sound.ctx.currentTime;
-                for (const voice of sound.voices) {
-                    voice.gain.gain.cancelScheduledValues(now);
-                    voice.gain.gain.setValueAtTime(voice.gain.gain.value, now);
-                    voice.gain.gain.linearRampToValueAtTime(0, now + 0.15);
-                    voice.oscillator.stop(now + 0.2);
-                    voice.oscillator.onended = () => {
-                        voice.oscillator.disconnect();
-                        voice.gain.disconnect();
-                    };
-                }
-                sound.voices = [];
-                sound.muted = false;
-                sound.blockedBySupersonic = false;
-            }
-
-            // 音爆：马赫锥面扫过耳朵的瞬间，声源一路追着自己的波前跑，
-            // 大量波前被压缩到几乎同一时刻到达、叠加成一个压力突变，这就是激波扫掠。
-            // 侧面听到的激波压力呈「先正压尖峰 → 过零 → 负压回落」的 N 形（Friedlander 波形），
-            // 不是白噪声：T 为正相时间常数，决定尖峰宽度与尖锐度（T 越小越"炸"）。
-            // 末尾叠加极少量快速衰减的噪声，只为模拟激波面的宽带冲击质感。
-            function playSonicBoom() {
-                if (!sound.ctx) return;
-                const ctx = sound.ctx;
-                const duration = 0.5;
-                const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
-                const data = buffer.getChannelData(0);
-                const T = 0.06;   // 正相时间常数：决定正压尖峰的宽度
-                for (let i = 0; i < data.length; i++) {
-                    const t = i / ctx.sampleRate;
-                    const x = t / T;
-                    // Friedlander N 波：突然的正压阶跃 → 指数衰减过零 → 负压 → 缓慢回零
-                    const nWave = (1 - x) * Math.exp(-x);
-                    // 叠加极少量噪声纹理，模拟激波面的宽带冲击感（随波形快速衰减）
-                    const texture = (Math.random() * 2 - 1) * 0.08 * Math.exp(-x * 1.2);
-                    data[i] = nWave + texture;
-                }
-
-                const noiseSource = ctx.createBufferSource();
-                const filter = ctx.createBiquadFilter();
-                const gain = ctx.createGain();
-                noiseSource.buffer = buffer;
-                filter.type = 'lowpass';
-                filter.frequency.value = 2500;
-                gain.gain.value = 0.55;
-                noiseSource.connect(filter);
-                filter.connect(gain);
-                gain.connect(ctx.destination);
-                noiseSource.start();
-                noiseSource.onended = function() {
-                    noiseSource.disconnect();
-                    filter.disconnect();
-                    gain.disconnect();
-                };
-            }
-
-            // 用连续发射轨迹判定到达，声音不受可见波前抽稀影响。
-            function updateSound() {
-                if (!sound.enabled || !sound.ctx) return;
-                const ctx = sound.ctx;
-                const doppler = getDoppler();
-                const arrived = isPlaying && doppler.reached;
-                if (arrived && sound.muted && sound.blockedBySupersonic) playSonicBoom();
-                sound.muted = !arrived;
-                sound.blockedBySupersonic = isPlaying && !doppler.reached &&
-                    emissionHistory.some(segment => Math.abs(segment.vx) > params.speed);
-                const frequencies = arrived ? doppler.branches.map(branch => branch.frequency) : [];
-                while (sound.voices.length < frequencies.length) {
-                    const oscillator = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    gain.gain.setValueAtTime(0, ctx.currentTime);
-                    oscillator.connect(gain);
-                    gain.connect(ctx.destination);
-                    oscillator.start();
-                    sound.voices.push({ oscillator, gain });
-                }
-                sound.voices.forEach((voice, i) => {
-                    const frequency = frequencies[i];
-                    const audible = Number.isFinite(frequency) && frequency >= 20 &&
-                        frequency <= Math.min(20000, ctx.sampleRate / 2);
-                    voice.gain.gain.setTargetAtTime(audible ?
-                        sound.volume / Math.max(1, frequencies.length) : 0, ctx.currentTime, 0.05);
-                    if (audible) voice.oscillator.frequency.setTargetAtTime(frequency, ctx.currentTime, 0.06);
-                });
-            }
-
-            // 绘制波前：每个波前都是圆心钉在发射点、半径 = v·Δt 的圆（等相位面）。
-            // 亚音速（u < v）：后发的圆半径更小、圆心更靠前，且 u < v 恰好保证它被先发的圆完整包住，
-            //   于是相邻两圆的间距 = 半径差 vT 再叠加圆心错位 uT：正前方压成 (v−u)T、正后方拉成 (v+u)T。
-            //   间距压缩 = 单位时间扫过更多波前 = 音调升高；拉长则音调降低。
-            // 超音速（u > v）：波前再也包不住，整个波场被限制在一个以声源为顶点的锥面之内，
-            //   锥外（声源正前方）是尚未被扰动的静区——所以锥面扫到耳朵之前，确实一点声音都收不到。
-            //   锥面怎么来的：从声源当前位置向任一波前圆作切线，有
-            //        sin μ = 半径 / 圆心距 = v·Δt / (u·Δt) = v/u
-            //   该比值与 Δt 无关，说明所有波前圆的切线必然重合为同一条母线，即马赫锥，
-            //   锥面与运动方向的半角 μ 满足 sin μ = v/u（马赫角，u = 2v 时 μ = 30°）。
-            //   锥面是各波前几乎同时到达的压缩面，扫过耳朵时大量波前一起抵达、叠加成压力突变 → 音爆。
-            //   所以这里不必额外画锥线：这些圆的包络本身就是锥面。
-            function drawWaves() {
-                // 清空现有波前
-                wavesGroup.innerHTML = '';
-
-                waves.forEach(wave => {
-                    // 创建波前圆
-                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                    circle.setAttribute('cx', wave.x);
-                    circle.setAttribute('cy', wave.y);
-                    circle.setAttribute('r', wave.radius);
-                    circle.setAttribute('fill', 'none');
-                    circle.setAttribute('stroke', 'rgba(0, 0, 255, 0.5)');
-                    circle.setAttribute('stroke-width', '2');
-                    
-                    // 添加到波前组
-                    wavesGroup.appendChild(circle);
-                });
-            }
-
-            // 声源（SVG 喇叭图标）：节点只在启动时创建一次
-            function buildSourceNode() {
-                const g = document.createElementNS(SVG_NS, 'g');
-                g.innerHTML = `
-                    <circle r="26" fill="url(#spkOuter)" stroke="#6d6d6d" stroke-width="1.2"/>
-                    <circle r="21" fill="url(#spkCone)"/>
-                    <circle r="17.5" fill="none" stroke="#3a3a3a" stroke-width="1"/>
-                    <circle r="8.5" fill="url(#spkCap)"/>
-                    <polygon fill="#e53935" points="0,0 0,0 0,0" opacity="0"/>`;
-                sourceGroup.appendChild(g);
-                return { g, arrow: g.querySelector('polygon') };
-            }
-
-            // 每帧只更新声源的位置和运动方向箭头
-            function drawSource() {
-                sourceNode.setAttribute('transform', `translate(${source.x},${source.y})`);
-
-                if (lastSourceDir !== source.direction) {
-                    lastSourceDir = source.direction;
-                    if (source.direction === 1) {
-                        sourceArrow.setAttribute('points', '-45,0 -31,-10 -31,10');
-                        sourceArrow.setAttribute('opacity', '1');
-                    } else if (source.direction === 2) {
-                        sourceArrow.setAttribute('points', '45,0 31,-10 31,10');
-                        sourceArrow.setAttribute('opacity', '1');
-                    } else {
-                        sourceArrow.setAttribute('opacity', '0');
-                    }
-                }
-            }
-
-            // 观察者（SVG 简笔画耳朵）：节点只在启动时创建一次
-            function buildObserverNode() {
-                const g = document.createElementNS(SVG_NS, 'g');
-                g.innerHTML = `
-                    <g class="ear-flip">
-                        <radialGradient id="ear-grad-a" cx="60.161" cy="79.925" gradientUnits="userSpaceOnUse" r="73.528">
-                            <stop offset=".6" stop-color="#f9ddbd"/>
-                            <stop offset="1" stop-color="#edc391"/>
-                        </radialGradient>
-                        <path d="M60.4 122.56c-13.17 0-19.17-7.86-19.17-15.17 0-3.57.52-6.14 1.03-8.62.87-4.27 1.69-8.31-.59-15.9-.86-2.85-2.93-5.46-5.34-8.49-2.43-3.05-5.17-6.52-7.24-10.96-6.69-14.4-6.37-28.61.9-40 6.98-10.93 19.54-18 32.02-18 11.86 0 23.87 5.12 32.15 13.69 6.42 6.65 9.8 14.42 9.54 21.89-.75 21.19-9.12 34.92-15.85 45.96-3.39 5.56-6.32 10.36-7.57 15.04-4.71 17.71-9.72 20.56-19.88 20.56z" fill="url(#ear-grad-a)"/>
-                        <path d="M62.02 6.94c11.46 0 23.07 4.95 31.07 13.23 6.04 6.26 9.37 13.84 9.12 20.79-.73 20.8-8.99 34.35-15.63 45.23-3.45 5.66-6.43 10.55-7.74 15.43-3.89 14.59-7.1 19.44-18.43 19.44-12.14 0-17.67-7.08-17.67-13.67 0-3.42.51-5.91 1-8.32.91-4.46 1.77-8.68-.63-16.63-.94-3.12-3.1-5.84-5.6-8.98-2.37-2.99-5.06-6.38-7.05-10.66-6.46-13.92-6.18-27.62.81-38.56 6.7-10.51 18.78-17.3 30.75-17.3m0-3c-23.63 0-50.53 25.12-34.28 60.12C31.89 73 38.64 78 40.24 83.31c3.47 11.5-.5 14.08-.5 24.08 0 8.67 7.33 16.67 20.67 16.67s17.33-6.67 21.33-21.67c3.58-13.43 22.33-29 23.47-61.33.64-18.24-19.57-37.12-43.19-37.12z" fill="#e6b77e"/>
-                        <radialGradient id="ear-grad-b" cx="62.235" cy="55.251" gradientTransform="matrix(1 0 0 1.345 0 -19.063)" gradientUnits="userSpaceOnUse" r="32.315">
-                            <stop offset=".6" stop-color="#f9ddbd"/>
-                            <stop offset="1" stop-color="#edc391"/>
-                        </radialGradient>
-                        <path d="M94.89 43.79c.47-13.55-14.36-27.58-31.71-27.58S26.07 34.88 38 60.88c3.05 6.65 10.37 9.7 12.09 13.85 1.72 4.15-1 8.31-2.01 12.46-1.01 4.19-1.55 7.94 1.56 10.1 7.01 4.85 7.74-10.29 17.24-10.78 9.34-.48 8.46 9.42 13.17-3.59 3.53-9.7 14-15.1 14.84-39.13z" fill="url(#ear-grad-b)"/>
-                        <path d="M48.44 46.28c-.24-.33-.64.17-.43.52 1.59 2.74 4.98 6.6 8.58 7.48 5.29 1.29 10.96 3.23 14.14 8.12 6.49 9.98 2.33 21.48-8.46 24.63-1.8.52-1.49 1.16.31.63 10.92-3.18 17.44-12.9 12.81-23.93-5.52-13.17-19.16-6.49-26.95-17.45z" opacity="0.6" fill="#e6b77e"/>
-                        <g opacity="0.6">
-                            <path d="M36.72 35.07S51.3 16.01 71.67 22.14C81.22 25.01 88.94 34.08 90.41 44c1.66 11.25-11.46 40.31-11.46 40.31l3.28-4.64s16.26-24.24 12.26-39.12C84.79 4.4 46.74 15.4 41.14 27.41c-2.8 6.03-4.42 7.66-4.42 7.66z" fill="#e6b77e"/>
-                        </g>
-                        <defs>
-                            <path id="ear-clip-shape" d="M94.89 44.79c.47-13.55-14.36-27.58-31.71-27.58S26.07 35.88 38 61.88c3.05 6.65 10.03 7.43 12.09 13.85 2.01 6.26-.96 8.52-1.96 12.68-1.01 4.19-1.59 7.73 1.52 9.88 7.01 4.85 7.74-10.29 17.24-10.78 9.34-.48 8.46 9.42 13.17-3.59 3.52-9.7 13.99-15.1 14.83-39.13z"/>
-                        </defs>
-                        <clipPath id="ear-clip">
-                            <use href="#ear-clip-shape" overflow="visible"/>
-                        </clipPath>
-                        <g clip-path="url(#ear-clip)">
-                            <path d="M53.82 71.15c-1.6-2.59-6.67-6.35-11.75-3.44-2.42 1.39 4.3 17.19 5.59 19.2.26.41.4 1.23 2.44.43 1.8-.71 4.18-3.11 4.83-5.82.77-3.27.9-7.1-1.11-10.37z" fill="#e6b77e"/>
-                        </g>
-                    </g>
-                    <polygon fill="#2f6b45" points="0,0 0,0 0,0" opacity="0"/>`;
-                observerGroup.appendChild(g);
-                return { g, ear: g.querySelector('.ear-flip'), arrow: g.querySelector('polygon') };
-            }
-
-            // 每帧只更新观察者的位置、镜像和运动方向箭头
-            function drawObserver() {
-                observerNode.setAttribute('transform', `translate(${observer.x},${observer.y})`);
-
-                // 耳朵在喇叭左侧时水平镜像，正对声源
-                const flipped = observer.x < source.x;
-                if (flipped !== lastEarFlipped) {
-                    lastEarFlipped = flipped;
-                    observerEarGroup.setAttribute('transform',
-                        `${flipped ? 'scale(-1,1) ' : ''}scale(0.7) translate(-64,-64)`);
-                }
-
-                if (lastObserverDir !== observer.direction) {
-                    lastObserverDir = observer.direction;
-                    if (observer.direction === 1) {
-                        observerArrow.setAttribute('points', '-46,0 -32,-10 -32,10');
-                        observerArrow.setAttribute('opacity', '1');
-                    } else if (observer.direction === 2) {
-                        observerArrow.setAttribute('points', '46,0 32,-10 32,10');
-                        observerArrow.setAttribute('opacity', '1');
-                    } else {
-                        observerArrow.setAttribute('opacity', '0');
-                    }
-                }
-            }
-
-            // 初始化声源与观察者的 SVG 节点（只执行一次）
-            function initStaticNodes() {
-                const s = buildSourceNode();
-                sourceNode = s.g;
-                sourceArrow = s.arrow;
-
-                const o = buildObserverNode();
-                observerNode = o.g;
-                observerEarGroup = o.ear;
-                observerArrow = o.arrow;
-            }
-
-            // 动画循环
-            function animate(currentTime) {
-                if (!lastTime) lastTime = currentTime;
-                // 限制单帧时间步长：页面切到后台或卡顿时不会一次跳进很多秒，
-                // 否则波前会瞬间"追上"观察者，造成还没传播到就听到声音
-                const deltaTime = Math.min((currentTime - lastTime) / 1000, 0.05);
-                lastTime = currentTime;
-
-                if (isPlaying) {
-                    params.time += deltaTime;
-
-                    if (dragState.target !== 'source') advanceSource(deltaTime);
-
-
-                    // 根据方向移动观察者
-                    if (observer.direction === 1) {
-                        observer.x -= params.observerSpeed * deltaTime;
-                        // 到达左边界自动向右
-                        if (observer.x <= 20) {
-                            observer.x = 20;
-                            observer.direction = 2;
-                        }
-                    } else if (observer.direction === 2) {
-                        observer.x += params.observerSpeed * deltaTime;
-                        // 到达右边界自动向左
-                        if (observer.x >= 1000 - 20) {
-                            observer.x = 1000 - 20;
-                            observer.direction = 1;
-                        }
-                    }
-
-                    // 按抽稀后的可见频率发声：真实 1000 Hz ÷ visualScale 200 = 每秒 5 个可见波前，
-                    // 即每 0.2 s 一个圈。频率调高 → 发声间隔变短 → 波前更密（波长 λ = v/f 变短）。
-                    // 拖动声源时不发声，松手后才从新位置重新开始，避免沿着拖动轨迹拖出一串无意义的波前。
-                    if (dragState.target !== 'source' &&
-                        (waves.length === 0 || (params.time - waves[waves.length - 1].timeCreated) >= (1 / (params.frequency / params.visualScale)))) {
-                        generateWave();
-                    }
-
-                    // 更新声波
-                    updateWaves();
-                }
-
-                // 拖动速度衰减：只要手指/鼠标停止移动（或已松手）都衰减到 0，
-                // 这样拖住耳朵原地不动时速度归零，接收频率回到声源频率
-                if ((observerDragVel.vx !== 0 || observerDragVel.vy !== 0) &&
-                    (performance.now() - dragState.lastMoveT > 80)) {
-                    const decay = Math.exp(-deltaTime * 8);
-                    observerDragVel.vx *= decay;
-                    observerDragVel.vy *= decay;
-                    if (Math.hypot(observerDragVel.vx, observerDragVel.vy) < 2) {
-                        observerDragVel.vx = 0;
-                        observerDragVel.vy = 0;
-                    }
-                }
-
-                // 更新控制面板显示（包括实时频率计算）
-                updateControls();
-
-                // 更新声音：音调随几何实时变化（靠近变高、远离变低，超音速时在锥面扫过处突变）
-                updateSound();
-
-                // 更新按钮高亮状态（当声源/观察者反弹时）
-                updateDirectionButtons();
-                updateObserverDirectionButtons();
-
-                // 绘制声波
-                drawWaves();
-
-                // 绘制观察者
-                drawObserver();
-
-                // 绘制声源
-                drawSource();
-
-                animationId = requestAnimationFrame(animate);
-            }
-
-            // 开始动画
-            function startAnimation() {
-                if (!animationId) {
-                    lastTime = 0;
-                    animationId = requestAnimationFrame(animate);
-                }
-            }
-
-            // 停止动画
-            function stopAnimation() {
-                if (animationId) {
-                    cancelAnimationFrame(animationId);
-                    animationId = null;
-                }
-            }
-
-            // 重置动画
-            function resetAnimation() {
-                stopAnimation();
-                
-                // 重置参数
-                params.time = 0;
-                waves.length = 0;
-                emissionHistory.length = 0;
-                
-                // 重置播放状态：重置后为暂停，点击播放才开始产生波形
-                isPlaying = false;
-                updatePlayPauseUI(false);
-                
-                // 重置声源位置
-                source.x = 500;
-                source.y = 400;
-                source.direction = 0;
-                
-                // 重置观察者位置
-                observer.x = 800;
-                observer.y = 400;
-                observer.direction = 0;
-                observerDragVel.vx = 0;
-                observerDragVel.vy = 0;
-                
-                // 重置方向按钮状态
-                updateDirectionButtons();
-                updateObserverDirectionButtons();
-                
-                // 清空波前（声源/观察者的节点是常驻的，不能清空）
-                wavesGroup.innerHTML = '';
-                
-                // 重启动画
-                startAnimation();
-            }
-
-            // 更新播放/暂停按钮的文字与图标
-            function updatePlayPauseUI(playing) {
-                const label = document.getElementById('play-pause-text');
-                const playIcon = document.getElementById('play-icon');
-                const pauseIcon = document.getElementById('pause-icon');
-                if (label) label.textContent = playing ? '暂停' : '播放';
-                if (playIcon) playIcon.style.display = playing ? 'none' : '';
-                if (pauseIcon) pauseIcon.style.display = playing ? '' : 'none';
-            }
-
-            // 更新控制面板显示
-            function updateControls() {
-                document.getElementById('speed-value').textContent = `${Math.round(params.sourceSpeed * MPS_PER_PX)} m/s`;
-                document.getElementById('frequency-value').textContent = `${params.frequency} Hz`;
-
-                // 观察者速度显示 = 按钮控制速度 + 拖动耳朵的瞬时速度（合速度的大小）
-                const observerVx = (observer.direction === 1 ? -params.observerSpeed :
-                                    observer.direction === 2 ? params.observerSpeed : 0) + observerDragVel.vx;
-                const observerVy = observerDragVel.vy;
-                const observerSpeedEl = document.getElementById('observer-speed-value');
-                // 未选择运动方向时（观察者静止），仍显示滑块设定的速度，方便调参时看到数值变化
-                const shownSpeed = (observer.direction === 0 && dragState.target !== 'observer')
-                    ? params.observerSpeed
-                    : Math.hypot(observerVx, observerVy);
-                observerSpeedEl.textContent = `${Math.round(shownSpeed * MPS_PER_PX)} m/s`;
-                // 拖动耳朵时高亮显示，松手后恢复
-                observerSpeedEl.style.color = dragState.target === 'observer' ? '#1976D2' : '';
-
-                const doppler = getDoppler();
-                document.getElementById('source-frequency-value').textContent = params.frequency + ' Hz';
-                const frequencies = doppler.branches.map(branch => branch.frequency);
-                const singular = frequencies.some(frequency => !Number.isFinite(frequency));
-                const observed = document.getElementById('observed-frequency-value');
-                observed.textContent = !doppler.reached ? '—' : singular ? '压缩面（奇异）' :
-                    frequencies.map(frequency => Math.round(frequency)).join(' + ') + ' Hz';
-                observed.style.fontSize = frequencies.length > 1 || singular ? '30px' : '';
-                observed.title = '多个频率表示不同发射时刻的波列同时到达；压缩面处理想模型无有限频率。声音仅播放可听范围内的分支。';
-                document.getElementById('received-wave-rate').textContent = !doppler.reached ? '—' :
-                    singular ? '压缩面（无有限值）' :
-                    frequencies.map(frequency => Math.round(frequency)).join(' + ') + ' 个/秒';
-            }
-
-
-
-            // 更新声源方向按钮状态
-            function updateDirectionButtons() {
-                const leftButton = document.getElementById('left-button');
-                const rightButton = document.getElementById('right-button');
-
-                // 移除禁用状态
-                leftButton.disabled = false;
-                rightButton.disabled = false;
-
-                // 移除所有活动状态
-                leftButton.classList.remove('active');
-                rightButton.classList.remove('active');
-
-                // 设置当前方向的活动状态
-                if (source.direction === 1) {
-                    leftButton.classList.add('active');
-                } else if (source.direction === 2) {
-                    rightButton.classList.add('active');
-                }
-            }
-
-            // 更新观察者方向按钮状态
-            function updateObserverDirectionButtons() {
-                const leftButton = document.getElementById('observer-left-button');
-                const rightButton = document.getElementById('observer-right-button');
-
-                // 移除禁用状态
-                leftButton.disabled = false;
-                rightButton.disabled = false;
-
-                // 移除所有活动状态
-                leftButton.classList.remove('active');
-                rightButton.classList.remove('active');
-
-                // 设置当前方向的活动状态
-                if (observer.direction === 1) {
-                    leftButton.classList.add('active');
-                } else if (observer.direction === 2) {
-                    rightButton.classList.add('active');
-                }
-            }
-
-            // 初始化控制面板事件
-            function initControls() {
-                // 移动速度滑块（界面单位 m/s，内部换算为 px/s 用于动画）
-                const speedSlider = document.getElementById('speed-slider');
-                speedSlider.addEventListener('input', function(e) {
-                    params.sourceSpeed = Number(e.target.value) / MPS_PER_PX;
-                    updateControls();
-                });
-
-                // 观察者移动速度滑块
-                const observerSpeedSlider = document.getElementById('observer-speed-slider');
-                observerSpeedSlider.addEventListener('input', function(e) {
-                    params.observerSpeed = Number(e.target.value) / MPS_PER_PX;
-                    updateControls();
-                });
-
-                // 频率滑块
-                const frequencySlider = document.getElementById('frequency-slider');
-                frequencySlider.addEventListener('input', function(e) {
-                    params.frequency = parseFloat(e.target.value);
-                    updateControls();
-                });
-
-                // 波速由介质决定，与频率无关（同一介质里不同音调的声速几乎相同），所以调频率时不动波速。
-                // 由 λ = v/f：频率越高 → 波长越短 → 画面上相邻波前越密，音调也越高
-
-                // 声源方向控制按钮
-                const leftButton = document.getElementById('left-button');
-                const rightButton = document.getElementById('right-button');
-
-                leftButton.addEventListener('click', function() {
-                    if (source.direction === 0) {
-                        // 静止时点击：开始向左运动
-                        source.direction = 1;
-                    } else if (source.direction === 1) {
-                        // 向左运动时点击：停止
-                        source.direction = 0;
-                    } else {
-                        // 向右运动时点击：切换为向左
-                        source.direction = 1;
-                    }
-                    updateDirectionButtons();
-                });
-
-                rightButton.addEventListener('click', function() {
-                    if (source.direction === 0) {
-                        // 静止时点击：开始向右运动
-                        source.direction = 2;
-                    } else if (source.direction === 2) {
-                        // 向右运动时点击：停止
-                        source.direction = 0;
-                    } else {
-                        // 向左运动时点击：切换为向右
-                        source.direction = 2;
-                    }
-                    updateDirectionButtons();
-                });
-
-                // 观察者方向控制按钮
-                const observerLeftButton = document.getElementById('observer-left-button');
-                const observerRightButton = document.getElementById('observer-right-button');
-
-                observerLeftButton.addEventListener('click', function() {
-                    if (observer.direction === 0) {
-                        // 静止时点击：开始向左运动
-                        observer.direction = 1;
-                    } else if (observer.direction === 1) {
-                        // 向左运动时点击：停止
-                        observer.direction = 0;
-                    } else {
-                        // 向右运动时点击：切换为向左
-                        observer.direction = 1;
-                    }
-                    updateObserverDirectionButtons();
-                });
-
-                observerRightButton.addEventListener('click', function() {
-                    if (observer.direction === 0) {
-                        // 静止时点击：开始向右运动
-                        observer.direction = 2;
-                    } else if (observer.direction === 2) {
-                        // 向右运动时点击：停止
-                        observer.direction = 0;
-                    } else {
-                        // 向左运动时点击：切换为向右
-                        observer.direction = 2;
-                    }
-                    updateObserverDirectionButtons();
-                });
-
-                // 播放/暂停切换按钮
-                document.getElementById('play-pause-button').addEventListener('click', function() {
-                    isPlaying = !isPlaying;
-                    updatePlayPauseUI(isPlaying);
-                });
-
-                // 重置按钮
-                document.getElementById('reset-button').addEventListener('click', resetAnimation);
-
-                // 声音开关
-                const soundToggle = document.getElementById('sound-toggle');
-                soundToggle.addEventListener('click', function() {
-                    sound.enabled = !sound.enabled;
-                    soundToggle.classList.toggle('on', sound.enabled);
-                    soundToggle.setAttribute('aria-checked', sound.enabled ? 'true' : 'false');
-                    if (sound.enabled) {
-                        startSound();
-                    } else {
-                        stopSound();
-                    }
-                });
-            }
-
-            // 拖动声源与观察者
-            const dragState = { target: null, lastX: 0, lastY: 0, lastT: 0, lastMoveT: 0 };
-
-            function toSvgPoint(event) {
-                const matrix = svg.getScreenCTM();
-                if (!matrix) return null;
-                const point = svg.createSVGPoint();
-                point.x = event.clientX;
-                point.y = event.clientY;
-                return point.matrixTransform(matrix.inverse());
-            }
-
-            function pickDragTarget(pt) {
-                const dSource = Math.hypot(pt.x - source.x, pt.y - source.y);
-                const dObserver = Math.hypot(pt.x - observer.x, pt.y - observer.y);
-                if (dSource <= 32 && dSource <= dObserver) return 'source';
-                if (dObserver <= 40) return 'observer';
-                return null;
-            }
-
-            function initDrag() {
-                svg.addEventListener('pointerdown', function(e) {
-                    const pt = toSvgPoint(e);
-                    if (!pt) return;
-                    const target = pickDragTarget(pt);
-                    if (!target) return;
-
-                    dragState.target = target;
-                    dragState.lastX = pt.x;
-                    dragState.lastY = pt.y;
-                    dragState.lastT = e.timeStamp;
-                    dragState.lastMoveT = performance.now();
-                    // 拖动时停止自动移动
-                    if (target === 'source') {
-                        source.direction = 0;
-                        // 拖动音源时清空之前绘制的所有波形：松手后从新位置重新产生波前，
-                        // 耳朵会先静默，直到新波前真实传播到达，符合物理上"位置突变"的效果
-                        waves.length = 0;
-                        emissionHistory.length = 0;
-                        wavesGroup.innerHTML = '';
-                    } else {
-                        observer.direction = 0;
-                        observerDragVel.vx = 0;
-                        observerDragVel.vy = 0;
-                    }
-                    updateDirectionButtons();
-                    updateObserverDirectionButtons();
-
-                    svg.style.cursor = 'grabbing';
-                    if (svg.setPointerCapture) {
-                        try {
-                            svg.setPointerCapture(e.pointerId);
-                        } catch (err) {
-                            // 指针无法捕获时仍可依靠 pointermove 拖动
-                        }
-                    }
-                    e.preventDefault();
-                });
-
-                svg.addEventListener('pointermove', function(e) {
-                    const pt = toSvgPoint(e);
-                    if (!pt) return;
-
-                    if (dragState.target) {
-                        const x = Math.min(980, Math.max(20, pt.x));
-                        const y = Math.min(770, Math.max(30, pt.y));
-                        if (dragState.target === 'source') {
-                            source.x = x;
-                            source.y = y;
-                        } else {
-                            // 由「位移 / 时间步长」估算拖动速度；滤掉异常间隔（<5ms 抖动或 >0.5s 卡顿），
-                            // 再做 0.55/0.45 的指数平滑抑制鼠标毛刺——该速度直接进入多普勒公式，
-                            // 抖动会让音调抽搐，所以必须先平滑再使用
-                            const dt = (e.timeStamp - dragState.lastT) / 1000;
-                            if (dt > 0.005 && dt < 0.5) {
-                                const nvx = (x - dragState.lastX) / dt * DRAG_VEL_SCALE;
-                                const nvy = (y - dragState.lastY) / dt * DRAG_VEL_SCALE;
-                                observerDragVel.vx = observerDragVel.vx * 0.55 + nvx * 0.45;
-                                observerDragVel.vy = observerDragVel.vy * 0.55 + nvy * 0.45;
-                            }
-                            observer.x = x;
-                            observer.y = y;
-                            dragState.lastMoveT = performance.now();
-                        }
-                        dragState.lastX = x;
-                        dragState.lastY = y;
-                        dragState.lastT = e.timeStamp;
-                        e.preventDefault();
-                        return;
-                    }
-
-                    // 悬停在图标上时显示可拖动光标
-                    svg.style.cursor = pickDragTarget(pt) ? 'grab' : 'default';
-                });
-
-                function endDrag(e) {
-                    if (!dragState.target) return;
-                    dragState.target = null;
-                    svg.style.cursor = 'default';
-                    if (svg.releasePointerCapture) {
-                        try {
-                            svg.releasePointerCapture(e.pointerId);
-                        } catch (err) {
-                            // 指针未捕获时忽略
-                        }
-                    }
-                }
-
-                svg.addEventListener('pointerup', endDrag);
-                svg.addEventListener('pointercancel', endDrag);
-            }
-
-            // 初始化
-            function init() {
-                initStaticNodes();
-                initControls();
-                initDrag();
-                updateControls();
-                updateDirectionButtons();
-                updateObserverDirectionButtons();
-                // 初始暂停，按钮显示"播放"图标与文字
-                updatePlayPauseUI(false);
-                startAnimation();
-            }
-
-            // 启动应用
-            init();
-        });
-    </script>
+<header><div class="frame top">
+ <div class="brand"><svg width="38" height="38" viewBox="0 0 46 46" fill="none" stroke="#0b7969" stroke-width="2.2"><ellipse rx="10" ry="22" cx="23" cy="23" transform="rotate(50 23 23)"/><ellipse rx="10" ry="22" cx="23" cy="23" transform="rotate(-50 23 23)"/><circle cx="23" cy="23" r="4.1" fill="#0b7969"/><circle cx="40" cy="34" r="4.2" fill="#ed9653" stroke="#fff" stroke-width="1.3"/></svg>物理实验室</div>
+ <button id="menu" class="soft" data-i="grid" hidden>实验目录</button>
+ <div class="push"></div>
+ <button id="logs" data-i="book" title="查看实验记录">记录表<span id="count" hidden>0</span></button>
+ <button id="wide" data-i="full" title="投屏演示" aria-label="投屏演示">投屏</button>
+</div></header>
+<main class="frame">
+ <section class="heading"><div><div class="titleline"><h1></h1><span id="category"></span></div><p id="question"></p></div>
+ <div class="sequence" hidden><button id="prev" aria-label="上一个实验" data-i="prev"></button><span id="position"></span><button id="next" aria-label="下一个实验" data-i="next"></button></div>
+ </section>
+ <div class="desk">
+ <section class="display">
+  <div class="plot"><canvas id="screen" width="900" height="530" role="img"></canvas></div>
+  <div id="values"></div>
+  <div class="transport"><button id="play" title="播放或暂停（空格键）" aria-label="播放"></button><button class="step" id="begin" data-i="start" title="回到起点" aria-label="回到起点"></button><button class="step" id="frame" data-i="frame" title="向前一帧" aria-label="向前一帧"></button><input type="range" id="time" aria-label="演示进度" min="0" max="1000" step="1" value="0"><output id="clock"></output><button id="rate" title="更改播放倍速" aria-label="更改播放倍速">1×</button></div>
+ </section>
+ <aside>
+  <div class="sidehead"><h2>实验参数</h2><button id="reset" data-i="reset">重置</button></div>
+  <div id="controls"></div>
+  <div id="checks"></div>
+  <div class="cases"><h3>对比情景</h3><div id="presets"></div></div>
+  <button id="record" class="primary" data-i="add">记录本次数据</button>
+ </aside>
+ </div>
+ <section class="notes"><div><h2><span data-i="target"></span>动手试一试</h2><p id="task"></p></div>
+ <div><h2><span data-i="fx"></span>物理关系</h2><div id="formula"></div><details><summary>查看原理与模型假设</summary><p id="model"></p></details></div>
+ </section>
+ <footer><span>物理实验室</span><span id="keyTip">空格键播放或暂停　·　方向键逐帧观察</span><button id="saveLab" data-i="download">保存本实验 HTML</button></footer>
+</main>
+<button id="exit" aria-label="退出投屏" data-i="exit">退出投屏</button>
+<dialog id="chooser"><div class="dhead"><h2>实验目录</h2><button aria-label="关闭目录" data-i="close" data-close></button></div><div id="options"></div></dialog>
+<dialog id="data"><div class="dhead"><h2>实验记录</h2><button aria-label="关闭记录表" data-i="close" data-close></button></div>
+<p id="subject"></p>
+<div class="scroller"><table></table></div><div id="empty">点击“记录本次数据”，保存当前参数和画面读数。</div>
+<div class="dfoot"><button id="clear">清空本实验记录</button><button id="csv" data-i="download" class="primary">导出 CSV</button></div>
+<p class="hint">记录仅保存在当前页面中。关闭或刷新前请导出数据。</p></dialog>
+<div id="toast" role="status"></div>
+<script id="engine">'use strict';
+const INK='#eef6fc',DIM='#a2bdcd',MINT='#57dfc0',SKY='#76bcff',GOLD='#ffc16c',CORAL='#ff897f',LILAC='#b3a0ff',GRID='#284456',BG='#0b2130',TAU=2*Math.PI;
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+const fmt=(x,n=2)=>Math.abs(x)<0.5*Math.pow(10,-n)?(0).toFixed(n):Number(x).toFixed(n);
+const labs=[];function register(l){labs.push(l)}
+function line(g,x1,y1,x2,y2,color=INK,width=2,dash=[]){
+ g.beginPath();g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);
+}
+function arrow(g,x1,y1,x2,y2,color=INK,width=3,tip=12){
+ const a=Math.atan2(y2-y1,x2-x1),d=Math.hypot(y2-y1,x2-x1);if(d<0.6)return;
+ tip=Math.min(tip,d*.8);const dx=tip*Math.cos(a),dy=tip*Math.sin(a);
+ line(g,x1,y1,x2-dx*.64,y2-dy*.64,color,width);
+ g.fillStyle=color;g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-dx+dy*.48,y2-dy-dx*.48);g.lineTo(x2-.76*dx,y2-.76*dy);g.lineTo(x2-dx-dy*.48,y2-dy+dx*.48);g.closePath();g.fill();
+}
+function dot(g,x,y,r,fill,stroke=null,lw=2){
+ g.beginPath();g.arc(x,y,Math.max(0,r),0,TAU);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}
+}
+function txt(g,str,x,y,color=INK,size=20,align='center',weight=500){
+ g.font=weight+' '+size+'px "Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillStyle=color;g.fillText(str,x,y)
+}
+function box(g,x,y,w,h,r,fill,stroke=null,lw=1){
+ g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}
+}
+function path(g,arr,color=INK,lw=2,dash=[]){if(!arr.length)return;g.beginPath();g.strokeStyle=color;g.lineWidth=lw;g.setLineDash(dash);g.moveTo(...arr[0]);for(let i=1;i<arr.length;i++)g.lineTo(...arr[i]);g.stroke();g.setLineDash([])}
+function board(g){
+ const p=g.createLinearGradient(0,0,900,530);p.addColorStop(0,'#102e3e');p.addColorStop(1,'#091e2c');g.fillStyle=p;g.fillRect(0,0,900,530);
+ for(let x=0;x<=900;x+=30)line(g,x,0,x,530,'#739cb612',1);
+ for(let y=0;y<=530;y+=30)line(g,0,y,900,y,'#739cb612',1);
+ g.lineJoin='round';g.lineCap='round';
+}</script>
+<script id="experiments">register({
+  id:'28', title:'多普勒效应', cat:'振动与波',
+  question:'同一声源，为什么前后两人听到的音调不同？',
+  controls:[['v','声源速度',0,200,5,125,'m/s'],['f','声源频率',160,280,5,190,'Hz'],['c','声速',320,360,5,340,'m/s']],
+  toggles:[['marks','标出波长',true],['centers','发射位置',false]],
+  presets:[['静止声源',{v:0}],['向右移动',{v:100,centers:true}],['高速接近',{v:200,f:200}]],
+  formula:'f甲 = fc/(c + v)　　f乙 = fc/(c − v)',
+  try:'先让声源静止，再增大它向右的速度。数一数相同时间内两处的波峰，哪一边的音调升高了？',
+  model:'介质和两个接收器静止，声源在两者所在直线上以恒定速度持续发声。每个波峰从发射点以声速向外传播，当声源右移时，前方波长缩短，后方波长变长。下图比较同一时段的归一化声压，不计衰减。',
+  duration:()=>0.04, speed:0.004, at:0.595,
+  draw(g,s,t){
+    const {v,f,c}=s, k=36, y=207, xs=450+k*v*(t-.02), phase=t*f-Math.floor(t*f);
+    const leftFreq=f*c/(c+v), rightFreq=f*c/(c-v);
+    const ring=(x,yy,r,color,lw)=>{
+      g.beginPath();g.arc(x,yy,r,0,TAU);g.lineWidth=lw;g.strokeStyle=color;g.stroke();
+    };
+    const header=(x,color,who,freq)=>{
+      dot(g,x-95,39,5,color);
+      txt(g,who,x-80,39,INK,20,'left',600);
+      txt(g,freq+' Hz',x+94,39,color,21,'right',600);
+    };
+    header(134,SKY,'甲',fmt(leftFreq,1));header(450,GOLD,'声源',fmt(f,0));header(766,MINT,'乙',fmt(rightFreq,1));
+    line(g,26,69,874,69,GRID,1);
+    g.save();
+    g.beginPath();g.rect(22,70,856,283);g.clip();
+    const fade=g.createLinearGradient(0,70,0,353);
+    fade.addColorStop(0,'#0c2638');fade.addColorStop(.5,'#0d3041');fade.addColorStop(1,'#0b2130');
+    g.fillStyle=fade;g.fillRect(22,70,856,283);
+    const grad=g.createLinearGradient(xs-66,0,xs+66,0);
+    grad.addColorStop(0,SKY);grad.addColorStop(.5,'#adf1ee');grad.addColorStop(1,MINT);
+    const maxAge=Math.hypot(856,147)/k/(c-v);
+    for(let i=Math.ceil(maxAge*f);i>=0;i--){
+      const age=(i+phase)/f, radius=age*c*k, xc=xs-v*age*k;
+      if(radius<.01)continue;
+      g.globalAlpha=clamp(1-radius/2300,.35,.87);
+      ring(xc,y,radius,grad,2.2);
+      if(s.centers && xc>23 && v>0){g.globalAlpha=1;dot(g,xc,y,3.5,GOLD,BG,1);}
+    }
+    g.globalAlpha=1;line(g,36,y,864,y,'#cee6ff66',1,[6,6]);
+    g.restore();
+    for(const dir of [-1,1]){
+      const color=dir===1?MINT:SKY, x=450+dir*360;
+      const received=f*(t-Math.abs(xs-x)/k/(c-dir*v)), freq=dir===1?rightFreq:leftFreq;
+      const hit=.5+.5*Math.cos(TAU*received);
+      line(g,x,y+15,x,y+32,DIM,4);
+      line(g,x-15,y+32,x+15,y+32,DIM,4);
+      dot(g,x,y,19+6*hit,color+'25');
+      dot(g,x,y,17,BG,color,2);
+      dot(g,x,y,5+6*hit,color);
+      box(g,x-26,y-71,52,32,8,'#0a1a28e8',color+'80');
+      txt(g,dir===1?'乙':'甲',x,y-55,color,20,'center',600);
+      if(s.marks){
+        const w=(c-dir*v)/f, a=xs+dir*k*w*phase, b=a+dir*k*w;
+        const by=281,bx=clamp((a+b)/2,101,799),tag=dir<0?Math.min(bx,xs-77):Math.max(bx,xs+77);
+        for(const u of [a,b]){
+          line(g,u,y+8,u,by-5,color+'99',1.25,[4,5]);
+          line(g,u,by-6,u,by+6,color,2.5);
+        }
+        line(g,a,by,b,by,color,2.5);
+        line(g,(a+b)/2,by+3,tag,by+21,color+'ab',1.2);
+        box(g,tag-69,by+20,138,36,8,'#091e2df5',color+'55');
+        txt(g,'λ = '+fmt(w,2)+' m',tag,by+38,color,19);
+      }
+      const x0=dir===1?466:26, w=408,y0=452;
+      box(g,x0,365,w,142,12,'#0b1c2c',GRID,1.5);
+      dot(g,x0+21,389,4,color);
+      txt(g,dir===1?'乙处声压':'甲处声压',x0+35,389,INK,19,'left',600);
+      txt(g,'最近 12 ms',x0+w-17,389,DIM,17,'right');
+      for(let i=0;i<=6;i++){
+        const u=x0+18+i*(w-36)/6;
+        line(g,u,411,u,492,GRID,1,[3,4]);
+      }
+      line(g,x0+18,y0,x0+w-18,y0,'#62879a',1);
+      const trace=[];
+      for(let i=0;i<=370;i++){
+        const q=i/370, cycles=received-.012*(1-q)*freq;
+        trace.push([x0+18+(w-36)*q,y0-34*Math.cos(TAU*cycles)]);
+      }
+      path(g,trace,color,2.6);dot(g,trace[370][0],trace[370][1],4,color);
+    }
+    g.save();g.shadowColor=GOLD;g.shadowBlur=15;dot(g,xs,y,12,GOLD);g.restore();
+    dot(g,xs,y,6,'#fff0bf');ring(xs,y,17,GOLD,1.5);
+    box(g,xs-75,100,150,38,8,'#081b29f2',GOLD+'99');
+    txt(g,v?'v = '+fmt(v,0)+' m/s':'声源静止',xs,119,GOLD,20,'center',600);
+    if(v)arrow(g,xs,y-40,xs+32+v*.31,y-40,GOLD,3.5,11);
+    line(g,xs,139,xs,y-18,GOLD,1.5,[4,4]);
+    return [['甲接收频率',fmt(leftFreq,1),'Hz',SKY],['声源频率',fmt(f,0),'Hz',GOLD],['乙接收频率',fmt(rightFreq,1),'Hz',MINT]];
+  }
+});</script>
+<script id="studio">(()=>{
+ const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+ const art={
+ grid:'<rect x="3" y="3" height="7" width="7" rx="1"/><rect x="14" y="3" height="7" width="7" rx="1"/><rect x="3" y="14" height="7" width="7" rx="1"/><rect x="14" y="14" height="7" width="7" rx="1"/>',
+ full:'<path d="M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6"/>',
+ exit:'<path d="M9 3v6H3M15 3v6h6M3 15h6v6M15 21v-6h6"/>',
+ add:'<path d="M12 4v16M4 12h16"/>',
+ book:'<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M10 8h6M10 12h4"/>',
+ play:'<path d="M6 4L20 12 6 20Z" fill="currentColor"/>',
+ pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+ start:'<path d="M5 5v14M19 5L9 12l10 7Z" fill="currentColor"/>',
+ frame:'<path d="M19 5v14M5 5l10 7L5 19Z" fill="currentColor"/>',
+ prev:'<path d="m15 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>',
+ reset:'<path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/>',
+ download:'<path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M23 12h-4M12 23v-4M1 12h4"/>',
+ fx:'<path d="M5 20q4 1 5-8t5-8M6 10h8M14 13l6 7M20 13l-6 7"/>',
+ close:'<path d="M5 5l14 14M19 5 5 19"/>'
+ };
+ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" width="21" height="21" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9">'+art[k]+'</svg>';
+ const canvas=$('#screen'),g=canvas.getContext('2d'),timeline=$('#time'),dlg=$('#data'),chooser=$('#chooser');
+ const records=new Map(),single=labs.length===1,states={},rates=[1,1.5,2,.25,.5,.75];
+ let previewFrame=true,lab,s,progress,playing=false,request=0,last,index,readouts,rate=0,msgId,taps=0;
+ const defaultS=l=>Object.fromEntries([...l.controls.map(a=>[a[0],a[5]]),...l.toggles.map(a=>[a[0],a[2]])]);
+ const speedUnit=()=>lab.unit||'s';
+ const isDemo=()=>['29','40','50','52','54','55'].includes(lab.id);
+ const timeText=()=>isDemo()?Math.round(progress*100)+'%':lab.id==='28'?fmt(progress*lab.duration(s)*1000,2)+' ms':fmt(progress*lab.duration(s),lab.unit?2:3)+' '+speedUnit();
+ const clockTitle=()=>isDemo()?'演示进度':'物理时间';
+ const number=(n,step)=>Number(n.toFixed((String(step).split('.')[1]||'').length));
+ const paint=el=>el.style.setProperty('--pct',((el.value-el.min)/(el.max-el.min)*100)+'%');
+ function say(msg){const toast=$('#toast');toast.textContent=msg;toast.classList.add('on');clearTimeout(msgId);msgId=setTimeout(()=>toast.classList.remove('on'),2300)}
+ $$('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)));
+ $$('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close());
+ [dlg,chooser].forEach(d=>{d.onclick=e=>{if(e.target===d){let r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}});
+ function render(l,ctx,state,p){
+  ctx.save();ctx.setTransform(ctx.canvas.width/900,0,0,ctx.canvas.height/530,0,0);board(ctx);
+  const r=l.draw(ctx,state,l.duration(state)*p);ctx.restore();return r;
+ }
+ function redraw(){
+  const r=render(lab,g,s,progress);
+  if(!readouts||r.some((a,i)=>a[0]!==readouts[i][0]||a[3]!==readouts[i][3])){
+   $('#values').innerHTML=r.map(([name,v,unit,color])=>`<div class="stat" style="--tone:${color}"><div class="slabel">${name}</div><div class="metric"><span></span><small></small></div></div>`).join('');
+   readouts=null;
+  }
+  const display=$('#values').children;
+  r.forEach(([name,v,u],i)=>{
+   const inner=display[i].lastElementChild;
+   if(!readouts||v!==readouts[i][1])inner.firstElementChild.textContent=v;
+   if(!readouts||u!==readouts[i][2])inner.lastElementChild.textContent=u;
+  });
+  readouts=r;
+  timeline.value=Math.round(progress*1000);paint(timeline);$('#clock').textContent=timeText();timeline.setAttribute('aria-valuetext',timeText());
+ }
+ function size(){
+  const width=canvas.clientWidth;
+  const magnify=Math.min(2,Math.max(1,Math.min(width/900,canvas.clientHeight/530)*(window.devicePixelRatio||1)));
+  canvas.width=Math.round(900*magnify);canvas.height=Math.round(530*magnify);redraw();
+ }
+ function btn(){
+  $('#play').title=previewFrame?'从头播放（空格键）':'播放或暂停（空格键）';$('#play').innerHTML=icon(playing?'pause':progress>=1?'reset':'play');
+  $('#play').setAttribute('aria-label',playing?'暂停':progress>=1?'重播':'播放');
+ }
+ function stop(){playing=false;cancelAnimationFrame(request);btn()}
+ function tick(now){
+  if(!playing)return;
+  const dt=clamp((now-last)/1000,0,.08);last=now;
+  progress+=dt*(lab.speed||1)*rates[rate]/lab.duration(s);
+  if(progress>=1){if(lab.loop)progress%=1;else{progress=1;stop()}}
+  redraw();if(playing)request=requestAnimationFrame(tick);
+ }
+ function play(){
+  if(playing){stop();return}
+  if(progress>=1||previewFrame)progress=0;previewFrame=false;
+  playing=true;last=performance.now();btn();request=requestAnimationFrame(tick)
+ }
+ function seek(p){previewFrame=false;progress=clamp(p,0,1);stop();redraw()}
+ $('#play').onclick=play;$('#begin').onclick=()=>seek(0);$('#frame').onclick=()=>seek(progress+.01);
+ $('#rate').onclick=()=>{rate=(rate+1)%rates.length;$('#rate').textContent=rates[rate]+'×'};
+ timeline.oninput=()=>seek(timeline.value/1000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+ function sync(){
+  for(const [id,name,min,max,step,def,unit,names] of lab.controls){
+   const el=$('#p_'+id);el.value=s[id];paint(el);
+   const show=names?names[s[id]]:number(s[id],step);$('#o_'+id).innerHTML=show+(unit?' <small>'+unit+'</small>':'');el.setAttribute('aria-valuetext',show+' '+unit);
+  }
+  for(const [id] of lab.toggles)$('#p_'+id).checked=s[id];
+  lab.presets.forEach((p,i)=>{
+   const a=Object.assign(defaultS(lab),p[1]);
+   $('#preset'+i).setAttribute('aria-pressed',Object.keys(a).every(k=>a[k]===s[k]));
+  });
+ }
+ function params(){
+  $('#controls').innerHTML=lab.controls.map(([id,name,min,max,step])=>`<label><span class="row">${name}<output id="o_${id}" for="p_${id}"></output></span><input id="p_${id}" aria-label="${name}" type="range" min="${min}" max="${max}" step="${step}"></label>`).join('');
+  $('#checks').innerHTML=lab.toggles.map(([id,name])=>`<label><input id="p_${id}" type="checkbox">${name}</label>`).join('');
+  for(const [id,,, ,step] of lab.controls)$('#p_'+id).oninput=e=>{s[id]=number(+e.target.value,step);sync();redraw()};
+  for(const [id] of lab.toggles)$('#p_'+id).onchange=e=>{s[id]=e.target.checked;sync();redraw()};
+  $('#presets').innerHTML=lab.presets.map(([name],i)=>`<button id="preset${i}">${name}</button>`).join('');
+  lab.presets.forEach(([name,values],i)=>$('#preset'+i).onclick=()=>{s=Object.assign(defaultS(lab),values);sync();seek(lab.at);previewFrame=true;btn()});
+  sync();
+ }
+ $('#reset').onclick=()=>{s=defaultS(lab);rate=0;$('#rate').textContent='1×';sync();seek(0)};
+ function cursor(e){
+  const rect=canvas.getBoundingClientRect(),scale=Math.min(rect.width/900,rect.height/530);
+  let x=(e.clientX-rect.left-rect.width/2)/scale+450;
+  s.cursor=number(clamp((x-203)/30,0,21),.01);sync();redraw();
+ }
+ canvas.onpointerdown=e=>{if(lab.id!=='29')return;canvas.setPointerCapture(e.pointerId);cursor(e)};
+ canvas.onpointermove=e=>{if(lab.id==='29'&&canvas.hasPointerCapture(e.pointerId))cursor(e)};
+ function count(){const n=records.get(lab.id).length;$('#count').hidden=!n;$('#count').textContent=n;$('#record').title='记录本次数据，已记录 '+n+' 组'}
+ function swap(i){
+  if(i<0||i>=labs.length)i=0;
+  if(lab){stop();states[lab.id]={s,progress,rate,previewFrame}}
+  index=i;lab=labs[index];
+  if(!records.has(lab.id))records.set(lab.id,[]);
+  previewFrame=states[lab.id]?.previewFrame??true;s=states[lab.id]?.s||defaultS(lab);progress=states[lab.id]?.progress??lab.at;rate=states[lab.id]?.rate??0;readouts=null;
+  $('h1').textContent=lab.title;$('#question').textContent=lab.question;$('#category').textContent=lab.cat;
+  document.title=lab.title+' · 物理实验室';$('#task').textContent=lab.try;$('#formula').textContent=lab.formula;$('#model').textContent=lab.model;
+  $('#rate').textContent=rates[rate]+'×';$('details').open=false;
+  $('#position').textContent=String(index+1).padStart(2,'0')+' / '+labs.length;
+  $('#menu').hidden=$('.sequence').hidden=single;$('#prev').disabled=index===0;$('#next').disabled=index===labs.length-1;
+  $('#clock').title=clockTitle();canvas.setAttribute('aria-label',lab.title+'，'+lab.question);
+  canvas.classList.toggle('cursor',lab.id==='29');$('#saveLab').hidden=single;
+  params();btn();size();count();
+ }
+ const route=()=>{swap(labs.findIndex(l=>l.id===location.hash.slice(1)));window.scrollTo(0,0)};
+ function openLab(i){if(chooser.open)chooser.close();if(i>=0&&i<labs.length&&i!==index)location.hash=labs[i].id}
+ $('#prev').onclick=()=>openLab(index-1);$('#next').onclick=()=>openLab(index+1);
+ window.addEventListener('hashchange',route);
+ $('#menu').onclick=()=>{
+  stop();
+  const options=$('#options');
+  if(!options.children.length)labs.forEach((l,i)=>{
+   const item=document.createElement('button');item.innerHTML='<canvas width="360" height="212" aria-hidden="true"></canvas><small>'+l.cat+'</small><b>'+l.title+'</b>';
+   render(l,item.firstChild.getContext('2d'),defaultS(l),l.at);item.onclick=()=>openLab(i);
+   options.append(item)
+  });
+  Array.from(options.children).forEach((el,i)=>{el.classList.toggle('active',i===index);el.setAttribute('aria-current',i===index?'true':'false')});
+  chooser.showModal();options.children[index].focus();
+ };
+ $('#record').onclick=()=>{
+  const rows=records.get(lab.id);stop();
+  const row=[[clockTitle(),timeText()]];
+  for(const [id,name,,,step,,unit,names] of lab.controls)row.push([name,names?names[s[id]]:number(s[id],step)+(unit?' '+unit:'')]);
+  for(const [id,name] of lab.toggles)if(['neg','out'].includes(id))row.push([name,s[id]?'是':'否']);
+  for(const [name,n,u] of readouts)if(!row.some(([k])=>k===name))row.push([name,n+(u?' '+u:'')]);
+  if(lab.stats)row.push(...lab.stats(s,lab.duration(s)*progress));
+  rows.push(row);count();say('已记录第 '+rows.length+' 组数据');
+ };
+ function showData(){
+  const list=records.get(lab.id);$('#subject').textContent=lab.title+'　·　'+list.length+' 组数据';
+  $('#empty').hidden=!!list.length;$('#csv').disabled=$('#clear').disabled=!list.length;
+  $('table').innerHTML=list.length?
+   '<thead><tr><th>序号</th>'+list[0].map(x=>'<th>'+x[0]+'</th>').join('')+'</tr></thead><tbody>'+list.map((row,j)=>'<tr><td>'+(j+1)+'</td>'+row.map(x=>'<td>'+x[1]+'</td>').join('')+'</tr>').join('')+'</tbody>':'';
+  taps=0;$('#clear').textContent='清空本实验记录'
+ }
+ $('#logs').onclick=()=>{stop();showData();dlg.showModal()};
+ $('#clear').onclick=()=>{if(!taps){taps=1;$('#clear').textContent='再次点击确认清空';return}records.set(lab.id,[]);count();showData()};
+ function download(body,type,name){
+  const url=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }
+ function csvText(rows){
+  const parts=v=>String(v).trim().replace(/^−/,'-').match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*(.*)$/);
+  const units=rows[0].map((e,k)=>{
+   const p=rows.map(row=>parts(row[k][1])).filter(Boolean);
+   if(p.length&&p.every(pair=>pair[2]===p[0][2]))return p[0][2];
+   return '';
+  });
+  const header=['序号',...rows[0].map((a,i)=>a[0]+(units[i]?' ('+units[i]+')':''))];
+  const lines=[header,...rows.map((row,n)=>[n+1,...row.map((pair,k)=>{
+   const raw=pair[1],v=parts(raw);
+   if(v&&v[2]===units[k])return v[1].replace(/^\+/,'');
+   return raw==='—'?'':String(raw);
+  })])];
+  return '\ufeff'+lines.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ }
+ $('#csv').onclick=()=>download(csvText(records.get(lab.id)),'text/csv;charset=utf-8',lab.title+'-实验记录.csv');
+ function lessonFile(i){
+  const template="\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-CN\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n\u003cmeta name=\"theme-color\" content=\"#f4f7f8\">\n\u003ctitle>\u005f\u005fTITLE\u005f\u005f\u003c/title>\n\u003cstyle id=\"labCSS\">\u005f\u005fCSS\u005f\u005f\u003c/style>\n\u003c/head>\n\u003cbody>\n\u003cheader>\u003cdiv class=\"frame top\">\n \u003cdiv class=\"brand\">\u003csvg width=\"38\" height=\"38\" viewBox=\"0 0 46 46\" fill=\"none\" stroke=\"#0b7969\" stroke-width=\"2.2\">\u003cellipse rx=\"10\" ry=\"22\" cx=\"23\" cy=\"23\" transform=\"rotate(50 23 23)\"/>\u003cellipse rx=\"10\" ry=\"22\" cx=\"23\" cy=\"23\" transform=\"rotate(-50 23 23)\"/>\u003ccircle cx=\"23\" cy=\"23\" r=\"4.1\" fill=\"#0b7969\"/>\u003ccircle cx=\"40\" cy=\"34\" r=\"4.2\" fill=\"#ed9653\" stroke=\"#fff\" stroke-width=\"1.3\"/>\u003c/svg>物理实验室\u003c/div>\n \u003cbutton id=\"menu\" class=\"soft\" data-i=\"grid\" hidden>实验目录\u003c/button>\n \u003cdiv class=\"push\">\u003c/div>\n \u003cbutton id=\"logs\" data-i=\"book\" title=\"查看实验记录\">记录表\u003cspan id=\"count\" hidden>0\u003c/span>\u003c/button>\n \u003cbutton id=\"wide\" data-i=\"full\" title=\"投屏演示\" aria-label=\"投屏演示\">投屏\u003c/button>\n\u003c/div>\u003c/header>\n\u003cmain class=\"frame\">\n \u003csection class=\"heading\">\u003cdiv>\u003cdiv class=\"titleline\">\u003ch1>\u003c/h1>\u003cspan id=\"category\">\u003c/span>\u003c/div>\u003cp id=\"question\">\u003c/p>\u003c/div>\n \u003cdiv class=\"sequence\" hidden>\u003cbutton id=\"prev\" aria-label=\"上一个实验\" data-i=\"prev\">\u003c/button>\u003cspan id=\"position\">\u003c/span>\u003cbutton id=\"next\" aria-label=\"下一个实验\" data-i=\"next\">\u003c/button>\u003c/div>\n \u003c/section>\n \u003cdiv class=\"desk\">\n \u003csection class=\"display\">\n  \u003cdiv class=\"plot\">\u003ccanvas id=\"screen\" width=\"900\" height=\"530\" role=\"img\">\u003c/canvas>\u003c/div>\n  \u003cdiv id=\"values\">\u003c/div>\n  \u003cdiv class=\"transport\">\u003cbutton id=\"play\" title=\"播放或暂停（空格键）\" aria-label=\"播放\">\u003c/button>\u003cbutton class=\"step\" id=\"begin\" data-i=\"start\" title=\"回到起点\" aria-label=\"回到起点\">\u003c/button>\u003cbutton class=\"step\" id=\"frame\" data-i=\"frame\" title=\"向前一帧\" aria-label=\"向前一帧\">\u003c/button>\u003cinput type=\"range\" id=\"time\" aria-label=\"演示进度\" min=\"0\" max=\"1000\" step=\"1\" value=\"0\">\u003coutput id=\"clock\">\u003c/output>\u003cbutton id=\"rate\" title=\"更改播放倍速\" aria-label=\"更改播放倍速\">1×\u003c/button>\u003c/div>\n \u003c/section>\n \u003caside>\n  \u003cdiv class=\"sidehead\">\u003ch2>实验参数\u003c/h2>\u003cbutton id=\"reset\" data-i=\"reset\">重置\u003c/button>\u003c/div>\n  \u003cdiv id=\"controls\">\u003c/div>\n  \u003cdiv id=\"checks\">\u003c/div>\n  \u003cdiv class=\"cases\">\u003ch3>对比情景\u003c/h3>\u003cdiv id=\"presets\">\u003c/div>\u003c/div>\n  \u003cbutton id=\"record\" class=\"primary\" data-i=\"add\">记录本次数据\u003c/button>\n \u003c/aside>\n \u003c/div>\n \u003csection class=\"notes\">\u003cdiv>\u003ch2>\u003cspan data-i=\"target\">\u003c/span>动手试一试\u003c/h2>\u003cp id=\"task\">\u003c/p>\u003c/div>\n \u003cdiv>\u003ch2>\u003cspan data-i=\"fx\">\u003c/span>物理关系\u003c/h2>\u003cdiv id=\"formula\">\u003c/div>\u003cdetails>\u003csummary>查看原理与模型假设\u003c/summary>\u003cp id=\"model\">\u003c/p>\u003c/details>\u003c/div>\n \u003c/section>\n \u003cfooter>\u003cspan>物理实验室\u003c/span>\u003cspan id=\"keyTip\">空格键播放或暂停　·　方向键逐帧观察\u003c/span>\u003cbutton id=\"saveLab\" data-i=\"download\">保存本实验 HTML\u003c/button>\u003c/footer>\n\u003c/main>\n\u003cbutton id=\"exit\" aria-label=\"退出投屏\" data-i=\"exit\">退出投屏\u003c/button>\n\u003cdialog id=\"chooser\">\u003cdiv class=\"dhead\">\u003ch2>实验目录\u003c/h2>\u003cbutton aria-label=\"关闭目录\" data-i=\"close\" data-close>\u003c/button>\u003c/div>\u003cdiv id=\"options\">\u003c/div>\u003c/dialog>\n\u003cdialog id=\"data\">\u003cdiv class=\"dhead\">\u003ch2>实验记录\u003c/h2>\u003cbutton aria-label=\"关闭记录表\" data-i=\"close\" data-close>\u003c/button>\u003c/div>\n\u003cp id=\"subject\">\u003c/p>\n\u003cdiv class=\"scroller\">\u003ctable>\u003c/table>\u003c/div>\u003cdiv id=\"empty\">点击“记录本次数据”，保存当前参数和画面读数。\u003c/div>\n\u003cdiv class=\"dfoot\">\u003cbutton id=\"clear\">清空本实验记录\u003c/button>\u003cbutton id=\"csv\" data-i=\"download\" class=\"primary\">导出 CSV\u003c/button>\u003c/div>\n\u003cp class=\"hint\">记录仅保存在当前页面中。关闭或刷新前请导出数据。\u003c/p>\u003c/dialog>\n\u003cdiv id=\"toast\" role=\"status\">\u003c/div>\n\u003cscript id=\"engine\">\u005f\u005fBASE\u005f\u005f\u003c/script>\n\u003cscript id=\"experiments\">\u005f\u005fLABS\u005f\u005f\u003c/script>\n\u003cscript id=\"studio\">\u005f\u005fSTUDIO\u005f\u005f\u003c/script>\n\u003c/body>\n\u003c/html>";
+  const source=$('#experiments').textContent.split('/* NEXT-LAB */')[i].trim();
+  return template.replace('__TI'+'TLE__',()=>labs[i].title+' · 物理实验室').replace('__C'+'SS__',()=>$('#labCSS').textContent).replace('__BA'+'SE__',()=>$('#engine').textContent).replace('__LA'+'BS__',()=>source).replace('__STU'+'DIO__',()=>$('#studio').textContent);
+ }
+ $('#saveLab').onclick=()=>download(lessonFile(index),'text/html;charset=utf-8',lab.title+'.html');
+ function present(flag){document.body.classList.toggle('present',flag);requestAnimationFrame(size)}
+ $('#wide').onclick=async()=>{
+   present(true);try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch{}
+ };
+ $('#exit').onclick=()=>{present(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)present(false)});
+ document.addEventListener('keydown',e=>{
+  if(chooser.open||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Escape'&&document.body.classList.contains('present')){$('#exit').click();return}
+  if(e.target.closest('input,summary,button'))return;
+  if(e.code==='Space'){e.preventDefault();play()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(progress+(e.key==='ArrowRight'?.01:-.01))}
+ });
+ route();
+ if(window.ResizeObserver)new ResizeObserver(size).observe($('.plot'));else window.addEventListener('resize',size);
+})();</script>
+<script>
+(()=>{
+ if(window.parent===window)return;
+ const q=new URLSearchParams(location.search);
+ if(q.get('embed')!=='1')return;
+ const get=s=>document.querySelector(s);
+ function send(action){return ()=>parent.postMessage('studio:'+action,'*')}
+ function embedded(){
+  const p=Math.max(0,Number(q.get('pos'))||0),n=Math.min(12,Number(q.get('total'))||12);
+  get('.brand').hidden=true;
+  const menu=get('#menu');menu.hidden=false;menu.style.marginLeft='0';menu.onclick=send('list');
+  get('.sequence').hidden=n<2;
+  get('#position').textContent=String(p+1).padStart(2,'0')+' / '+n;
+  get('#prev').disabled=p<=0;get('#next').disabled=p+1>=n;
+  get('#prev').onclick=send('prev');get('#next').onclick=send('next');
+  const save=get('#saveLab');save.hidden=false;save.onclick=send('save');
+ }
+ embedded();
+ window.addEventListener('hashchange',embedded);
+})();
+</script>
 </body>
 </html>

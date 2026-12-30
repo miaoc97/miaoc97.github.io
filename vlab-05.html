@@ -1,1304 +1,417 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
-<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>平抛运动</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        /* 可自定义尺寸的容器 */
-        #app-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            overflow: hidden;
-            min-width: 160px;
-            min-height: 90px;
-        }
-
-        #app {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 1920px;
-            height: 1080px;
-            transform-origin: 0 0;
-            overflow: hidden;
-            transform: translate(calc(50% - 960px), calc(50% - 540px));
-        }
-
-        /* 布局容器样式 */
-        #layout-wrapper {
-            width: 100%;
-            height: 100%;
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 20px;
-        }
-
-        /* 内容面板样式 */
-        #content-panel {
-            height: 100%;
-            aspect-ratio: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background-color: #ffffff;
-            border-radius: 12px;
-            padding: 20px 30px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-            border: 2px solid #e9ecef;
-            transition: all 0.3s ease;
-        }
-
-        /* 控制面板容器 */
-        #control-panel {
-            width: 600px;
-            height: 100%;
-            font-size: 1.8rem;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-
-        .control-group {
-            margin-bottom: 15px;
-        }
-
-        .control-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
-        }
-
-        .slider-container {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .control-group input[type="range"] {
-            flex: 1;
-            margin-bottom: 0;
-            -webkit-appearance: none;
-            appearance: none;
-            height: 8px;
-            border-radius: 5px;
-            background: #e9ecef;
-            outline: none;
-            transition: background 0.3s ease;
-        }
-
-        .control-group input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #2196F3;
-            cursor: pointer;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-            transition: all 0.3s ease;
-        }
-
-        .control-group input[type="range"]::-webkit-slider-thumb:hover {
-            background: #1976D2;
-            transform: scale(1.2);
-        }
-
-        .control-group input[type="range"]::-moz-range-thumb {
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #0f8cf1;
-            cursor: pointer;
-            border: none;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-            transition: all 0.3s ease;
-        }
-
-        .control-group input[type="range"]::-moz-range-thumb:hover {
-            background: #0f8cf1;
-            transform: scale(1.2);
-        }
-
-        .control-group input[type="range"]:focus {
-            background: #dee2e6;
-        }
-
-        .control-group .value-display {
-            font-size: 1.8rem;
-            color: #666;
-            min-width: 120px;
-        }
-
-        .control-group .checkbox-group {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
-
-        .control-group input[type="radio"] {
-            transform: scale(2);
-            margin-right: 5px;
-        }
-
-        .result-title {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .control-rectangle input[type="checkbox"] {
-            transform: scale(2);
-            margin-right: 5px;
-        }
-
-        /* 控制面板矩形 */
-        .control-rectangle {
-            background-color: #ffffff;
-            border: 2px solid #e9ecef;
-            border-radius: 12px;
-            padding: 20px 30px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-            font-size: 1.8rem;
-            transition: all 0.3s ease;
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .control-rectangle:hover {
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-            border-color: #dee2e6;
-            transform: translateY(-2px);
-        }
-
-        .content-panel:hover {
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-            border-color: #dee2e6;
-        }
-
-        /* 结果显示区域 */
-        .result-panel {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
-        .result-title {
-            font-weight: bold;
-            margin-bottom: 10px;
-        }
-
-        .result-item {
-            margin-bottom: 5px;
-        }
-
-        .result-row {
-            display: flex;
-            gap: 20px;
-            margin-bottom: 5px;
-        }
-
-        .result-row .result-item {
-            flex: 1;
-            margin-bottom: 0;
-        }
-
-        .result-item .label {
-            font-weight: bold;
-            margin-right: 5px;
-        }
-
-        .result-item .label.formula {
-            font-size: 1.9rem;
-            font-family: 'Times New Roman', serif;
-            color: #333;
-            display: inline-block;
-        }
-
-        .result-item .value {
-            color: #0f8cf1;
-            font-weight: bold;
-        }
-
-        .result-item .value.displacement {
-            color: #357A4A;
-        }
-
-        .result-item .value.velocity {
-            color: #C00000;
-        }
-
-        /* 右下角说明文档图标 */
-        .menu-link {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            width: 60px;
-            height: 60px;
-            background: #005c8b;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-            transition: all 0.3s ease;
-            z-index: 1000;
-            text-decoration: none;
-        }
-
-        .menu-link:hover {
-            background: #0077a8;
-            transform: scale(1.1);
-        }
-
-        .menu-link svg {
-            width: 30px;
-            height: 30px;
-        }
-    input[type="range"]{touch-action:none}</style>
-<script>
-(()=>{let last=0,target;
-document.addEventListener("wheel",e=>{
- const t=e.target;
- if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
- e.preventDefault();
- if(t===target&&performance.now()-last<65)return;
- target=t;last=performance.now();
- const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
- if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
- else if(sign>0)t.stepUp(n);else t.stepDown(n);
- if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
-},{passive:false});
-})();
-</script></head>
-
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f7f8">
+<title>平抛运动 · 物理实验室</title>
+<style id="labCSS">:root{color-scheme:light;--ink:#102d37;--sub:#506974;--teal:#087365;--ice:#e6f4f0;--hair:#dce5e7;--paper:#fff;--bg:#f3f7f8;--mint:#57dfc0;--sans:system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--roman:"Iowan Old Style",Georgia,"Songti SC","Source Han Serif SC","Noto Serif CJK SC",serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:16px/1.55 var(--sans);color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}button,input{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.5rem .8rem;border-radius:.55rem;background:transparent;border:none;cursor:pointer;white-space:nowrap;font-size:.94rem;font-weight:500;min-height:38px;-webkit-tap-highlight-color:transparent}button:disabled{opacity:.42;cursor:default}button:hover:not(:disabled){background:#e7f1f2}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #f39c55;outline-offset:3px}svg{display:block;flex-shrink:0}button,summary{touch-action:manipulation}button svg{width:19px;height:19px}button.primary{background:var(--teal);color:white;min-height:46px;letter-spacing:.02em}button.primary:hover:not(:disabled){background:#005f53}button.soft{background:var(--ice);color:var(--teal)}button.soft:hover{background:#d7eee9}[hidden]{display:none!important}
+.frame{width:min(93%,1280px);margin-inline:auto}header{border-bottom:1px solid var(--hair);background:white}
+.top,.brand,.heading,.titleline,.sequence,.sidehead,.transport,.dhead,.dfoot,.row,footer,h2{display:flex;align-items:center}
+.top{height:71px;gap:.5rem}.top button{font-size:.94rem}.brand{gap:.7rem;font-family:var(--roman);font-size:1.42rem;letter-spacing:.045em;font-weight:700}.push{flex:1}#menu{margin-left:1.45rem}#count{font-size:.8rem;color:var(--teal);border-radius:5rem;background:var(--ice);padding:0 .4rem}
+.heading,.row,.sidehead,.dhead,footer,.dfoot{justify-content:space-between}.heading{gap:1rem;padding:1.55rem 0 1.3rem}.titleline{gap:.9rem}.titleline span{font-size:.875rem;font-weight:500;padding:.12rem .6rem;border-radius:.36rem;color:var(--teal);border:1px solid #bcded7;background:#edf8f4;white-space:nowrap}h1{font:700 clamp(1.8rem,2.45vw,2.25rem)/1.38 var(--roman);letter-spacing:.02em}#question{color:var(--sub);margin-top:.42rem;font-size:1.045rem}.sequence{gap:.15rem}.sequence button{padding:.25rem;width:36px;background:white;border:1px solid var(--hair)}#position{min-width:5.2rem;font:500 .9rem var(--mono);text-align:center;color:var(--sub)}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,27%,354px);gap:1.35rem;align-items:stretch}
+.display,aside,.notes,dialog{border-radius:1rem;box-shadow:0 3px 10px #18374705}
+.display{background:#0b2130;color:#fff;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.plot{display:grid;align-items:center;justify-items:center;flex:1;min-height:0;position:relative;overflow:hidden}#screen{display:block;width:100%;height:auto;max-height:min(57vh,550px);object-fit:contain;aspect-ratio:90/53}#screen.cursor{touch-action:none;cursor:crosshair}
+#values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 1.65rem;border-top:1px solid #ffffff24;padding:1rem 0}
+.stat{padding-left:clamp(1rem,3.4vw,3.3rem);border-left:1px solid #ffffff24}.stat:first-child{padding-left:.3rem;border:none}.slabel{font-size:.9rem;color:#b0c6d3;display:flex;gap:.5rem;align-items:center}.slabel:before{content:'';width:7px;height:7px;background:var(--tone);border-radius:100%}.metric{display:flex;align-items:baseline;flex-wrap:wrap;color:var(--tone);font:600 clamp(1.32rem,2vw,1.75rem)/1.35 var(--sans);font-variant-numeric:tabular-nums;gap:0 .48rem}.metric small{font:400 .88rem var(--sans);white-space:nowrap;color:#c1d4e1}
+.transport{background:#102c3c;gap:.65rem;padding:.78rem 1.5rem}.transport button{color:#dcf5fa;font-size:1rem;min-height:39px;padding:.42rem;border-radius:50%;width:39px}.transport button:hover:not(:disabled){background:#ffffff16}#play{background:var(--mint);color:#072d2c;height:42px;width:42px;flex:none}#play:hover{background:#8be8d1}#play svg{width:21px;height:21px}#rate{background:#ffffff10;border-radius:.45rem;width:3.8rem;min-height:34px;height:34px;font-size:.91rem}#clock{font:.91rem var(--mono);min-width:5.4rem;text-align:center;white-space:nowrap}
+input[type=range]{display:block;appearance:none;margin:0;width:100%;background:transparent;height:28px;cursor:pointer;--on:var(--teal);--off:#dae6e9;--ring:#fff}
+input[type=range]::-webkit-slider-runnable-track{height:5px;background:linear-gradient(to right,var(--on) var(--pct),var(--off) var(--pct));border-radius:20px}input[type=range]::-webkit-slider-thumb{appearance:none;height:17px;width:17px;border-radius:50%;background:var(--on);box-shadow:0 0 0 2px var(--ring),0 1px 7px #0c2c3d35;margin-top:-6px}
+input[type=range]::-moz-range-track{height:5px;background:linear-gradient(to right,var(--on) var(--pct),var(--off) var(--pct));border-radius:20px}input[type=range]::-moz-range-thumb{height:17px;width:17px;border:none;border-radius:50%;background:var(--on);box-shadow:0 0 0 2px var(--ring)}
+#time{flex:1;min-width:32px;margin:0 .5rem;--on:var(--mint);--off:#375567;--ring:#102c3c}
+aside,.notes,dialog{background:var(--paper);border:1px solid var(--hair)}aside{display:flex;flex-direction:column;padding:1.25rem 1.35rem 1.3rem;gap:1.08rem;min-width:0}h2{font-size:1.12rem;font-weight:650;gap:.55rem}#reset{min-height:34px;padding:.15rem .25rem;font-size:.89rem;color:var(--teal)}#reset svg{width:16px;height:16px}
+#controls{display:flex;flex-direction:column;justify-content:space-around;gap:.95rem;flex:1}#controls label{display:block}#controls input{margin-top:.34rem}.row{font-size:.96rem;gap:.4rem}.row output{font-weight:650;color:var(--teal);font-variant-numeric:tabular-nums}.row small{font-size:.86rem;font-weight:450;margin-left:.2rem}
+#checks{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1.2rem;border-block:1px solid var(--hair);padding:1rem 0}
+#checks label{display:flex;gap:.5rem;align-items:center;font-size:.92rem;cursor:pointer}input[type=checkbox]{margin:0;width:17px;height:17px;accent-color:var(--teal);cursor:pointer}
+h3{font-size:.9rem;font-weight:550;color:var(--sub);margin-bottom:.68rem}#presets{display:flex;flex-wrap:wrap;gap:.42rem}
+#presets button{font-size:.88rem;padding:.36rem .6rem;border:1px solid var(--hair);min-height:36px}#presets button[aria-pressed=true]{color:var(--teal);background:var(--ice);border-color:#acd8d0}
+.notes{display:grid;grid-template-columns:1fr 1fr;margin-top:1.35rem;padding:1.45rem 1.65rem;gap:2rem}.notes h2{font-size:1.05rem;margin-bottom:.55rem}.notes svg{color:var(--teal)}.notes>div+div{padding-left:2rem;border-left:1px solid var(--hair)}.notes p{color:var(--sub);line-height:1.85}#formula{font-family:Georgia,"Times New Roman",var(--sans);font-size:1.13rem;line-height:1.72;color:#145e55}details{margin-top:.38rem}summary{color:var(--teal);font-size:.91rem;cursor:pointer;width:fit-content}details p{margin-top:.5rem}
+footer{padding:1.3rem 0 2rem;gap:1rem;color:var(--sub);font-size:.85rem}footer button{color:var(--teal);font-size:.9rem}
+dialog{width:min(900px,94vw);max-height:90dvh;overflow:auto;padding:1.5rem;color:var(--ink);border:none}dialog::backdrop{background:#02182287;backdrop-filter:blur(3px)}.dhead{margin-bottom:.8rem}.dhead h2{font-size:1.35rem}#options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}#options button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;white-space:normal;text-align:left;padding:.38rem;overflow:hidden;border:1.5px solid transparent}#options button.active{border-color:var(--teal);background:var(--ice)}#options canvas{display:block;width:100%;border-radius:.44rem}#options b,#options small{display:block;margin:.3rem .15rem 0;line-height:1.35}#options small{font-size:.8rem;color:var(--sub);font-weight:400}#options b{font-size:.96rem;font-weight:550}
+#subject{color:var(--sub);font-size:.93rem}.scroller{margin:1rem 0;overflow:auto}table{width:100%;border-collapse:collapse;font-size:.91rem;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:.62rem;border-bottom:1px solid var(--hair)}th{background:var(--ice);color:var(--teal)}#empty{padding:2rem 0 3rem;text-align:center;color:var(--sub)}.dfoot{gap:.6rem}#clear{font-size:.88rem;color:#9b3b24}.hint{color:var(--sub);font-size:.86rem;margin-top:1rem}
+#toast{position:fixed;z-index:9;bottom:2rem;left:50%;transform:translate(-50%,14px);opacity:0;transition:.2s;pointer-events:none;background:#123c41;padding:.77rem 1.18rem;border-radius:.65rem;color:#fff;white-space:nowrap;box-shadow:0 4px 24px #0002}#toast.on{opacity:1;transform:translate(-50%,0)}#exit{display:none}
+@media(max-width:1100px){.frame{width:94%}.desk{gap:1rem;grid-template-columns:minmax(0,1fr) 304px}aside{padding:1rem;gap:.8rem}#controls{gap:.72rem}.transport{gap:.42rem;padding:.68rem 1rem}#values{margin-inline:1rem}.stat{padding-left:1.1rem}.notes{margin-top:1rem}.cases button{font-size:.87rem}#checks{gap:.5rem .85rem}.metric small{font-size:.82rem}}
+@media(max-width:900px){.frame{width:min(94%,760px)}.desk{grid-template-columns:100%}#screen{max-height:none}aside{display:grid;grid-template-columns:1fr 1fr;padding:1.15rem;gap:1rem}.sidehead,#controls,#checks{grid-column:1/-1}#controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.6rem}#record{align-self:center}#checks{gap:1.8rem}#options{grid-template-columns:repeat(3,minmax(0,1fr))}.notes{padding:1rem;gap:1.2rem}.notes>div+div{padding-left:1.2rem}.stat{padding-left:1.5rem}#keyTip{display:none}.heading{padding:1.25rem 0}.top{height:62px}}
+@media(max-width:610px){.frame{width:93%}.brand{font-size:1.05rem;gap:.35rem;letter-spacing:0}.brand svg{width:29px}.top{gap:.05rem;height:56px}.top button{font-size:.86rem;gap:.22rem;padding:0 .35rem}.top button svg{width:16px;height:16px}#menu{margin-left:.55rem}#wide{font-size:0;width:30px;gap:0}#wide svg{width:18px;height:18px}.titleline{gap:.65rem}h1{font-size:1.48rem}.titleline span{font-size:.81rem}.heading{position:relative;display:block;padding:1.1rem 0 .98rem}.sequence{position:absolute;right:0;top:1rem;gap:.24rem}#position{display:none}.sequence button{width:31px;min-height:32px}.sequence button svg{width:16px}.heading:has(.sequence:not([hidden])) .titleline{padding-right:70px}#question{font-size:.95rem;line-height:1.58;margin-top:.48rem}.display,aside,.notes{border-radius:.78rem}.display{margin-inline:-1.5%}#values{padding:.75rem 0;margin:0 .72rem}.stat{padding-inline:.55rem .14rem}.slabel{font-size:.78rem;gap:.3rem}.slabel:before{width:5px;height:5px}.metric{font-size:1.15rem;gap:.15rem;line-height:1.5}.metric small{font-size:.72rem}.transport{gap:.18rem;padding:.54rem .65rem}.transport .step{width:29px;padding:.22rem}.transport button svg{width:17px}#play{width:36px;height:36px;min-height:36px}#time{margin:0 .5rem}#clock{font-size:.77rem;min-width:auto;padding-right:.33rem}#rate{font-size:.79rem;width:2.65rem}aside,#controls{display:flex;gap:.68rem}#record{width:100%;margin-top:.35rem}#checks{padding:.8rem 0}#controls input{margin-top:.15rem}h3{margin-bottom:.4rem}.notes{grid-template-columns:1fr}.notes>div+div{padding:1rem 0 0;border-left:0;border-top:1px solid var(--hair)}#formula{font-size:1.03rem}.notes p{font-size:.95rem}#options{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}dialog{padding:1rem}#options button{padding:.28rem}footer{padding:.7rem 0 1.5rem}}
+@media(max-width:375px){.top #menu svg,.top #logs svg,.slabel:before{display:none}.stat{padding-left:.35rem}.slabel{font-size:.75rem}#checks{gap:.9rem}.titleline span{display:none}.metric{font-size:1.03rem}h1{font-size:1.28rem}}
+body.present{background:#071a27;overflow:hidden}.present header,.present .heading,.present aside,.present .notes,.present footer{display:none}.present .frame{width:100%;margin:0}.present .desk{display:block}.present .display{height:100vh;height:100dvh;border-radius:0;margin:0}.present .plot{min-height:0}.present #screen{position:absolute;inset:0;margin:auto;max-height:100%;width:100%;height:100%;object-fit:contain}.present #exit{position:fixed;display:flex;top:max(.5rem,env(safe-area-inset-top));right:max(.6rem,env(safe-area-inset-right));background:#102c3cf0;color:#fff;border:1px solid #ffffff30;font-size:.85rem}.present .transport{padding-bottom:max(.7rem,env(safe-area-inset-bottom))}
+@media(max-height:560px) and (orientation:landscape){.present #values{position:absolute;z-index:2;right:0;top:50%;margin:0;border:0;display:flex;flex-direction:column;transform:translateY(-50%);gap:.6rem;width:24%}.present .stat{padding:.15rem .5rem;border:0}.present .plot{width:76%}.present #exit{top:.22rem;min-height:28px;padding:.1rem .44rem;font-size:.78rem}.present .slabel{font-size:.76rem}.present .metric{font-size:1rem}.present .metric small{font-size:.7rem}.present .transport{padding:.34rem 1rem}.present .transport button{height:32px!important;min-height:30px!important}.present #play{width:32px}}</style>
+</head>
 <body>
-    <!-- 可自定义尺寸的容器 -->
-    <div id="app-container">
-        <div id="app">
-            <!-- 布局容器 -->
-            <div id="layout-wrapper">
-                <!-- 内容面板 -->
-                <div id="content-panel">
-                    <!-- SVG绘图区域 -->
-                    <svg width="100%" height="100%" viewBox="0 0 450 600" xmlns="http://www.w3.org/2000/svg">
-                        <!-- 箭头标记定义 -->
-                        <defs>
-                            <marker id="arrowhead-v" markerWidth="10" markerHeight="4" refX="9" refY="2" orient="auto">
-                                <polygon points="0 0, 10 2, 0 4" fill="#C00000" />
-                            </marker>
-                            <marker id="arrowhead-displacement" markerWidth="10" markerHeight="4" refX="9" refY="2"
-                                orient="auto">
-                                <polygon points="0 0, 10 2, 0 4" fill="#357A4A" />
-                            </marker>
-                            <marker id="arrowhead-axis" markerWidth="20"
-                                markerHeight="8"
-                                refX="18"
-                                refY="4" 
-                                orient="auto">
-                                <polygon points="0 0, 20 4, 0 8" fill="#000" /> <!-- 坐标都乘以2 -->
-                            </marker>
-                        </defs>
-                        <!-- 坐标系和标度 -->
-                        <g id="coordinate-system">
-                            <!-- x轴 -->
-                            <path id="x-axis" stroke="black" stroke-width="1" fill="none" d="M 25 50 L 425 50"
-                                marker-end="url(#arrowhead-axis)" />
-                            <text x="435" y="55" text-anchor="start" font-size="20" font-family="Times New Roman">
-                                <tspan font-style="italic">x</tspan>/m
-                            </text>
-
-                            <!-- y轴 -->
-                            <path id="y-axis" stroke="black" stroke-width="1" fill="none" d="M 25 50 L 25 550"
-                                marker-end="url(#arrowhead-axis)" />
-                            <text x="2" y="545" text-anchor="middle" font-size="20" font-family="Times New Roman">
-                                <tspan font-style="italic">y</tspan>/m
-                            </text>
-
-                            <!-- 原点O -->
-                            <circle id="origin" cx="25" cy="50" r="4" fill="black" />
-                            <text x="10" y="55" text-anchor="middle" font-size="20" font-family="Times New Roman"
-                                font-style="italic">O</text>
-
-                            <!-- 水平标度线段（从(25,75)开始，向下50，共9根，每根长7、10） -->
-                            <line x1="25" y1="100" x2="32" y2="100" stroke="#666" stroke-width="1" />
-                            <text x="18" y="105" text-anchor="end" font-size="20" font-family="Times New Roman">5</text>
-                            <line x1="25" y1="150" x2="35" y2="150" stroke="#666" stroke-width="1" />
-                            <text x="18" y="155" text-anchor="end" font-size="20"
-                                font-family="Times New Roman">10</text>
-                            <line x1="25" y1="200" x2="32" y2="200" stroke="#666" stroke-width="1" />
-                            <text x="18" y="205" text-anchor="end" font-size="20"
-                                font-family="Times New Roman">15</text>
-                            <line x1="25" y1="250" x2="35" y2="250" stroke="#666" stroke-width="1" />
-                            <text x="18" y="255" text-anchor="end" font-size="20"
-                                font-family="Times New Roman">20</text>
-                            <line x1="25" y1="300" x2="32" y2="300" stroke="#666" stroke-width="1" />
-                            <text x="18" y="305" text-anchor="end" font-size="20"
-                                font-family="Times New Roman">25</text>
-                            <line x1="25" y1="350" x2="35" y2="350" stroke="#666" stroke-width="1" />
-                            <text x="18" y="355" text-anchor="end" font-size="20"
-                                font-family="Times New Roman">30</text>
-                            <line x1="25" y1="400" x2="32" y2="400" stroke="#666" stroke-width="1" />
-                            <text x="18" y="405" text-anchor="end" font-size="20"
-                                font-family="Times New Roman">35</text>
-                            <line x1="25" y1="450" x2="35" y2="450" stroke="#666" stroke-width="1" />
-                            <text x="18" y="455" text-anchor="end" font-size="20"
-                                font-family="Times New Roman">40</text>
-                            <line x1="25" y1="500" x2="32" y2="500" stroke="#666" stroke-width="1" />
-                            <text x="18" y="505" text-anchor="end" font-size="20"
-                                font-family="Times New Roman">45</text>
-
-                            <!-- 垂直标度线段（从(75,25)开始，向右50，共7根，每根长7、10） -->
-                            <line x1="75" y1="50" x2="75" y2="57" stroke="#666" stroke-width="1" />
-                            <text x="75" y="40" text-anchor="middle" font-size="20"
-                                font-family="Times New Roman">5</text>
-                            <line x1="125" y1="50" x2="125" y2="60" stroke="#666" stroke-width="1" />
-                            <text x="125" y="40" text-anchor="middle" font-size="20"
-                                font-family="Times New Roman">10</text>
-                            <line x1="175" y1="50" x2="175" y2="57" stroke="#666" stroke-width="1" />
-                            <text x="175" y="40" text-anchor="middle" font-size="20"
-                                font-family="Times New Roman">15</text>
-                            <line x1="225" y1="50" x2="225" y2="60" stroke="#666" stroke-width="1" />
-                            <text x="225" y="40" text-anchor="middle" font-size="20"
-                                font-family="Times New Roman">20</text>
-                            <line x1="275" y1="50" x2="275" y2="57" stroke="#666" stroke-width="1" />
-                            <text x="275" y="40" text-anchor="middle" font-size="20"
-                                font-family="Times New Roman">25</text>
-                            <line x1="325" y1="50" x2="325" y2="60" stroke="#666" stroke-width="1" />
-                            <text x="325" y="40" text-anchor="middle" font-size="20"
-                                font-family="Times New Roman">30</text>
-                            <line x1="375" y1="50" x2="375" y2="57" stroke="#666" stroke-width="1" />
-                            <text x="375" y="40" text-anchor="middle" font-size="20"
-                                font-family="Times New Roman">35</text>
-                        </g>
-
-                        <!-- 平抛运动轨迹 -->
-                        <g id="trajectory">
-                            <path id="trajectory-path" fill="none" stroke="#0f8cf1" stroke-width="3" />
-                        </g>
-
-                        <!-- 速度辅助虚线 -->
-                        <g id="velocity-dashed-lines"></g>
-
-                        <!-- 速度矢量 -->
-                        <g id="velocity-vectors">
-                            <!-- vx 矢量 -->
-                            <g id="vector-vx">
-                                <line id="path-vx" fill="none" stroke="#C00000" stroke-width="2"
-                                    marker-end="url(#arrowhead-v)" />
-                                <text id="label-vx" font-size="20" font-weight="bold" fill="#C00000">
-                                    <tspan font-family="Book Antiqua" font-style="italic">v</tspan>
-                                    <tspan font-family="Times New Roman" font-style="italic" font-size="14" dy="0.3em"
-                                        dx="-0.2em">x</tspan>
-                                </text>
-                            </g>
-
-                            <!-- vy 矢量 -->
-                            <g id="vector-vy">
-                                <line id="path-vy" fill="none" stroke="#C00000" stroke-width="2"
-                                    marker-end="url(#arrowhead-v)" />
-                                <text id="label-vy" font-size="20" font-weight="bold" fill="#C00000">
-                                    <tspan font-family="Book Antiqua" font-style="italic">v</tspan>
-                                    <tspan font-family="Times New Roman" font-style="italic" font-size="14" dy="0.3em"
-                                        dx="-0.2em">y</tspan>
-                                </text>
-                            </g>
-
-                            <!-- v 合矢量 -->
-                            <g id="vector-v">
-                                <line id="path-v" fill="none" stroke="#C00000" stroke-width="2"
-                                    marker-end="url(#arrowhead-v)" />
-                                <text id="label-v" font-size="20" font-weight="bold" fill="#C00000"
-                                    font-family="Book Antiqua" font-style="italic" />
-                            </g>
-                        </g>
-
-                        <!-- 位移辅助虚线 -->
-                        <g id="displacement-dashed-lines"></g>
-
-                        <!-- 角度圆弧 -->
-                        <g id="angle-arcs"></g>
-
-                        <!-- 位移矢量 -->
-                        <g id="displacement-vectors">
-                            <!-- x 位移 -->
-                            <g id="vector-x">
-                                <line id="path-x" fill="none" stroke="#357A4A" stroke-width="2"
-                                    marker-end="url(#arrowhead-displacement)" />
-                                <text id="label-x" font-size="20" font-weight="bold" fill="#357A4A"
-                                    font-family="Times New Roman" text-anchor="middle" font-style="italic" />
-                            </g>
-
-                            <!-- y 位移 -->
-                            <g id="vector-y">
-                                <line id="path-y" fill="none" stroke="#357A4A" stroke-width="2"
-                                    marker-end="url(#arrowhead-displacement)" />
-                                <text id="label-y" font-size="20" font-weight="bold" fill="#357A4A"
-                                    font-family="Times New Roman" text-anchor="start" font-style="italic" />
-                            </g>
-
-                            <!-- 合位移 s -->
-                            <g id="vector-s">
-                                <line id="path-s" fill="none" stroke="#357A4A" stroke-width="2"
-                                    marker-end="url(#arrowhead-displacement)" />
-                                <text id="label-s" font-size="20" font-weight="bold" fill="#357A4A"
-                                    font-family="Times New Roman" text-anchor="middle" font-style="italic" />
-                            </g>
-                        </g>
-                        <!-- 轨迹端点（小球） -->
-                        <circle id="projectile" cx="25" cy="50" r="8" fill="#2196F3" stroke="#333" stroke-width="1"
-                            opacity="0.7" style="cursor: pointer;" />
-                    </svg>
-                </div>
-
-                <!-- 控制面板 -->
-                <div id="control-panel">
-                    <!-- 第一个矩形：两个滚动条和加速度单选框 -->
-                    <div class="control-rectangle" style="border-color:#0d69c5;">
-                        <div class="control-group">
-                            <label for="v0-slider">初速度 <span
-                                    style="font-family: Book Antiqua;font-style: italic;">v</span><sub>0</sub></label>
-                            <div class="slider-container">
-                                <input type="range" id="v0-slider" min="1" max="15" value="10" step="1">
-                                <div class="value-display" id="v0-value">10 m/s</div>
-                            </div>
-                        </div>
-
-                        <div class="control-group">
-                            <label for="t-slider">时间 <span
-                                    style="font-family: 'Times New Roman', serif;font-style:italic;">t</span></label>
-                            <div class="slider-container">
-                                <input type="range" id="t-slider" min="0" max="3" value="2" step="0.1">
-                                <div class="value-display" id="t-value">2.0 s</div>
-                            </div>
-                        </div>
-
-                        <div class="control-group">
-                            <label>重力加速度 <span
-                                    style="font-family: 'Times New Roman', serif;font-style: italic;">g</span></label>
-                            <div class="checkbox-group">
-                                <input type="radio" id="g-10" name="g" value="10" checked>
-                                <label for="g-10">10 m/s²</label>
-                                <input type="radio" id="g-98" name="g" value="9.8">
-                                <label for="g-98">9.8 m/s²</label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 结果显示面板 -->
-                    <!-- 第二个矩形：x, y, s, tanα, α -->
-                    <div class="control-rectangle" style="border-color:#357A4A">
-                        <div class="result-title" style="color:#357A4A;">位移相关 <input type="checkbox"
-                                id="show-displacement" checked style="margin-left:10px;"></div>
-                        <div class="result-row">
-                            <div class="result-item">
-                                <span class="label formula"><span
-                                        style="font-family: 'Times New Roman', Times, serif;font-style: italic;">x</span>
-                                    = <span
-                                        style="font-family: Book Antiqua;font-style: italic;">v</span><sub>0</sub><span
-                                        style="font-style: italic;">t</span> = </span>
-                                <span class="value displacement" id="result-x">0.0 m</span>
-                            </div>
-                            <div class="result-item">
-                                <span class="label formula"><span style="font-style: italic;">y</span> = <svg
-                                        version='1.1' style="vertical-align: middle;" xmlns='http://www.w3.org/2000/svg'
-                                        xmlns:xlink='http://www.w3.org/1999/xlink' width='13' height='54'
-                                        viewBox='-.975469 -.28181 6.613879 27.389627'>
-                                        <defs>
-                                            <path id='g0-49'
-                                                d='M3.443088-7.663263C3.443088-7.938232 3.443088-7.950187 3.203985-7.950187C2.917061-7.627397 2.319303-7.185056 1.08792-7.185056V-6.838356C1.362889-6.838356 1.960648-6.838356 2.618182-7.149191V-.920548C2.618182-.490162 2.582316-.3467 1.530262-.3467H1.159651V0C1.482441-.02391 2.642092-.02391 3.036613-.02391S4.578829-.02391 4.901619 0V-.3467H4.531009C3.478954-.3467 3.443088-.490162 3.443088-.920548V-7.663263Z' />
-                                            <path id='g0-50'
-                                                d='M5.260274-2.008468H4.99726C4.961395-1.80523 4.865753-1.147696 4.746202-.956413C4.662516-.848817 3.981071-.848817 3.622416-.848817H1.41071C1.733499-1.123786 2.462765-1.888917 2.773599-2.175841C4.590785-3.849564 5.260274-4.471233 5.260274-5.654795C5.260274-7.029639 4.172354-7.950187 2.785554-7.950187S.585803-6.766625 .585803-5.738481C.585803-5.128767 1.111831-5.128767 1.147696-5.128767C1.398755-5.128767 1.709589-5.308095 1.709589-5.69066C1.709589-6.025405 1.482441-6.252553 1.147696-6.252553C1.0401-6.252553 1.016189-6.252553 .980324-6.240598C1.207472-7.053549 1.853051-7.603487 2.630137-7.603487C3.646326-7.603487 4.267995-6.75467 4.267995-5.654795C4.267995-4.638605 3.682192-3.753923 3.000747-2.988792L.585803-.286924V0H4.94944L5.260274-2.008468Z' />
-                                        </defs>
-                                        <g id='page1' transform='matrix(1.13 0 0 1.13 -261.100659 -75.431254)'>
-                                            <use x='230.199283' y='74.454119' xlink:href='#g0-49' />
-                                            <rect x='230.199283' y='79.313992' height='.478187' width='5.85299' />
-                                            <use x='230.199283' y='90.74254' xlink:href='#g0-50' />
-                                        </g>
-                                    </svg> <span style="font-style: italic;">gt<span
-                                            style="font-style: normal;"><sup>2</sup></span></span> = </span>
-                                <span class="value displacement" id="result-y">0.0 m</span>
-                            </div>
-                        </div>
-                        <div class="result-item">
-                            <span class="label formula"><span style="font-style: italic;">s</span> = <svg id="svg-s"
-                                    style="vertical-align: middle;" version='1.1' xmlns='http://www.w3.org/2000/svg'
-                                    xmlns:xlink='http://www.w3.org/1999/xlink' width='96pt' height='28pt'
-                                    viewBox='-.890416 -.29142 53.461956 16.211208'>
-                                    <defs>
-                                        <path id='g2-50'
-                                            d='M2.247572-1.625903C2.375093-1.745455 2.709838-2.008468 2.83736-2.12005C3.331507-2.574346 3.801743-3.012702 3.801743-3.737983C3.801743-4.686426 3.004732-5.300125 2.008468-5.300125C1.052055-5.300125 .422416-4.574844 .422416-3.865504C.422416-3.474969 .73325-3.419178 .844832-3.419178C1.012204-3.419178 1.259278-3.53873 1.259278-3.841594C1.259278-4.25604 .860772-4.25604 .765131-4.25604C.996264-4.837858 1.530262-5.037111 1.920797-5.037111C2.662017-5.037111 3.044583-4.407472 3.044583-3.737983C3.044583-2.909091 2.462765-2.303362 1.522291-1.338979L.518057-.302864C.422416-.215193 .422416-.199253 .422416 0H3.57061L3.801743-1.42665H3.55467C3.53076-1.267248 3.466999-.868742 3.371357-.71731C3.323537-.653549 2.717808-.653549 2.590286-.653549H1.171606L2.247572-1.625903Z' />
-                                        <path id='g3-43'
-                                            d='M4.770112-2.761644H8.069738C8.237111-2.761644 8.452304-2.761644 8.452304-2.976837C8.452304-3.203985 8.249066-3.203985 8.069738-3.203985H4.770112V-6.503611C4.770112-6.670984 4.770112-6.886177 4.554919-6.886177C4.327771-6.886177 4.327771-6.682939 4.327771-6.503611V-3.203985H1.028144C.860772-3.203985 .645579-3.203985 .645579-2.988792C.645579-2.761644 .848817-2.761644 1.028144-2.761644H4.327771V.537983C4.327771 .705355 4.327771 .920548 4.542964 .920548C4.770112 .920548 4.770112 .71731 4.770112 .537983V-2.761644Z' />
-                                        <path id='g0-112'
-                                            d='M5.068991 13.867995C5.439601 13.867995 5.451557 13.85604 5.571108 13.628892L12.110585-.02391C12.194271-.179328 12.194271-.203238 12.194271-.239103C12.194271-.37061 12.09863-.478207 11.955168-.478207C11.799751-.478207 11.75193-.37061 11.692154-.239103L5.523288 12.624658L2.976837 6.694894L1.315068 7.974097L1.494396 8.16538L2.343213 7.519801L5.068991 13.867995Z' />
-                                        <path id='g1-120'
-                                            d='M5.66675-4.877709C5.284184-4.805978 5.140722-4.519054 5.140722-4.291905C5.140722-4.004981 5.36787-3.90934 5.535243-3.90934C5.893898-3.90934 6.144956-4.220174 6.144956-4.542964C6.144956-5.045081 5.571108-5.272229 5.068991-5.272229C4.339726-5.272229 3.93325-4.554919 3.825654-4.327771C3.550685-5.224408 2.809465-5.272229 2.594271-5.272229C1.374844-5.272229 .729265-3.706102 .729265-3.443088C.729265-3.395268 .777086-3.335492 .860772-3.335492C.956413-3.335492 .980324-3.407223 1.004234-3.455044C1.41071-4.782067 2.211706-5.033126 2.558406-5.033126C3.096389-5.033126 3.203985-4.531009 3.203985-4.244085C3.203985-3.981071 3.132254-3.706102 2.988792-3.132254L2.582316-1.494396C2.402989-.777086 2.056289-.119552 1.422665-.119552C1.362889-.119552 1.06401-.119552 .812951-.274969C1.243337-.358655 1.338979-.71731 1.338979-.860772C1.338979-1.099875 1.159651-1.243337 .932503-1.243337C.645579-1.243337 .334745-.992279 .334745-.609714C.334745-.107597 .896638 .119552 1.41071 .119552C1.984558 .119552 2.391034-.334745 2.642092-.824907C2.833375-.119552 3.431133 .119552 3.873474 .119552C5.092902 .119552 5.738481-1.446575 5.738481-1.709589C5.738481-1.769365 5.69066-1.817186 5.618929-1.817186C5.511333-1.817186 5.499377-1.75741 5.463512-1.661768C5.140722-.609714 4.447323-.119552 3.90934-.119552C3.490909-.119552 3.263761-.430386 3.263761-.920548C3.263761-1.183562 3.311582-1.374844 3.502864-2.163885L3.921295-3.789788C4.100623-4.507098 4.507098-5.033126 5.057036-5.033126C5.080946-5.033126 5.415691-5.033126 5.66675-4.877709Z' />
-                                        <path id='g1-121'
-                                            d='M3.144209 1.338979C2.82142 1.793275 2.355168 2.199751 1.769365 2.199751C1.625903 2.199751 1.052055 2.175841 .872727 1.625903C.908593 1.637858 .968369 1.637858 .992279 1.637858C1.350934 1.637858 1.590037 1.327024 1.590037 1.052055S1.362889 .681445 1.183562 .681445C.992279 .681445 .573848 .824907 .573848 1.41071C.573848 2.020423 1.08792 2.438854 1.769365 2.438854C2.964882 2.438854 4.172354 1.338979 4.507098 .011955L5.678705-4.65056C5.69066-4.710336 5.71457-4.782067 5.71457-4.853798C5.71457-5.033126 5.571108-5.152677 5.391781-5.152677C5.284184-5.152677 5.033126-5.104857 4.937484-4.746202L4.052802-1.231382C3.993026-1.016189 3.993026-.992279 3.897385-.860772C3.658281-.526027 3.263761-.119552 2.689913-.119552C2.020423-.119552 1.960648-.777086 1.960648-1.099875C1.960648-1.78132 2.283437-2.701868 2.606227-3.56264C2.737733-3.90934 2.809465-4.076712 2.809465-4.315816C2.809465-4.817933 2.450809-5.272229 1.865006-5.272229C.765131-5.272229 .32279-3.53873 .32279-3.443088C.32279-3.395268 .37061-3.335492 .454296-3.335492C.561893-3.335492 .573848-3.383313 .621669-3.550685C.908593-4.554919 1.362889-5.033126 1.829141-5.033126C1.936737-5.033126 2.139975-5.033126 2.139975-4.638605C2.139975-4.327771 2.008468-3.981071 1.829141-3.526775C1.243337-1.960648 1.243337-1.566127 1.243337-1.279203C1.243337-.143462 2.056289 .119552 2.654047 .119552C3.000747 .119552 3.431133 .011955 3.849564-.430386L3.861519-.418431C3.682192 .286924 3.56264 .753176 3.144209 1.338979Z' />
-                                    </defs>
-                                    <g id='page1' transform='matrix(1.13 0 0 1.13 -238.334589 -78.003497)'>
-                                        <use x='208.812519' y='69.249956' xlink:href='#g0-112' />
-                                        <rect x='220.767717' y='68.771769' height='.478187' width='36.671336' />
-                                        <use x='220.767717' y='80.199253' xlink:href='#g1-120' />
-                                        <use x='227.419805' y='76.745545' xlink:href='#g2-50' />
-                                        <use x='234.808783' y='80.199253' xlink:href='#g3-43' />
-                                        <use x='246.570098' y='80.199253' xlink:href='#g1-121' />
-                                        <use x='252.70675' y='76.745545' xlink:href='#g2-50' />
-                                    </g>
-                                </svg> =</span>
-                            <span class="value displacement" id="result-s">0.0 m</span>
-                        </div>
-                        <div class="result-item">
-                            <span class="label formula">tan<span style="font-style:italic;">α</span> = <svg
-                                    id="svg-tan-alpha" style="vertical-align: middle;" version='1.1'
-                                    xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'
-                                    width='15' height='50pt' viewBox='-.973776 -.283231 7.516858 24.498628'>
-                                    <defs>
-                                        <path id='g0-120'
-                                            d='M5.66675-4.877709C5.284184-4.805978 5.140722-4.519054 5.140722-4.291905C5.140722-4.004981 5.36787-3.90934 5.535243-3.90934C5.893898-3.90934 6.144956-4.220174 6.144956-4.542964C6.144956-5.045081 5.571108-5.272229 5.068991-5.272229C4.339726-5.272229 3.93325-4.554919 3.825654-4.327771C3.550685-5.224408 2.809465-5.272229 2.594271-5.272229C1.374844-5.272229 .729265-3.706102 .729265-3.443088C.729265-3.395268 .777086-3.335492 .860772-3.335492C.956413-3.335492 .980324-3.407223 1.004234-3.455044C1.41071-4.782067 2.211706-5.033126 2.558406-5.033126C3.096389-5.033126 3.203985-4.531009 3.203985-4.244085C3.203985-3.981071 3.132254-3.706102 2.988792-3.132254L2.582316-1.494396C2.402989-.777086 2.056289-.119552 1.422665-.119552C1.362889-.119552 1.06401-.119552 .812951-.274969C1.243337-.358655 1.338979-.71731 1.338979-.860772C1.338979-1.099875 1.159651-1.243337 .932503-1.243337C.645579-1.243337 .334745-.992279 .334745-.609714C.334745-.107597 .896638 .119552 1.41071 .119552C1.984558 .119552 2.391034-.334745 2.642092-.824907C2.833375-.119552 3.431133 .119552 3.873474 .119552C5.092902 .119552 5.738481-1.446575 5.738481-1.709589C5.738481-1.769365 5.69066-1.817186 5.618929-1.817186C5.511333-1.817186 5.499377-1.75741 5.463512-1.661768C5.140722-.609714 4.447323-.119552 3.90934-.119552C3.490909-.119552 3.263761-.430386 3.263761-.920548C3.263761-1.183562 3.311582-1.374844 3.502864-2.163885L3.921295-3.789788C4.100623-4.507098 4.507098-5.033126 5.057036-5.033126C5.080946-5.033126 5.415691-5.033126 5.66675-4.877709Z' />
-                                        <path id='g0-121'
-                                            d='M3.144209 1.338979C2.82142 1.793275 2.355168 2.199751 1.769365 2.199751C1.625903 2.199751 1.052055 2.175841 .872727 1.625903C.908593 1.637858 .968369 1.637858 .992279 1.637858C1.350934 1.637858 1.590037 1.327024 1.590037 1.052055S1.362889 .681445 1.183562 .681445C.992279 .681445 .573848 .824907 .573848 1.41071C.573848 2.020423 1.08792 2.438854 1.769365 2.438854C2.964882 2.438854 4.172354 1.338979 4.507098 .011955L5.678705-4.65056C5.69066-4.710336 5.71457-4.782067 5.71457-4.853798C5.71457-5.033126 5.571108-5.152677 5.391781-5.152677C5.284184-5.152677 5.033126-5.104857 4.937484-4.746202L4.052802-1.231382C3.993026-1.016189 3.993026-.992279 3.897385-.860772C3.658281-.526027 3.263761-.119552 2.689913-.119552C2.020423-.119552 1.960648-.777086 1.960648-1.099875C1.960648-1.78132 2.283437-2.701868 2.606227-3.56264C2.737733-3.90934 2.809465-4.076712 2.809465-4.315816C2.809465-4.817933 2.450809-5.272229 1.865006-5.272229C.765131-5.272229 .32279-3.53873 .32279-3.443088C.32279-3.395268 .37061-3.335492 .454296-3.335492C.561893-3.335492 .573848-3.383313 .621669-3.550685C.908593-4.554919 1.362889-5.033126 1.829141-5.033126C1.936737-5.033126 2.139975-5.033126 2.139975-4.638605C2.139975-4.327771 2.008468-3.981071 1.829141-3.526775C1.243337-1.960648 1.243337-1.566127 1.243337-1.279203C1.243337-.143462 2.056289 .119552 2.654047 .119552C3.000747 .119552 3.431133 .011955 3.849564-.430386L3.861519-.418431C3.682192 .286924 3.56264 .753176 3.144209 1.338979Z' />
-                                    </defs>
-                                    <g id='page1' transform='matrix(1.13 0 0 1.13 -260.647477 -75.811601)'>
-                                        <use x='230.057466' y='72.111494' xlink:href='#g0-121' />
-                                        <rect x='229.799735' y='76.971367' height='.478187' width='6.652087' />
-                                        <use x='229.799735' y='88.399915' xlink:href='#g0-120' />
-                                    </g>
-                                </svg> = </span>
-                            <span class="value displacement" id="result-tan-alpha">0.0</span>
-                        </div>
-                        <div class="result-item">
-                            <span class="label formula"><span style="font-style: italic;">α</span> = </span>
-                            <span class="value displacement" id="result-alpha">0.0°</span>
-                        </div>
-                    </div>
-
-                    <!-- 第三个矩形：vx, vy, v, tanθ, θ -->
-                    <div class="control-rectangle" style="border-color:#C00000;">
-                        <div class="result-title" style="color:#C00000;">速度相关 <input type="checkbox" id="show-velocity"
-                                checked style="margin-left:10px;"></div>
-                        <div class="result-row">
-                            <div class="result-item">
-                                <span class="label formula"><span
-                                        style="font-family: Book Antiqua;font-style: italic;">v</span><sub><span
-                                            style="font-style: italic;">x</span></sub> = <span
-                                        style="font-family: Book Antiqua;font-style: italic;">v</span><sub>0</sub> =
-                                </span>
-                                <span class="value velocity" id="result-vx">0.0 m/s</span>
-                            </div>
-                            <div class="result-item">
-                                <span class="label formula"><span
-                                        style="font-family: Book Antiqua;font-style: italic;">v</span><sub><span
-                                            style="font-style: italic;">y</span></sub> = <span
-                                        style="font-style: italic;">gt</span> = </span>
-                                <span class="value velocity" id="result-vy">0.0 m/s</span>
-                            </div>
-                        </div>
-                        <div class="result-item">
-                            <span class="label formula"><span
-                                    style="font-family: Book Antiqua;font-style: italic;">v</span> = <svg
-                                    style="vertical-align: middle;" version='1.1' xmlns='http://www.w3.org/2000/svg'
-                                    xmlns:xlink='http://www.w3.org/1999/xlink' width='104' height='48'
-                                    viewBox='-.891493 -.280842 52.8873 24.316812'>
-                                    <defs>
-                                        <path id='g4-43'
-                                            d='M4.770112-2.761644H8.069738C8.237111-2.761644 8.452304-2.761644 8.452304-2.976837C8.452304-3.203985 8.249066-3.203985 8.069738-3.203985H4.770112V-6.503611C4.770112-6.670984 4.770112-6.886177 4.554919-6.886177C4.327771-6.886177 4.327771-6.682939 4.327771-6.503611V-3.203985H1.028144C.860772-3.203985 .645579-3.203985 .645579-2.988792C.645579-2.761644 .848817-2.761644 1.028144-2.761644H4.327771V.537983C4.327771 .705355 4.327771 .920548 4.542964 .920548C4.770112 .920548 4.770112 .71731 4.770112 .537983V-2.761644Z' />
-                                        <path id='g1-120'
-                                            d='M3.993026-3.180075C3.642341-3.092403 3.626401-2.781569 3.626401-2.749689C3.626401-2.574346 3.761893-2.454795 3.937235-2.454795S4.383562-2.590286 4.383562-2.933001C4.383562-3.387298 3.881445-3.514819 3.58655-3.514819C3.211955-3.514819 2.909091-3.251806 2.725778-2.940971C2.550436-3.363387 2.13599-3.514819 1.809215-3.514819C.940473-3.514819 .454296-2.518555 .454296-2.295392C.454296-2.223661 .510087-2.191781 .573848-2.191781C.669489-2.191781 .68543-2.231631 .70934-2.327273C.892653-2.909091 1.370859-3.291656 1.785305-3.291656C2.096139-3.291656 2.247572-3.068493 2.247572-2.781569C2.247572-2.622167 2.15193-2.255542 2.088169-2.000498C2.032379-1.769365 1.857036-1.060025 1.817186-.908593C1.705604-.478207 1.41868-.143462 1.060025-.143462C1.028144-.143462 .820922-.143462 .653549-.255044C1.020174-.342715 1.020174-.67746 1.020174-.68543C1.020174-.868742 .876712-.980324 .70137-.980324C.486177-.980324 .255044-.797011 .255044-.494147C.255044-.127522 .645579 .079701 1.052055 .079701C1.474471 .079701 1.769365-.239103 1.912827-.494147C2.088169-.103611 2.454795 .079701 2.83736 .079701C3.706102 .079701 4.184309-.916563 4.184309-1.139726C4.184309-1.219427 4.120548-1.243337 4.064757-1.243337C3.969116-1.243337 3.953176-1.187547 3.929265-1.107846C3.769863-.573848 3.315567-.143462 2.8533-.143462C2.590286-.143462 2.399004-.318804 2.399004-.653549C2.399004-.812951 2.446824-.996264 2.558406-1.44259C2.614197-1.681694 2.789539-2.383064 2.82939-2.534496C2.940971-2.948941 3.219925-3.291656 3.57858-3.291656C3.618431-3.291656 3.825654-3.291656 3.993026-3.180075Z' />
-                                        <path id='g1-121'
-                                            d='M4.128518-3.004732C4.160399-3.116314 4.160399-3.132254 4.160399-3.188045C4.160399-3.387298 4.000996-3.435118 3.905355-3.435118C3.865504-3.435118 3.682192-3.427148 3.57858-3.219925C3.56264-3.180075 3.490909-2.893151 3.451059-2.725778L2.972852-.812951C2.964882-.789041 2.622167-.143462 2.040349-.143462C1.649813-.143462 1.514321-.430386 1.514321-.789041C1.514321-1.251308 1.785305-1.960648 1.968618-2.422914C2.048319-2.622167 2.072229-2.693898 2.072229-2.83736C2.072229-3.275716 1.721544-3.514819 1.354919-3.514819C.565878-3.514819 .239103-2.391034 .239103-2.295392C.239103-2.223661 .294894-2.191781 .358655-2.191781C.462267-2.191781 .470237-2.239601 .494147-2.319303C.70137-3.012702 1.044085-3.291656 1.331009-3.291656C1.45056-3.291656 1.522291-3.211955 1.522291-3.028643C1.522291-2.86127 1.458531-2.677958 1.40274-2.534496C1.075965-1.689664 .940473-1.283188 .940473-.908593C.940473-.127522 1.530262 .079701 2.000498 .079701C2.375093 .079701 2.646077-.087671 2.83736-.270984C2.725778 .175342 2.646077 .486177 2.343213 .868742C2.080199 1.195517 1.761395 1.40274 1.40274 1.40274C1.267248 1.40274 .964384 1.378829 .804981 1.139726C1.227397 1.107846 1.259278 .749191 1.259278 .70137C1.259278 .510087 1.115816 .406476 .948443 .406476C.773101 .406476 .494147 .541968 .494147 .932503C.494147 1.307098 .836862 1.625903 1.40274 1.625903C2.215691 1.625903 3.132254 .972354 3.371357 .00797L4.128518-3.004732Z' />
-                                        <path id='g3-50'
-                                            d='M2.247572-1.625903C2.375093-1.745455 2.709838-2.008468 2.83736-2.12005C3.331507-2.574346 3.801743-3.012702 3.801743-3.737983C3.801743-4.686426 3.004732-5.300125 2.008468-5.300125C1.052055-5.300125 .422416-4.574844 .422416-3.865504C.422416-3.474969 .73325-3.419178 .844832-3.419178C1.012204-3.419178 1.259278-3.53873 1.259278-3.841594C1.259278-4.25604 .860772-4.25604 .765131-4.25604C.996264-4.837858 1.530262-5.037111 1.920797-5.037111C2.662017-5.037111 3.044583-4.407472 3.044583-3.737983C3.044583-2.909091 2.462765-2.303362 1.522291-1.338979L.518057-.302864C.422416-.215193 .422416-.199253 .422416 0H3.57061L3.801743-1.42665H3.55467C3.53076-1.267248 3.466999-.868742 3.371357-.71731C3.323537-.653549 2.717808-.653549 2.590286-.653549H1.171606L2.247572-1.625903Z' />
-                                        <path id='g0-113'
-                                            d='M5.547198 19.247821L2.976837 10.281445L1.315068 12.230137L1.506351 12.409465L2.319303 11.453051L5.068991 21.041096C5.463512 21.041096 5.475467 21.041096 5.571108 20.754172L12.134496 0C12.194271-.179328 12.194271-.227148 12.194271-.239103C12.194271-.37061 12.09863-.478207 11.955168-.478207C11.775841-.478207 11.72802-.32279 11.680199-.167372L5.547198 19.247821Z' />
-                                        <path id='g2-118'
-                                            d='M5.463512-4.471233C5.463512-5.224408 5.080946-5.272229 4.985305-5.272229C4.698381-5.272229 4.435367-4.985305 4.435367-4.746202C4.435367-4.60274 4.519054-4.519054 4.566874-4.471233C4.686426-4.363636 4.99726-4.040847 4.99726-3.419178C4.99726-2.917061 4.27995-.119552 2.84533-.119552C2.116065-.119552 1.972603-.729265 1.972603-1.171606C1.972603-1.769365 2.247572-2.606227 2.570361-3.466999C2.761644-3.957161 2.809465-4.076712 2.809465-4.315816C2.809465-4.817933 2.450809-5.272229 1.865006-5.272229C.765131-5.272229 .32279-3.53873 .32279-3.443088C.32279-3.395268 .37061-3.335492 .454296-3.335492C.561893-3.335492 .573848-3.383313 .621669-3.550685C.908593-4.578829 1.374844-5.033126 1.829141-5.033126C1.936737-5.033126 2.139975-5.033126 2.139975-4.638605C2.139975-4.327771 2.008468-3.981071 1.829141-3.526775C1.255293-1.996513 1.255293-1.625903 1.255293-1.338979C1.255293-1.075965 1.291158-.585803 1.661768-.251059C2.092154 .119552 2.689913 .119552 2.797509 .119552C4.782067 .119552 5.463512-3.789788 5.463512-4.471233Z' />
-                                    </defs>
-                                    <g id='page1' transform='matrix(1.13 0 0 1.13 -238.622986 -75.172152)'>
-                                        <use x='209.066784' y='66.753702' xlink:href='#g0-113' />
-                                        <rect x='221.021982' y='66.275515' height='.478187' width='36.16279' />
-                                        <use x='221.021982' y='80.199253' xlink:href='#g2-118' />
-                                        <use x='227.110201' y='76.745545' xlink:href='#g3-50' />
-                                        <use x='226.681253' y='83.154768' xlink:href='#g1-120' />
-                                        <use x='234.602947' y='80.199253' xlink:href='#g4-43' />
-                                        <use x='246.364262' y='80.199253' xlink:href='#g2-118' />
-                                        <use x='252.452481' y='76.745545' xlink:href='#g3-50' />
-                                        <use x='252.023532' y='83.154768' xlink:href='#g1-121' />
-                                    </g>
-                                </svg> = </span>
-                            <span class="value velocity" id="result-v">0.0 m/s</span>
-                        </div>
-                        <div class="result-item">
-                            <span class="label formula">tan<span style="font-style: italic;">θ</span> = <svg
-                                    id="svg-tanv" style="vertical-align: middle;" version='1.1'
-                                    xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'
-                                    width='35' height='60' viewBox='-.964725 -.283231 12.344447 26.479984'>
-                                    <defs>
-                                        <path id='g0-120'
-                                            d='M3.993026-3.180075C3.642341-3.092403 3.626401-2.781569 3.626401-2.749689C3.626401-2.574346 3.761893-2.454795 3.937235-2.454795S4.383562-2.590286 4.383562-2.933001C4.383562-3.387298 3.881445-3.514819 3.58655-3.514819C3.211955-3.514819 2.909091-3.251806 2.725778-2.940971C2.550436-3.363387 2.13599-3.514819 1.809215-3.514819C.940473-3.514819 .454296-2.518555 .454296-2.295392C.454296-2.223661 .510087-2.191781 .573848-2.191781C.669489-2.191781 .68543-2.231631 .70934-2.327273C.892653-2.909091 1.370859-3.291656 1.785305-3.291656C2.096139-3.291656 2.247572-3.068493 2.247572-2.781569C2.247572-2.622167 2.15193-2.255542 2.088169-2.000498C2.032379-1.769365 1.857036-1.060025 1.817186-.908593C1.705604-.478207 1.41868-.143462 1.060025-.143462C1.028144-.143462 .820922-.143462 .653549-.255044C1.020174-.342715 1.020174-.67746 1.020174-.68543C1.020174-.868742 .876712-.980324 .70137-.980324C.486177-.980324 .255044-.797011 .255044-.494147C.255044-.127522 .645579 .079701 1.052055 .079701C1.474471 .079701 1.769365-.239103 1.912827-.494147C2.088169-.103611 2.454795 .079701 2.83736 .079701C3.706102 .079701 4.184309-.916563 4.184309-1.139726C4.184309-1.219427 4.120548-1.243337 4.064757-1.243337C3.969116-1.243337 3.953176-1.187547 3.929265-1.107846C3.769863-.573848 3.315567-.143462 2.8533-.143462C2.590286-.143462 2.399004-.318804 2.399004-.653549C2.399004-.812951 2.446824-.996264 2.558406-1.44259C2.614197-1.681694 2.789539-2.383064 2.82939-2.534496C2.940971-2.948941 3.219925-3.291656 3.57858-3.291656C3.618431-3.291656 3.825654-3.291656 3.993026-3.180075Z' />
-                                        <path id='g0-121'
-                                            d='M4.128518-3.004732C4.160399-3.116314 4.160399-3.132254 4.160399-3.188045C4.160399-3.387298 4.000996-3.435118 3.905355-3.435118C3.865504-3.435118 3.682192-3.427148 3.57858-3.219925C3.56264-3.180075 3.490909-2.893151 3.451059-2.725778L2.972852-.812951C2.964882-.789041 2.622167-.143462 2.040349-.143462C1.649813-.143462 1.514321-.430386 1.514321-.789041C1.514321-1.251308 1.785305-1.960648 1.968618-2.422914C2.048319-2.622167 2.072229-2.693898 2.072229-2.83736C2.072229-3.275716 1.721544-3.514819 1.354919-3.514819C.565878-3.514819 .239103-2.391034 .239103-2.295392C.239103-2.223661 .294894-2.191781 .358655-2.191781C.462267-2.191781 .470237-2.239601 .494147-2.319303C.70137-3.012702 1.044085-3.291656 1.331009-3.291656C1.45056-3.291656 1.522291-3.211955 1.522291-3.028643C1.522291-2.86127 1.458531-2.677958 1.40274-2.534496C1.075965-1.689664 .940473-1.283188 .940473-.908593C.940473-.127522 1.530262 .079701 2.000498 .079701C2.375093 .079701 2.646077-.087671 2.83736-.270984C2.725778 .175342 2.646077 .486177 2.343213 .868742C2.080199 1.195517 1.761395 1.40274 1.40274 1.40274C1.267248 1.40274 .964384 1.378829 .804981 1.139726C1.227397 1.107846 1.259278 .749191 1.259278 .70137C1.259278 .510087 1.115816 .406476 .948443 .406476C.773101 .406476 .494147 .541968 .494147 .932503C.494147 1.307098 .836862 1.625903 1.40274 1.625903C2.215691 1.625903 3.132254 .972354 3.371357 .00797L4.128518-3.004732Z' />
-                                        <path id='g1-118'
-                                            d='M5.463512-4.471233C5.463512-5.224408 5.080946-5.272229 4.985305-5.272229C4.698381-5.272229 4.435367-4.985305 4.435367-4.746202C4.435367-4.60274 4.519054-4.519054 4.566874-4.471233C4.686426-4.363636 4.99726-4.040847 4.99726-3.419178C4.99726-2.917061 4.27995-.119552 2.84533-.119552C2.116065-.119552 1.972603-.729265 1.972603-1.171606C1.972603-1.769365 2.247572-2.606227 2.570361-3.466999C2.761644-3.957161 2.809465-4.076712 2.809465-4.315816C2.809465-4.817933 2.450809-5.272229 1.865006-5.272229C.765131-5.272229 .32279-3.53873 .32279-3.443088C.32279-3.395268 .37061-3.335492 .454296-3.335492C.561893-3.335492 .573848-3.383313 .621669-3.550685C.908593-4.578829 1.374844-5.033126 1.829141-5.033126C1.936737-5.033126 2.139975-5.033126 2.139975-4.638605C2.139975-4.327771 2.008468-3.981071 1.829141-3.526775C1.255293-1.996513 1.255293-1.625903 1.255293-1.338979C1.255293-1.075965 1.291158-.585803 1.661768-.251059C2.092154 .119552 2.689913 .119552 2.797509 .119552C4.782067 .119552 5.463512-3.789788 5.463512-4.471233Z' />
-                                    </defs>
-                                    <g id='page1' transform='matrix(1.13 0 0 1.13 -258.224639 -75.811601)'>
-                                        <use x='227.811235' y='72.111494' xlink:href='#g1-118' />
-                                        <use x='233.470505' y='73.904757' xlink:href='#g0-121' />
-                                        <rect x='227.663641' y='76.971367' height='.478187' width='10.92429' />
-                                        <use x='227.663641' y='88.399915' xlink:href='#g1-118' />
-                                        <use x='233.322911' y='90.193178' xlink:href='#g0-120' />
-                                    </g>
-                                </svg> = </span>
-                            <span class="value velocity" id="result-tan-theta">0.0</span>
-                        </div>
-                        <div class="result-item">
-                            <span class="label formula"><span style="font-style: italic;">θ</span> = </span>
-                            <span class="value velocity" id="result-theta">0.0°</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!-- 右下角说明文档图标 -->
-            <a href="https://enjoyphysics.cn/Article3642" class="menu-link" title="查看说明文档">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                    <polyline points="14 2 14 8 20 8"></polyline>
-                    <line x1="8" y1="13" x2="16" y2="13"></line>
-                    <line x1="8" y1="17" x2="16" y2="17"></line>
-                </svg>
-            </a>
-        </div>
-    </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            // 常量定义
-            const CONSTANTS = {
-                SVG_VIEWBOX_HEIGHT: 600,
-                Y_MAX_PIXEL: 540,  // 小球垂直最大限制
-                ORIGIN_X: 25,      // 原点X坐标
-                ORIGIN_Y: 50,      // 原点Y坐标
-                TRAJECTORY_STEPS: 55,  // 轨迹点数量
-                MAX_TIME: 3        // 最大时间限制
-            };
-            
-            const app = document.getElementById('app');
-            const appContainer = document.getElementById('app-container');
-
-            // 初始缩放
-            updateScale();
-
-            // 监听容器大小变化
-            const resizeObserver = new ResizeObserver(updateScale);
-            resizeObserver.observe(appContainer);
-
-            // 更新缩放比例和位置
-            function updateScale() {
-                const containerWidth = appContainer.clientWidth;
-                const containerHeight = appContainer.clientHeight;
-
-                // 计算缩放比例
-                const scaleX = containerWidth / 1920;
-                const scaleY = containerHeight / 1080;
-                const scale = Math.min(scaleX, scaleY);
-
-                // 计算居中偏移
-                const scaledWidth = 1920 * scale;
-                const scaledHeight = 1080 * scale;
-                const offsetX = (containerWidth - scaledWidth) / 2;
-                const offsetY = (containerHeight - scaledHeight) / 2;
-
-                // 应用变换
-                app.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
-            }
-
-            // 平抛运动状态
-            const state = {
-                v0: 10,           // 初速度 (m/s)
-                t: 2,             // 时间 (s)
-                g: 10,            // 重力加速度 (m/s²)
-                scale: 10          // 像素/米 缩放比例 (10m对应50像素)
-            };
-
-            // 元素引用
-            const elements = {
-                // SVG 元素
-                trajectoryPath: document.getElementById('trajectory-path'),
-                projectile: document.getElementById('projectile'),
-
-                // 坐标轴
-                xAxis: document.getElementById('x-axis'),
-                yAxis: document.getElementById('y-axis'),
-
-                // 速度辅助虚线
-                velocityDashedLines: document.getElementById('velocity-dashed-lines'),
-
-                // 速度矢量
-                velocityVectors: document.getElementById('velocity-vectors'),
-                pathVx: document.getElementById('path-vx'),
-                labelVx: document.getElementById('label-vx'),
-                pathVy: document.getElementById('path-vy'),
-                labelVy: document.getElementById('label-vy'),
-                pathV: document.getElementById('path-v'),
-                labelV: document.getElementById('label-v'),
-
-                // 位移辅助虚线
-                displacementDashedLines: document.getElementById('displacement-dashed-lines'),
-
-                // 位移矢量
-                displacementVectors: document.getElementById('displacement-vectors'),
-                pathX: document.getElementById('path-x'),
-                labelX: document.getElementById('label-x'),
-                pathY: document.getElementById('path-y'),
-                labelY: document.getElementById('label-y'),
-                pathS: document.getElementById('path-s'),
-                labelS: document.getElementById('label-s'),
-
-                // 控制面板
-                v0Slider: document.getElementById('v0-slider'),
-                v0Value: document.getElementById('v0-value'),
-                tSlider: document.getElementById('t-slider'),
-                tValue: document.getElementById('t-value'),
-                g10Radio: document.getElementById('g-10'),
-                g98Radio: document.getElementById('g-98'),
-                showDisplacement: document.getElementById('show-displacement'),
-                showVelocity: document.getElementById('show-velocity'),
-
-                // 角度圆弧
-                angleArcs: document.getElementById('angle-arcs'),
-
-                // 结果显示
-                resultVx: document.getElementById('result-vx'),
-                resultVy: document.getElementById('result-vy'),
-                resultV: document.getElementById('result-v'),
-                resultX: document.getElementById('result-x'),
-                resultY: document.getElementById('result-y'),
-                resultS: document.getElementById('result-s'),
-                resultTanAlpha: document.getElementById('result-tan-alpha'),
-                resultAlpha: document.getElementById('result-alpha'),
-                resultTanTheta: document.getElementById('result-tan-theta'),
-                resultTheta: document.getElementById('result-theta')
-            };
-
-
-            // 计算平抛运动的位置
-            function calculatePosition(t) {
-                // 确保时间值有效
-                const validT = isFinite(t) && t >= 0 ? t : 0;
-                // 确保物理参数有效
-                const validV0 = state.v0 >= 1 ? state.v0 : 1;
-                const validG = state.g > 0 ? state.g : 10;
-                
-                const x = validV0 * validT;
-                const y = 0.5 * validG * validT * validT;
-                
-                // 确保返回的坐标值有效
-                return {
-                    x: isFinite(x) ? x : 0,
-                    y: isFinite(y) ? y : 0
-                };
-            }
-
-            // 计算速度分量
-            function calculateVelocity(t) {
-                // 确保时间值有效
-                const validT = isFinite(t) && t >= 0 ? t : 0;
-                // 确保物理参数有效
-                const validV0 = state.v0 >= 1 ? state.v0 : 1;
-                const validG = state.g > 0 ? state.g : 10;
-                
-                const vx = validV0;
-                const vy = validG * validT;
-                const v = Math.sqrt(vx * vx + vy * vy);
-                
-                // 确保返回的速度值有效
-                return {
-                    vx: isFinite(vx) ? vx : validV0,
-                    vy: isFinite(vy) ? vy : 0,
-                    v: isFinite(v) ? v : validV0
-                };
-            }
-
-            // 绘制箭头
-            function drawArrow(pathElement, headElement, x1, y1, x2, y2, color) {
-                // 绘制箭头线
-                pathElement.setAttribute('d', `M ${x1} ${y1} L ${x2} ${y2}`);
-
-                // 根据颜色设置对应的marker-end
-                switch (color) {
-                    case 'red':
-                        pathElement.setAttribute('marker-end', 'url(#arrowhead-red)');
-                        break;
-                    case 'blue':
-                        pathElement.setAttribute('marker-end', 'url(#arrowhead-blue)');
-                        break;
-                    case 'green':
-                        pathElement.setAttribute('marker-end', 'url(#arrowhead-green)');
-                        break;
-                    case 'yellow':
-                        pathElement.setAttribute('marker-end', 'url(#arrowhead-yellow)');
-                        break;
-                    default:
-                        pathElement.setAttribute('marker-end', 'url(#arrowhead-red)');
-                }
-            }
-
-            // 绘制角度圆弧
-            function drawAngleArc(centerX, centerY, radius, startAngle, endAngle, color, label, labelX, labelY) {
-                // 计算圆弧的起点和终点坐标
-                const startX = centerX + radius * Math.cos(startAngle);
-                const startY = centerY + radius * Math.sin(startAngle);
-                const endX = centerX + radius * Math.cos(endAngle);
-                const endY = centerY + radius * Math.sin(endAngle);
-
-                // 判断圆弧是大于180度还是小于180度
-                const largeArcFlag = endAngle - startAngle <= Math.PI ? 0 : 1;
-
-                // 构建圆弧的路径数据
-                const arcPath = `M ${centerX} ${centerY} L ${startX} ${startY} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${endX} ${endY}`;
-
-                // 创建圆弧元素
-                let arcElement = `<path d="${arcPath}" fill="none" stroke="${color}" stroke-width="2" />
-                    <text x="${labelX}" y="${labelY}" font-size="20" font-family="Times New Roman" font-style="italic" fill="${color}">${label}</text>`;
-
-                return arcElement;
-            }
-
-            // 绘制速度矢量
-            function drawVelocityVectors(projectileX, projectileY, vx, vy) {
-                const scale = state.scale;
-                const isVisible = elements.showVelocity.checked;
-
-                // 显示或隐藏整个速度矢量组
-                elements.velocityVectors.style.display = isVisible ? 'block' : 'none';
-
-                // 计算矢量终点
-                const vxEndX = projectileX + vx * scale;
-                const vxEndY = projectileY;
-                const vyEndX = projectileX;
-                const vyEndY = projectileY + vy * scale;
-
-                // 绘制速度辅助虚线
-                let dashedLines = '';
-                if (isVisible) {
-                    // 连接vy末端与v末端的水平虚线
-                    dashedLines += `<line x1="${vyEndX}" y1="${vyEndY}" x2="${vxEndX}" y2="${vyEndY}" stroke="#000000" stroke-dasharray="5,5" stroke-width="1" />`;
-                    // 连接vx末端与v末端的竖直虚线
-                    dashedLines += `<line x1="${vxEndX}" y1="${vxEndY}" x2="${vxEndX}" y2="${vyEndY}" stroke="#000000" stroke-dasharray="5,5" stroke-width="1" />`;
-                }
-                elements.velocityDashedLines.innerHTML = dashedLines;
-
-                // vx 矢量（水平向右，画在小球上）
-                if (isVisible) {
-                    elements.pathVx.setAttribute('x1', projectileX);
-                    elements.pathVx.setAttribute('y1', projectileY);
-                    elements.pathVx.setAttribute('x2', vxEndX);
-                    elements.pathVx.setAttribute('y2', vxEndY);
-                } else {
-                    elements.pathVx.setAttribute('x1', projectileX);
-                    elements.pathVx.setAttribute('y1', projectileY);
-                    elements.pathVx.setAttribute('x2', projectileX);
-                    elements.pathVx.setAttribute('y2', projectileY);
-                }
-                elements.labelVx.setAttribute('x', vxEndX - 5);
-                elements.labelVx.setAttribute('y', vxEndY - 10);
-                elements.labelVx.setAttribute('text-anchor', 'start');
-                elements.labelVx.style.display = isVisible ? 'block' : 'none';
-
-                // vy 矢量（竖直向下，画在小球上）
-                if (isVisible) {
-                    elements.pathVy.setAttribute('x1', projectileX);
-                    elements.pathVy.setAttribute('y1', projectileY);
-                    elements.pathVy.setAttribute('x2', vyEndX);
-                    elements.pathVy.setAttribute('y2', vyEndY);
-                } else {
-                    elements.pathVy.setAttribute('x1', projectileX);
-                    elements.pathVy.setAttribute('y1', projectileY);
-                    elements.pathVy.setAttribute('x2', projectileX);
-                    elements.pathVy.setAttribute('y2', projectileY);
-                }
-                elements.labelVy.setAttribute('x', vyEndX - 30);
-                elements.labelVy.setAttribute('y', vyEndY - 5);
-                elements.labelVy.setAttribute('text-anchor', 'start');
-                elements.labelVy.style.display = isVisible ? 'block' : 'none';
-
-                // v 合矢量
-                if (isVisible) {
-                    elements.pathV.setAttribute('x1', projectileX);
-                    elements.pathV.setAttribute('y1', projectileY);
-                    elements.pathV.setAttribute('x2', vxEndX);
-                    elements.pathV.setAttribute('y2', vyEndY);
-                } else {
-                    elements.pathV.setAttribute('x1', projectileX);
-                    elements.pathV.setAttribute('y1', projectileY);
-                    elements.pathV.setAttribute('x2', projectileX);
-                    elements.pathV.setAttribute('y2', projectileY);
-                }
-                elements.labelV.setAttribute('x', vxEndX + 8);
-                elements.labelV.setAttribute('y', vyEndY + 10);
-                elements.labelV.setAttribute('text-anchor', 'start');
-                elements.labelV.textContent = isVisible ? `v` : '';
-
-                // 绘制速度偏向角θ
-                if (isVisible && vx > 0) {
-                    const theta = Math.atan2(vy, vx);
-                    const radius = 25;
-                    const centerX = projectileX;
-                    const centerY = projectileY;
-                    const startAngle = 0;
-                    const endAngle = theta;
-
-                    // 计算标注位置
-                    const labelAngle = theta / 2;
-                    const labelX = centerX + (radius + 10) * Math.cos(labelAngle);
-                    const labelY = centerY + (radius + 20) * Math.sin(labelAngle);
-
-                    const velocityArc = drawAngleArc(centerX, centerY, radius, startAngle, endAngle, '#C00000', 'θ', labelX, labelY);
-
-                    // 获取位移偏向角的HTML内容
-                    const displacementArc = elements.angleArcs.innerHTML;
-                    // 同时显示两个角度
-                    elements.angleArcs.innerHTML = displacementArc + velocityArc;
-                }
-            }
-
-            // 绘制位移矢量
-            function drawDisplacementVectors(x, y) {
-                const scale = state.scale;
-                const originX = CONSTANTS.ORIGIN_X;
-                const originY = CONSTANTS.ORIGIN_Y;
-                const projectileX = originX + x * scale;
-                const projectileY = originY + y * scale;
-                const isVisible = elements.showDisplacement.checked;
-                
-                // 显示或隐藏整个位移矢量组
-                elements.displacementVectors.style.display = isVisible ? 'block' : 'none';
-
-                // 绘制 x 方向虚线（水平从抛射体到 y 轴）
-                // 绘制 y 方向虚线（垂直从抛射体到 x 轴）
-                let dashedLines = '';
-                if (isVisible) {
-                    dashedLines += `<line x1="${originX}" y1="${projectileY}" x2="${projectileX}" y2="${projectileY}" stroke="#999" stroke-dasharray="5,5" />`;
-                    dashedLines += `<line x1="${projectileX}" y1="${originY}" x2="${projectileX}" y2="${projectileY}" stroke="#999" stroke-dasharray="5,5" />`;
-                }
-                elements.displacementDashedLines.innerHTML = dashedLines;
-
-                // x 位移矢量（水平向右）
-                if (isVisible) {
-                    elements.pathX.setAttribute('x1', originX);
-                    elements.pathX.setAttribute('y1', originY);
-                    elements.pathX.setAttribute('x2', projectileX);
-                    elements.pathX.setAttribute('y2', originY);
-                } else {
-                    elements.pathX.setAttribute('x1', originX);
-                    elements.pathX.setAttribute('y1', originY);
-                    elements.pathX.setAttribute('x2', originX);
-                    elements.pathX.setAttribute('y2', originY);
-                }
-                elements.labelX.setAttribute('x', projectileX - 10);
-                elements.labelX.setAttribute('y', originY + 20);
-                elements.labelX.textContent = isVisible ? `x` : '';
-
-                // y 位移矢量（竖直向下）
-                if (isVisible) {
-                    elements.pathY.setAttribute('x1', originX);
-                    elements.pathY.setAttribute('y1', originY);
-                    elements.pathY.setAttribute('x2', originX);
-                    elements.pathY.setAttribute('y2', projectileY);
-                } else {
-                    elements.pathY.setAttribute('x1', originX);
-                    elements.pathY.setAttribute('y1', originY);
-                    elements.pathY.setAttribute('x2', originX);
-                    elements.pathY.setAttribute('y2', originY);
-                }
-                elements.labelY.setAttribute('x', originX + 15);
-                elements.labelY.setAttribute('y', projectileY - 10);
-                elements.labelY.textContent = isVisible ? `y` : '';
-
-                // 合位移 s 矢量
-                if (isVisible) {
-                    elements.pathS.setAttribute('x1', originX);
-                    elements.pathS.setAttribute('y1', originY);
-                    elements.pathS.setAttribute('x2', projectileX);
-                    elements.pathS.setAttribute('y2', projectileY);
-                } else {
-                    elements.pathS.setAttribute('x1', originX);
-                    elements.pathS.setAttribute('y1', originY);
-                    elements.pathS.setAttribute('x2', originX);
-                    elements.pathS.setAttribute('y2', originY);
-                }
-                // 计算矢量中点
-                const midX = (originX + projectileX) / 2;
-                const midY = (originY + projectileY) / 2;
-                // 调整标签位置，使其位于矢量中间
-                elements.labelS.setAttribute('x', midX - 5);
-                elements.labelS.setAttribute('y', midY + 20);
-                elements.labelS.textContent = isVisible ? `s` : '';
-
-                // 绘制位移偏向角α
-                if (isVisible && x > 0) {
-                    const alpha = Math.atan2(y, x);
-                    const radius = 30;
-                    const centerX = originX;
-                    const centerY = originY;
-                    const startAngle = 0;
-                    const endAngle = alpha;
-
-                    // 计算标注位置
-                    const labelAngle = alpha / 2;
-                    const labelX = centerX + (radius + 10) * Math.cos(labelAngle);
-                    const labelY = centerY + (radius + 25) * Math.sin(labelAngle);
-
-                    const displacementArc = drawAngleArc(centerX, centerY, radius, startAngle, endAngle, '#357A4A', 'α', labelX, labelY);
-
-                    // 设置位移偏向角圆弧，以便与速度偏向角一起显示
-                    elements.angleArcs.innerHTML = displacementArc;
-                } else if (!isVisible) {
-                    // 如果位移矢量不可见，检查速度矢量是否可见
-                    // 如果速度矢量可见，保留速度偏向角
-                    // 否则清空
-                    const velocityArc = document.getElementById('velocity-angle-arc');
-                    elements.angleArcs.innerHTML = velocityArc ? velocityArc.outerHTML : '';
-                } else {
-                    elements.angleArcs.innerHTML = '';
-                }
-            }
-
-            // 绘制轨迹
-            function drawTrajectory() {
-                // 确保必要的物理参数有效
-                const validScale = state.scale > 0 ? state.scale : 10;
-                
-                const originX = CONSTANTS.ORIGIN_X;
-                const originY = CONSTANTS.ORIGIN_Y;
-                const scale = validScale;
-                const steps = CONSTANTS.TRAJECTORY_STEPS;  // 轨迹点数量
-                const dt = CONSTANTS.MAX_TIME / steps;
-
-                let path = `M ${originX} ${originY}`;
-
-                for (let i = 1; i <= steps; i++) {
-                    const t = i * dt;
-                    const pos = calculatePosition(t);
-                    const x = originX + pos.x * scale;
-                    const y = originY + pos.y * scale;
-                    
-                    // 如果y坐标超过最大允许像素值，停止绘制
-                    if (y > CONSTANTS.Y_MAX_PIXEL) {
-                        break;
-                    }
-                    
-                    path += ` L ${x} ${y}`;
-                }
-
-                elements.trajectoryPath.setAttribute('d', path);
-            }
-
-            // 更新物理量显示
-            function updatePhysics() {
-                const pos = calculatePosition(state.t);
-                const vel = calculateVelocity(state.t);
-                const originX = CONSTANTS.ORIGIN_X;
-                const originY = CONSTANTS.ORIGIN_Y;
-                const scale = state.scale;
-
-                // 更新轨迹端点（小球）位置
-                const projectileX = originX + pos.x * scale;
-                const projectileY = originY + pos.y * scale;
-                elements.projectile.setAttribute('cx', projectileX);
-                elements.projectile.setAttribute('cy', projectileY);
-
-                // 绘制轨迹
-                drawTrajectory();
-
-                // 绘制位移矢量
-                drawDisplacementVectors(pos.x, pos.y);
-
-                // 绘制速度矢量
-                drawVelocityVectors(projectileX, projectileY, vel.vx, vel.vy);
-
-                // 更新结果显示
-                elements.resultVx.textContent = `${vel.vx.toFixed(1)} m/s`;
-                elements.resultVy.textContent = `${vel.vy.toFixed(1)} m/s`;
-                elements.resultV.textContent = `${vel.v.toFixed(1)} m/s`;
-                elements.resultX.textContent = `${pos.x.toFixed(1)} m`;
-                elements.resultY.textContent = `${pos.y.toFixed(1)} m`;
-                elements.resultS.textContent = `${Math.sqrt(pos.x * pos.x + pos.y * pos.y).toFixed(1)} m`;
-
-                // 计算并更新tanα、α、tanθ、θ
-                const tanAlpha = pos.x > 0 ? (pos.y / pos.x) : 0;
-                const alpha = pos.x > 0 ? Math.atan2(pos.y, pos.x) : 0;
-                const tanTheta = vel.vx > 0 ? (vel.vy / vel.vx) : 0;
-                const theta = vel.vx > 0 ? Math.atan2(vel.vy, vel.vx) : 0;
-
-                elements.resultTanAlpha.textContent = `${tanAlpha.toFixed(2)}`;
-                elements.resultAlpha.textContent = `${(alpha * 180 / Math.PI).toFixed(1)}°`;
-                elements.resultTanTheta.textContent = `${tanTheta.toFixed(2)}`;
-                elements.resultTheta.textContent = `${(theta * 180 / Math.PI).toFixed(1)}°`;
-            }
-
-            // 初始化
-            function init() {
-                // 更新物理量
-                updatePhysics();
-            }
-
-            // 事件监听器
-            elements.v0Slider.addEventListener('input', function () {
-                state.v0 = Math.max(parseFloat(this.value), 1);
-                elements.v0Value.textContent = `${state.v0} m/s`;
-                updatePhysics();
-            });
-
-            elements.tSlider.addEventListener('input', function () {
-                state.t = parseFloat(this.value);
-                elements.tValue.textContent = `${state.t.toFixed(1)} s`;
-                updatePhysics();
-            });
-
-            elements.g10Radio.addEventListener('change', function () {
-                state.g = 10;
-                updatePhysics();
-            });
-
-            elements.g98Radio.addEventListener('change', function () {
-                state.g = 9.8;
-                updatePhysics();
-            });
-
-            // 位移和速度矢量显示控制复选框
-            elements.showDisplacement.addEventListener('change', updatePhysics);
-            elements.showVelocity.addEventListener('change', updatePhysics);
-
-            // 辅助函数：将鼠标客户端坐标转换为SVG内部坐标
-            function mouseToSvgCoordinates(clientX, clientY, svgElement) {
-                // 确保SVG元素存在
-                if (!svgElement || !svgElement.viewBox || !svgElement.viewBox.baseVal) {
-                    return { x: CONSTANTS.ORIGIN_X, y: CONSTANTS.ORIGIN_Y };
-                }
-                
-                const rect = svgElement.getBoundingClientRect();
-                const scaleX = svgElement.viewBox.baseVal.width / rect.width;
-                const scaleY = svgElement.viewBox.baseVal.height / rect.height;
-                
-                // 确保缩放比例有效
-                const validScaleX = scaleX > 0 ? scaleX : 1;
-                const validScaleY = scaleY > 0 ? scaleY : 1;
-                
-                return {
-                    x: Math.max(0, (clientX - rect.left) * validScaleX),
-                    y: Math.min(Math.max(0, (clientY - rect.top) * validScaleY), CONSTANTS.Y_MAX_PIXEL)
-                };
-            }
-            
-            // 辅助函数：节流函数，用于限制事件处理函数的执行频率
-            function throttle(func, delay) {
-                let timeoutId;
-                let lastExecTime = 0;
-                
-                return function(...args) {
-                    const currentTime = Date.now();
-                    const elapsedTime = currentTime - lastExecTime;
-                    
-                    clearTimeout(timeoutId);
-                    
-                    if (elapsedTime >= delay) {
-                        func.apply(this, args);
-                        lastExecTime = currentTime;
-                    } else {
-                        timeoutId = setTimeout(() => {
-                            func.apply(this, args);
-                            lastExecTime = Date.now();
-                        }, delay - elapsedTime);
-                    }
-                };
-            }
-
-            // 小球拖动功能
-            let isDragging = false;
-
-            // 鼠标按下事件
-            elements.projectile.addEventListener('mousedown', function (e) {
-                isDragging = true;
-                // 阻止默认行为，避免文本选择
-                e.preventDefault();
-            });
-
-            // 鼠标移动事件处理函数（带节流）
-            const throttledMouseMove = throttle(function (e) {
-                if (!isDragging) return;
-
-                // 获取SVG元素
-                const svg = document.querySelector('svg');
-                if (!svg) return;
-                
-                // 将鼠标客户端坐标转换为SVG内部坐标
-                const svgCoords = mouseToSvgCoordinates(e.clientX, e.clientY, svg);
-                const mouseX = svgCoords.x;
-                const mouseY = svgCoords.y;
-
-                // 计算相对于原点的位置
-                const originX = CONSTANTS.ORIGIN_X;
-                const originY = CONSTANTS.ORIGIN_Y;
-                const scale = state.scale > 0 ? state.scale : 10; // 确保缩放比例有效
-
-                // 转换为物理坐标
-                const x = Math.max(0, (mouseX - originX) / scale);
-                const y = Math.max(0, (mouseY - originY) / scale);
-
-                // 根据x坐标或y坐标计算时间t
-                if (state.v0 >= 1 && state.g > 0) {
-                    // 根据x坐标计算时间t1 (x = v0 * t)
-                    const t1 = x / state.v0;
-                    // 根据y坐标计算时间t2 (y = 0.5 * g * t²)
-                    const t2 = Math.sqrt(2 * y / state.g);
-                    
-                    // 确保时间值有效
-                    const validT1 = isFinite(t1) ? t1 : 0;
-                    const validT2 = isFinite(t2) ? t2 : 0;
-                    
-                    // 取较大的时间值作为当前时间t
-                    let t = Math.max(validT1, validT2);
-                    
-                    // 当时间t超过最大允许时间时，限制t的最大值
-                    if (t > CONSTANTS.MAX_TIME) {
-                        t = CONSTANTS.MAX_TIME;
-                    }
-
-                    // 更新时间
-                    state.t = t;
-                    elements.tSlider.value = t;
-                    elements.tValue.textContent = `${state.t.toFixed(1)} s`;
-
-                    // 更新物理量
-                    updatePhysics();
-                }
-            }, 16); // 约60fps的刷新频率
-            
-            // 鼠标移动事件
-            document.addEventListener('mousemove', throttledMouseMove);
-
-            // 鼠标释放事件
-            document.addEventListener('mouseup', function () {
-                isDragging = false;
-            });
-
-            // 初始化
-            init();
-        });
-    </script>
+<header><div class="frame top">
+ <div class="brand"><svg width="38" height="38" viewBox="0 0 46 46" fill="none" stroke="#0b7969" stroke-width="2.2"><ellipse rx="10" ry="22" cx="23" cy="23" transform="rotate(50 23 23)"/><ellipse rx="10" ry="22" cx="23" cy="23" transform="rotate(-50 23 23)"/><circle cx="23" cy="23" r="4.1" fill="#0b7969"/><circle cx="40" cy="34" r="4.2" fill="#ed9653" stroke="#fff" stroke-width="1.3"/></svg>物理实验室</div>
+ <button id="menu" class="soft" data-i="grid" hidden>实验目录</button>
+ <div class="push"></div>
+ <button id="logs" data-i="book" title="查看实验记录">记录表<span id="count" hidden>0</span></button>
+ <button id="wide" data-i="full" title="投屏演示" aria-label="投屏演示">投屏</button>
+</div></header>
+<main class="frame">
+ <section class="heading"><div><div class="titleline"><h1></h1><span id="category"></span></div><p id="question"></p></div>
+ <div class="sequence" hidden><button id="prev" aria-label="上一个实验" data-i="prev"></button><span id="position"></span><button id="next" aria-label="下一个实验" data-i="next"></button></div>
+ </section>
+ <div class="desk">
+ <section class="display">
+  <div class="plot"><canvas id="screen" width="900" height="530" role="img"></canvas></div>
+  <div id="values"></div>
+  <div class="transport"><button id="play" title="播放或暂停（空格键）" aria-label="播放"></button><button class="step" id="begin" data-i="start" title="回到起点" aria-label="回到起点"></button><button class="step" id="frame" data-i="frame" title="向前一帧" aria-label="向前一帧"></button><input type="range" id="time" aria-label="演示进度" min="0" max="1000" step="1" value="0"><output id="clock"></output><button id="rate" title="更改播放倍速" aria-label="更改播放倍速">1×</button></div>
+ </section>
+ <aside>
+  <div class="sidehead"><h2>实验参数</h2><button id="reset" data-i="reset">重置</button></div>
+  <div id="controls"></div>
+  <div id="checks"></div>
+  <div class="cases"><h3>对比情景</h3><div id="presets"></div></div>
+  <button id="record" class="primary" data-i="add">记录本次数据</button>
+ </aside>
+ </div>
+ <section class="notes"><div><h2><span data-i="target"></span>动手试一试</h2><p id="task"></p></div>
+ <div><h2><span data-i="fx"></span>物理关系</h2><div id="formula"></div><details><summary>查看原理与模型假设</summary><p id="model"></p></details></div>
+ </section>
+ <footer><span>物理实验室</span><span id="keyTip">空格键播放或暂停　·　方向键逐帧观察</span><button id="saveLab" data-i="download">保存本实验 HTML</button></footer>
+</main>
+<button id="exit" aria-label="退出投屏" data-i="exit">退出投屏</button>
+<dialog id="chooser"><div class="dhead"><h2>实验目录</h2><button aria-label="关闭目录" data-i="close" data-close></button></div><div id="options"></div></dialog>
+<dialog id="data"><div class="dhead"><h2>实验记录</h2><button aria-label="关闭记录表" data-i="close" data-close></button></div>
+<p id="subject"></p>
+<div class="scroller"><table></table></div><div id="empty">点击“记录本次数据”，保存当前参数和画面读数。</div>
+<div class="dfoot"><button id="clear">清空本实验记录</button><button id="csv" data-i="download" class="primary">导出 CSV</button></div>
+<p class="hint">记录仅保存在当前页面中。关闭或刷新前请导出数据。</p></dialog>
+<div id="toast" role="status"></div>
+<script id="engine">'use strict';
+const INK='#eef6fc',DIM='#a2bdcd',MINT='#57dfc0',SKY='#76bcff',GOLD='#ffc16c',CORAL='#ff897f',LILAC='#b3a0ff',GRID='#284456',BG='#0b2130',TAU=2*Math.PI;
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+const fmt=(x,n=2)=>Math.abs(x)<0.5*Math.pow(10,-n)?(0).toFixed(n):Number(x).toFixed(n);
+const labs=[];function register(l){labs.push(l)}
+function line(g,x1,y1,x2,y2,color=INK,width=2,dash=[]){
+ g.beginPath();g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);
+}
+function arrow(g,x1,y1,x2,y2,color=INK,width=3,tip=12){
+ const a=Math.atan2(y2-y1,x2-x1),d=Math.hypot(y2-y1,x2-x1);if(d<0.6)return;
+ tip=Math.min(tip,d*.8);const dx=tip*Math.cos(a),dy=tip*Math.sin(a);
+ line(g,x1,y1,x2-dx*.64,y2-dy*.64,color,width);
+ g.fillStyle=color;g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-dx+dy*.48,y2-dy-dx*.48);g.lineTo(x2-.76*dx,y2-.76*dy);g.lineTo(x2-dx-dy*.48,y2-dy+dx*.48);g.closePath();g.fill();
+}
+function dot(g,x,y,r,fill,stroke=null,lw=2){
+ g.beginPath();g.arc(x,y,Math.max(0,r),0,TAU);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}
+}
+function txt(g,str,x,y,color=INK,size=20,align='center',weight=500){
+ g.font=weight+' '+size+'px "Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillStyle=color;g.fillText(str,x,y)
+}
+function box(g,x,y,w,h,r,fill,stroke=null,lw=1){
+ g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}
+}
+function path(g,arr,color=INK,lw=2,dash=[]){if(!arr.length)return;g.beginPath();g.strokeStyle=color;g.lineWidth=lw;g.setLineDash(dash);g.moveTo(...arr[0]);for(let i=1;i<arr.length;i++)g.lineTo(...arr[i]);g.stroke();g.setLineDash([])}
+function board(g){
+ const p=g.createLinearGradient(0,0,900,530);p.addColorStop(0,'#102e3e');p.addColorStop(1,'#091e2c');g.fillStyle=p;g.fillRect(0,0,900,530);
+ for(let x=0;x<=900;x+=30)line(g,x,0,x,530,'#739cb612',1);
+ for(let y=0;y<=530;y+=30)line(g,0,y,900,y,'#739cb612',1);
+ g.lineJoin='round';g.lineCap='round';
+}</script>
+<script id="experiments">register({
+ id:'05',title:'平抛运动',cat:'力学',question:'从同一高度同时出发，两球谁先落地？',
+ controls:[['v','水平初速度',2,14,0.5,12,'m/s'],['h','抛出高度',4,12,0.5,8,'m'],['g','重力加速度',1.6,20,0.1,9.8,'m/s²']],
+ toggles:[['dots','等时打点',true],['vectors','速度合成',true]],
+ presets:[['慢速平抛',{v:6}],['快速平抛',{v:12}],['月面平抛',{g:1.6}]],
+ formula:'x = v₀ t　　y = ½ g t²　　T = √(2h/g)',
+ try:'保持高度和重力加速度不变，把水平初速度从 6 m/s 加到 12 m/s。比较两次的落地时间和射程。',
+ model:'忽略空气阻力，取抛出点为原点，竖直向下为 y 正方向。两球的竖直初速度都为零，在相同重力场中始终等高，同时落地。水平初速度加倍，射程也加倍。图中横纵等比例，视野随参数自动调整。',
+ duration:s=>Math.sqrt(2*s.h/s.g),speed:0.24,at:0.62,loop:false,
+ stats:s=>[['射程',fmt(s.v*Math.sqrt(2*s.h/s.g),2)+' m']],
+ draw(g,s,t){
+  const T=Math.sqrt(2*s.h/s.g),u=clamp(t/T,0,1),R=s.v*T;
+  const k=Math.min(323/s.h,661/R),X=127,Y=419,H=k*s.h,L=R*k,y0=Y-H;
+  const pos=q=>[X+q*L,y0+H*q*q], [x,y]=pos(u),vy=s.g*t;
+  const ball=(cx,cy,c,r)=>{
+   g.save();g.shadowColor=c;g.shadowBlur=18;
+   dot(g,cx,cy,r,c);g.restore();
+   const grad=g.createRadialGradient(cx-r*.32,cy-r*.4,.4,cx,cy,r);
+   grad.addColorStop(0,'#ffffffcb');grad.addColorStop(.45,'#ffffff00');grad.addColorStop(1,'#07253870');
+   dot(g,cx,cy,r,grad,c,1.5);
+  };
+  const dim=(x1,y1,x2,y2)=>{
+   const mx=(x1+x2)/2,my=(y1+y2)/2;
+   arrow(g,mx,my,x1,y1,DIM,1.6,8);arrow(g,mx,my,x2,y2,DIM,1.6,8);
+  };
+  g.save();
+  dot(g,40,40,7,MINT);txt(g,'平抛',57,40,INK,20,'left');
+  dot(g,145,40,7,SKY);txt(g,'自由落体',162,40,INK,20,'left');
+  if(s.dots){
+   for(let i=0;i<3;i++)dot(g,301+12*i,40,3.1,DIM);
+   txt(g,'每 '+fmt(T/8,3)+' s 打点',341,40,DIM,18,'left');
+  }
+  txt(g,u>=1-1e-9?'两球同时落地':'t = '+fmt(t,2)+' s',868,40,u>=1-1e-9?GOLD:INK,21,'right',600);
+  line(g,27,68,873,68,GRID,1.4);
+  // A common landing plane and the physical dimensions of the flight.
+  const floor=Y+12;
+  box(g,36,floor,828,14,3,'#19394a');
+  for(let i=43;i<860;i+=15)line(g,i,floor+12,i+10,floor+2,'#345362',1.5);
+  line(g,36,floor,864,floor,'#809ba8',1.8);
+  line(g,90,y0,X+38,y0,DIM,1.5,[4,5]);line(g,90,Y,X,Y,DIM,1.5,[4,5]);
+  dim(93,y0,93,Y);
+  txt(g,fmt(s.h,1)+' m',82,(y0+Y)/2,INK,18,'right');
+  for(const a of [X,X+L])line(g,a,Y+18,a,474,DIM,1.4,[4,4]);
+  dim(X,464,X+L,464);
+  txt(g,'射程  '+fmt(R,2)+' m',X+Math.max(69,L/2),494,INK,20);
+  // Exact points for the two independent components, at equal intervals of time.
+  line(g,X,y0,X,Y,'#507791',2,[5,6]);line(g,X,y0,X,y,SKY,3);
+  const parabola=f=>Array.from({length:81},(_,i)=>pos(i/80*f));
+  path(g,parabola(1),'#5a938c',2,[6,7]);
+  path(g,parabola(u),MINT,3.5);
+  if(s.dots)for(let j=0;j<=8;j++){
+   const q=j/8,[a,b]=pos(q);
+   dot(g,X,b,3.4,q<=u?SKY:BG,SKY,1.5);
+   dot(g,a,b,4.5,q<=u?MINT:BG,MINT,1.7);
+  }
+  line(g,X,y,x,y,GOLD,1.8,[6,5]);
+  if(x-X>190 && y-y0>50){
+   const a=X+(x-X)*.43;
+   box(g,a-38,y-15,76,30,8,'#193041');txt(g,'等高',a,y,GOLD,18);
+  }
+  ball(X,y,SKY,12);if(x-X<26)dot(g,X,y,16,'transparent',SKY,2);
+  ball(x,y,MINT,12);
+  if(s.vectors){
+   // Same scale for velocity components. Arrowheads meet at the vector sum.
+   box(g,597,86,273,159,13,'#102c3ef2','#315065',1.2);
+   txt(g,'速度合成',613,109,INK,19,'left',600);
+   const a=615,b=146,f=80/Math.max(s.v,s.g*T),dx=s.v*f,dy=vy*f;
+   if(dy>0.01){
+    line(g,a+dx,b,a+dx,b+dy,'#588298',1.6,[4,4]);
+    line(g,a,b+dy,a+dx,b+dy,'#588298',1.6,[4,4]);
+    arrow(g,a,b,a,b+dy,SKY,2.8,Math.min(9,dy*.4));
+   }
+   arrow(g,a,b,a+dx,b,MINT,3.2,Math.min(9,dx*.4));
+   if(dy>0.1)arrow(g,a,b,a+dx,b+dy,GOLD,2.8,Math.min(9,Math.hypot(dx,dy)*.45));
+   dot(g,a,b,3.2,INK);
+   const list=[['vₓ',s.v,MINT],['vᵧ',vy,SKY],['v',Math.hypot(s.v,vy),GOLD]];
+   list.forEach(([label,v,c],i)=>{
+    txt(g,label,719,151+i*34,c,20,'left',600);txt(g,fmt(v,1)+' m/s',850,151+i*34,c,18,'right');
+   });
+  }
+  g.restore();
+  return [['水平距离',fmt(s.v*t,2),'m',MINT],['下降距离',fmt(s.h*u*u,2),'m',SKY],['落地时间',fmt(T,2),'s',GOLD]];
+ }
+});</script>
+<script id="studio">(()=>{
+ const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+ const art={
+ grid:'<rect x="3" y="3" height="7" width="7" rx="1"/><rect x="14" y="3" height="7" width="7" rx="1"/><rect x="3" y="14" height="7" width="7" rx="1"/><rect x="14" y="14" height="7" width="7" rx="1"/>',
+ full:'<path d="M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6"/>',
+ exit:'<path d="M9 3v6H3M15 3v6h6M3 15h6v6M15 21v-6h6"/>',
+ add:'<path d="M12 4v16M4 12h16"/>',
+ book:'<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M10 8h6M10 12h4"/>',
+ play:'<path d="M6 4L20 12 6 20Z" fill="currentColor"/>',
+ pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+ start:'<path d="M5 5v14M19 5L9 12l10 7Z" fill="currentColor"/>',
+ frame:'<path d="M19 5v14M5 5l10 7L5 19Z" fill="currentColor"/>',
+ prev:'<path d="m15 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>',
+ reset:'<path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/>',
+ download:'<path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M23 12h-4M12 23v-4M1 12h4"/>',
+ fx:'<path d="M5 20q4 1 5-8t5-8M6 10h8M14 13l6 7M20 13l-6 7"/>',
+ close:'<path d="M5 5l14 14M19 5 5 19"/>'
+ };
+ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" width="21" height="21" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9">'+art[k]+'</svg>';
+ const canvas=$('#screen'),g=canvas.getContext('2d'),timeline=$('#time'),dlg=$('#data'),chooser=$('#chooser');
+ const records=new Map(),single=labs.length===1,states={},rates=[1,1.5,2,.25,.5,.75];
+ let previewFrame=true,lab,s,progress,playing=false,request=0,last,index,readouts,rate=0,msgId,taps=0;
+ const defaultS=l=>Object.fromEntries([...l.controls.map(a=>[a[0],a[5]]),...l.toggles.map(a=>[a[0],a[2]])]);
+ const speedUnit=()=>lab.unit||'s';
+ const isDemo=()=>['29','40','50','52','54','55'].includes(lab.id);
+ const timeText=()=>isDemo()?Math.round(progress*100)+'%':lab.id==='28'?fmt(progress*lab.duration(s)*1000,2)+' ms':fmt(progress*lab.duration(s),lab.unit?2:3)+' '+speedUnit();
+ const clockTitle=()=>isDemo()?'演示进度':'物理时间';
+ const number=(n,step)=>Number(n.toFixed((String(step).split('.')[1]||'').length));
+ const paint=el=>el.style.setProperty('--pct',((el.value-el.min)/(el.max-el.min)*100)+'%');
+ function say(msg){const toast=$('#toast');toast.textContent=msg;toast.classList.add('on');clearTimeout(msgId);msgId=setTimeout(()=>toast.classList.remove('on'),2300)}
+ $$('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)));
+ $$('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close());
+ [dlg,chooser].forEach(d=>{d.onclick=e=>{if(e.target===d){let r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}});
+ function render(l,ctx,state,p){
+  ctx.save();ctx.setTransform(ctx.canvas.width/900,0,0,ctx.canvas.height/530,0,0);board(ctx);
+  const r=l.draw(ctx,state,l.duration(state)*p);ctx.restore();return r;
+ }
+ function redraw(){
+  const r=render(lab,g,s,progress);
+  if(!readouts||r.some((a,i)=>a[0]!==readouts[i][0]||a[3]!==readouts[i][3])){
+   $('#values').innerHTML=r.map(([name,v,unit,color])=>`<div class="stat" style="--tone:${color}"><div class="slabel">${name}</div><div class="metric"><span></span><small></small></div></div>`).join('');
+   readouts=null;
+  }
+  const display=$('#values').children;
+  r.forEach(([name,v,u],i)=>{
+   const inner=display[i].lastElementChild;
+   if(!readouts||v!==readouts[i][1])inner.firstElementChild.textContent=v;
+   if(!readouts||u!==readouts[i][2])inner.lastElementChild.textContent=u;
+  });
+  readouts=r;
+  timeline.value=Math.round(progress*1000);paint(timeline);$('#clock').textContent=timeText();timeline.setAttribute('aria-valuetext',timeText());
+ }
+ function size(){
+  const width=canvas.clientWidth;
+  const magnify=Math.min(2,Math.max(1,Math.min(width/900,canvas.clientHeight/530)*(window.devicePixelRatio||1)));
+  canvas.width=Math.round(900*magnify);canvas.height=Math.round(530*magnify);redraw();
+ }
+ function btn(){
+  $('#play').title=previewFrame?'从头播放（空格键）':'播放或暂停（空格键）';$('#play').innerHTML=icon(playing?'pause':progress>=1?'reset':'play');
+  $('#play').setAttribute('aria-label',playing?'暂停':progress>=1?'重播':'播放');
+ }
+ function stop(){playing=false;cancelAnimationFrame(request);btn()}
+ function tick(now){
+  if(!playing)return;
+  const dt=clamp((now-last)/1000,0,.08);last=now;
+  progress+=dt*(lab.speed||1)*rates[rate]/lab.duration(s);
+  if(progress>=1){if(lab.loop)progress%=1;else{progress=1;stop()}}
+  redraw();if(playing)request=requestAnimationFrame(tick);
+ }
+ function play(){
+  if(playing){stop();return}
+  if(progress>=1||previewFrame)progress=0;previewFrame=false;
+  playing=true;last=performance.now();btn();request=requestAnimationFrame(tick)
+ }
+ function seek(p){previewFrame=false;progress=clamp(p,0,1);stop();redraw()}
+ $('#play').onclick=play;$('#begin').onclick=()=>seek(0);$('#frame').onclick=()=>seek(progress+.01);
+ $('#rate').onclick=()=>{rate=(rate+1)%rates.length;$('#rate').textContent=rates[rate]+'×'};
+ timeline.oninput=()=>seek(timeline.value/1000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+ function sync(){
+  for(const [id,name,min,max,step,def,unit,names] of lab.controls){
+   const el=$('#p_'+id);el.value=s[id];paint(el);
+   const show=names?names[s[id]]:number(s[id],step);$('#o_'+id).innerHTML=show+(unit?' <small>'+unit+'</small>':'');el.setAttribute('aria-valuetext',show+' '+unit);
+  }
+  for(const [id] of lab.toggles)$('#p_'+id).checked=s[id];
+  lab.presets.forEach((p,i)=>{
+   const a=Object.assign(defaultS(lab),p[1]);
+   $('#preset'+i).setAttribute('aria-pressed',Object.keys(a).every(k=>a[k]===s[k]));
+  });
+ }
+ function params(){
+  $('#controls').innerHTML=lab.controls.map(([id,name,min,max,step])=>`<label><span class="row">${name}<output id="o_${id}" for="p_${id}"></output></span><input id="p_${id}" aria-label="${name}" type="range" min="${min}" max="${max}" step="${step}"></label>`).join('');
+  $('#checks').innerHTML=lab.toggles.map(([id,name])=>`<label><input id="p_${id}" type="checkbox">${name}</label>`).join('');
+  for(const [id,,, ,step] of lab.controls)$('#p_'+id).oninput=e=>{s[id]=number(+e.target.value,step);sync();redraw()};
+  for(const [id] of lab.toggles)$('#p_'+id).onchange=e=>{s[id]=e.target.checked;sync();redraw()};
+  $('#presets').innerHTML=lab.presets.map(([name],i)=>`<button id="preset${i}">${name}</button>`).join('');
+  lab.presets.forEach(([name,values],i)=>$('#preset'+i).onclick=()=>{s=Object.assign(defaultS(lab),values);sync();seek(lab.at);previewFrame=true;btn()});
+  sync();
+ }
+ $('#reset').onclick=()=>{s=defaultS(lab);rate=0;$('#rate').textContent='1×';sync();seek(0)};
+ function cursor(e){
+  const rect=canvas.getBoundingClientRect(),scale=Math.min(rect.width/900,rect.height/530);
+  let x=(e.clientX-rect.left-rect.width/2)/scale+450;
+  s.cursor=number(clamp((x-203)/30,0,21),.01);sync();redraw();
+ }
+ canvas.onpointerdown=e=>{if(lab.id!=='29')return;canvas.setPointerCapture(e.pointerId);cursor(e)};
+ canvas.onpointermove=e=>{if(lab.id==='29'&&canvas.hasPointerCapture(e.pointerId))cursor(e)};
+ function count(){const n=records.get(lab.id).length;$('#count').hidden=!n;$('#count').textContent=n;$('#record').title='记录本次数据，已记录 '+n+' 组'}
+ function swap(i){
+  if(i<0||i>=labs.length)i=0;
+  if(lab){stop();states[lab.id]={s,progress,rate,previewFrame}}
+  index=i;lab=labs[index];
+  if(!records.has(lab.id))records.set(lab.id,[]);
+  previewFrame=states[lab.id]?.previewFrame??true;s=states[lab.id]?.s||defaultS(lab);progress=states[lab.id]?.progress??lab.at;rate=states[lab.id]?.rate??0;readouts=null;
+  $('h1').textContent=lab.title;$('#question').textContent=lab.question;$('#category').textContent=lab.cat;
+  document.title=lab.title+' · 物理实验室';$('#task').textContent=lab.try;$('#formula').textContent=lab.formula;$('#model').textContent=lab.model;
+  $('#rate').textContent=rates[rate]+'×';$('details').open=false;
+  $('#position').textContent=String(index+1).padStart(2,'0')+' / '+labs.length;
+  $('#menu').hidden=$('.sequence').hidden=single;$('#prev').disabled=index===0;$('#next').disabled=index===labs.length-1;
+  $('#clock').title=clockTitle();canvas.setAttribute('aria-label',lab.title+'，'+lab.question);
+  canvas.classList.toggle('cursor',lab.id==='29');$('#saveLab').hidden=single;
+  params();btn();size();count();
+ }
+ const route=()=>{swap(labs.findIndex(l=>l.id===location.hash.slice(1)));window.scrollTo(0,0)};
+ function openLab(i){if(chooser.open)chooser.close();if(i>=0&&i<labs.length&&i!==index)location.hash=labs[i].id}
+ $('#prev').onclick=()=>openLab(index-1);$('#next').onclick=()=>openLab(index+1);
+ window.addEventListener('hashchange',route);
+ $('#menu').onclick=()=>{
+  stop();
+  const options=$('#options');
+  if(!options.children.length)labs.forEach((l,i)=>{
+   const item=document.createElement('button');item.innerHTML='<canvas width="360" height="212" aria-hidden="true"></canvas><small>'+l.cat+'</small><b>'+l.title+'</b>';
+   render(l,item.firstChild.getContext('2d'),defaultS(l),l.at);item.onclick=()=>openLab(i);
+   options.append(item)
+  });
+  Array.from(options.children).forEach((el,i)=>{el.classList.toggle('active',i===index);el.setAttribute('aria-current',i===index?'true':'false')});
+  chooser.showModal();options.children[index].focus();
+ };
+ $('#record').onclick=()=>{
+  const rows=records.get(lab.id);stop();
+  const row=[[clockTitle(),timeText()]];
+  for(const [id,name,,,step,,unit,names] of lab.controls)row.push([name,names?names[s[id]]:number(s[id],step)+(unit?' '+unit:'')]);
+  for(const [id,name] of lab.toggles)if(['neg','out'].includes(id))row.push([name,s[id]?'是':'否']);
+  for(const [name,n,u] of readouts)if(!row.some(([k])=>k===name))row.push([name,n+(u?' '+u:'')]);
+  if(lab.stats)row.push(...lab.stats(s,lab.duration(s)*progress));
+  rows.push(row);count();say('已记录第 '+rows.length+' 组数据');
+ };
+ function showData(){
+  const list=records.get(lab.id);$('#subject').textContent=lab.title+'　·　'+list.length+' 组数据';
+  $('#empty').hidden=!!list.length;$('#csv').disabled=$('#clear').disabled=!list.length;
+  $('table').innerHTML=list.length?
+   '<thead><tr><th>序号</th>'+list[0].map(x=>'<th>'+x[0]+'</th>').join('')+'</tr></thead><tbody>'+list.map((row,j)=>'<tr><td>'+(j+1)+'</td>'+row.map(x=>'<td>'+x[1]+'</td>').join('')+'</tr>').join('')+'</tbody>':'';
+  taps=0;$('#clear').textContent='清空本实验记录'
+ }
+ $('#logs').onclick=()=>{stop();showData();dlg.showModal()};
+ $('#clear').onclick=()=>{if(!taps){taps=1;$('#clear').textContent='再次点击确认清空';return}records.set(lab.id,[]);count();showData()};
+ function download(body,type,name){
+  const url=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }
+ function csvText(rows){
+  const parts=v=>String(v).trim().replace(/^−/,'-').match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*(.*)$/);
+  const units=rows[0].map((e,k)=>{
+   const p=rows.map(row=>parts(row[k][1])).filter(Boolean);
+   if(p.length&&p.every(pair=>pair[2]===p[0][2]))return p[0][2];
+   return '';
+  });
+  const header=['序号',...rows[0].map((a,i)=>a[0]+(units[i]?' ('+units[i]+')':''))];
+  const lines=[header,...rows.map((row,n)=>[n+1,...row.map((pair,k)=>{
+   const raw=pair[1],v=parts(raw);
+   if(v&&v[2]===units[k])return v[1].replace(/^\+/,'');
+   return raw==='—'?'':String(raw);
+  })])];
+  return '\ufeff'+lines.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ }
+ $('#csv').onclick=()=>download(csvText(records.get(lab.id)),'text/csv;charset=utf-8',lab.title+'-实验记录.csv');
+ function lessonFile(i){
+  const template="\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-CN\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n\u003cmeta name=\"theme-color\" content=\"#f4f7f8\">\n\u003ctitle>\u005f\u005fTITLE\u005f\u005f\u003c/title>\n\u003cstyle id=\"labCSS\">\u005f\u005fCSS\u005f\u005f\u003c/style>\n\u003c/head>\n\u003cbody>\n\u003cheader>\u003cdiv class=\"frame top\">\n \u003cdiv class=\"brand\">\u003csvg width=\"38\" height=\"38\" viewBox=\"0 0 46 46\" fill=\"none\" stroke=\"#0b7969\" stroke-width=\"2.2\">\u003cellipse rx=\"10\" ry=\"22\" cx=\"23\" cy=\"23\" transform=\"rotate(50 23 23)\"/>\u003cellipse rx=\"10\" ry=\"22\" cx=\"23\" cy=\"23\" transform=\"rotate(-50 23 23)\"/>\u003ccircle cx=\"23\" cy=\"23\" r=\"4.1\" fill=\"#0b7969\"/>\u003ccircle cx=\"40\" cy=\"34\" r=\"4.2\" fill=\"#ed9653\" stroke=\"#fff\" stroke-width=\"1.3\"/>\u003c/svg>物理实验室\u003c/div>\n \u003cbutton id=\"menu\" class=\"soft\" data-i=\"grid\" hidden>实验目录\u003c/button>\n \u003cdiv class=\"push\">\u003c/div>\n \u003cbutton id=\"logs\" data-i=\"book\" title=\"查看实验记录\">记录表\u003cspan id=\"count\" hidden>0\u003c/span>\u003c/button>\n \u003cbutton id=\"wide\" data-i=\"full\" title=\"投屏演示\" aria-label=\"投屏演示\">投屏\u003c/button>\n\u003c/div>\u003c/header>\n\u003cmain class=\"frame\">\n \u003csection class=\"heading\">\u003cdiv>\u003cdiv class=\"titleline\">\u003ch1>\u003c/h1>\u003cspan id=\"category\">\u003c/span>\u003c/div>\u003cp id=\"question\">\u003c/p>\u003c/div>\n \u003cdiv class=\"sequence\" hidden>\u003cbutton id=\"prev\" aria-label=\"上一个实验\" data-i=\"prev\">\u003c/button>\u003cspan id=\"position\">\u003c/span>\u003cbutton id=\"next\" aria-label=\"下一个实验\" data-i=\"next\">\u003c/button>\u003c/div>\n \u003c/section>\n \u003cdiv class=\"desk\">\n \u003csection class=\"display\">\n  \u003cdiv class=\"plot\">\u003ccanvas id=\"screen\" width=\"900\" height=\"530\" role=\"img\">\u003c/canvas>\u003c/div>\n  \u003cdiv id=\"values\">\u003c/div>\n  \u003cdiv class=\"transport\">\u003cbutton id=\"play\" title=\"播放或暂停（空格键）\" aria-label=\"播放\">\u003c/button>\u003cbutton class=\"step\" id=\"begin\" data-i=\"start\" title=\"回到起点\" aria-label=\"回到起点\">\u003c/button>\u003cbutton class=\"step\" id=\"frame\" data-i=\"frame\" title=\"向前一帧\" aria-label=\"向前一帧\">\u003c/button>\u003cinput type=\"range\" id=\"time\" aria-label=\"演示进度\" min=\"0\" max=\"1000\" step=\"1\" value=\"0\">\u003coutput id=\"clock\">\u003c/output>\u003cbutton id=\"rate\" title=\"更改播放倍速\" aria-label=\"更改播放倍速\">1×\u003c/button>\u003c/div>\n \u003c/section>\n \u003caside>\n  \u003cdiv class=\"sidehead\">\u003ch2>实验参数\u003c/h2>\u003cbutton id=\"reset\" data-i=\"reset\">重置\u003c/button>\u003c/div>\n  \u003cdiv id=\"controls\">\u003c/div>\n  \u003cdiv id=\"checks\">\u003c/div>\n  \u003cdiv class=\"cases\">\u003ch3>对比情景\u003c/h3>\u003cdiv id=\"presets\">\u003c/div>\u003c/div>\n  \u003cbutton id=\"record\" class=\"primary\" data-i=\"add\">记录本次数据\u003c/button>\n \u003c/aside>\n \u003c/div>\n \u003csection class=\"notes\">\u003cdiv>\u003ch2>\u003cspan data-i=\"target\">\u003c/span>动手试一试\u003c/h2>\u003cp id=\"task\">\u003c/p>\u003c/div>\n \u003cdiv>\u003ch2>\u003cspan data-i=\"fx\">\u003c/span>物理关系\u003c/h2>\u003cdiv id=\"formula\">\u003c/div>\u003cdetails>\u003csummary>查看原理与模型假设\u003c/summary>\u003cp id=\"model\">\u003c/p>\u003c/details>\u003c/div>\n \u003c/section>\n \u003cfooter>\u003cspan>物理实验室\u003c/span>\u003cspan id=\"keyTip\">空格键播放或暂停　·　方向键逐帧观察\u003c/span>\u003cbutton id=\"saveLab\" data-i=\"download\">保存本实验 HTML\u003c/button>\u003c/footer>\n\u003c/main>\n\u003cbutton id=\"exit\" aria-label=\"退出投屏\" data-i=\"exit\">退出投屏\u003c/button>\n\u003cdialog id=\"chooser\">\u003cdiv class=\"dhead\">\u003ch2>实验目录\u003c/h2>\u003cbutton aria-label=\"关闭目录\" data-i=\"close\" data-close>\u003c/button>\u003c/div>\u003cdiv id=\"options\">\u003c/div>\u003c/dialog>\n\u003cdialog id=\"data\">\u003cdiv class=\"dhead\">\u003ch2>实验记录\u003c/h2>\u003cbutton aria-label=\"关闭记录表\" data-i=\"close\" data-close>\u003c/button>\u003c/div>\n\u003cp id=\"subject\">\u003c/p>\n\u003cdiv class=\"scroller\">\u003ctable>\u003c/table>\u003c/div>\u003cdiv id=\"empty\">点击“记录本次数据”，保存当前参数和画面读数。\u003c/div>\n\u003cdiv class=\"dfoot\">\u003cbutton id=\"clear\">清空本实验记录\u003c/button>\u003cbutton id=\"csv\" data-i=\"download\" class=\"primary\">导出 CSV\u003c/button>\u003c/div>\n\u003cp class=\"hint\">记录仅保存在当前页面中。关闭或刷新前请导出数据。\u003c/p>\u003c/dialog>\n\u003cdiv id=\"toast\" role=\"status\">\u003c/div>\n\u003cscript id=\"engine\">\u005f\u005fBASE\u005f\u005f\u003c/script>\n\u003cscript id=\"experiments\">\u005f\u005fLABS\u005f\u005f\u003c/script>\n\u003cscript id=\"studio\">\u005f\u005fSTUDIO\u005f\u005f\u003c/script>\n\u003c/body>\n\u003c/html>";
+  const source=$('#experiments').textContent.split('/* NEXT-LAB */')[i].trim();
+  return template.replace('__TI'+'TLE__',()=>labs[i].title+' · 物理实验室').replace('__C'+'SS__',()=>$('#labCSS').textContent).replace('__BA'+'SE__',()=>$('#engine').textContent).replace('__LA'+'BS__',()=>source).replace('__STU'+'DIO__',()=>$('#studio').textContent);
+ }
+ $('#saveLab').onclick=()=>download(lessonFile(index),'text/html;charset=utf-8',lab.title+'.html');
+ function present(flag){document.body.classList.toggle('present',flag);requestAnimationFrame(size)}
+ $('#wide').onclick=async()=>{
+   present(true);try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch{}
+ };
+ $('#exit').onclick=()=>{present(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)present(false)});
+ document.addEventListener('keydown',e=>{
+  if(chooser.open||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Escape'&&document.body.classList.contains('present')){$('#exit').click();return}
+  if(e.target.closest('input,summary,button'))return;
+  if(e.code==='Space'){e.preventDefault();play()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(progress+(e.key==='ArrowRight'?.01:-.01))}
+ });
+ route();
+ if(window.ResizeObserver)new ResizeObserver(size).observe($('.plot'));else window.addEventListener('resize',size);
+})();</script>
+<script>
+(()=>{
+ if(window.parent===window)return;
+ const q=new URLSearchParams(location.search);
+ if(q.get('embed')!=='1')return;
+ const get=s=>document.querySelector(s);
+ function send(action){return ()=>parent.postMessage('studio:'+action,'*')}
+ function embedded(){
+  const p=Math.max(0,Number(q.get('pos'))||0),n=Math.min(12,Number(q.get('total'))||12);
+  get('.brand').hidden=true;
+  const menu=get('#menu');menu.hidden=false;menu.style.marginLeft='0';menu.onclick=send('list');
+  get('.sequence').hidden=n<2;
+  get('#position').textContent=String(p+1).padStart(2,'0')+' / '+n;
+  get('#prev').disabled=p<=0;get('#next').disabled=p+1>=n;
+  get('#prev').onclick=send('prev');get('#next').onclick=send('next');
+  const save=get('#saveLab');save.hidden=false;save.onclick=send('save');
+ }
+ embedded();
+ window.addEventListener('hashchange',embedded);
+})();
+</script>
 </body>
-
 </html>

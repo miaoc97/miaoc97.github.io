@@ -1,1220 +1,392 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
-<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>带电粒子在电场中的偏转</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        /* 可自定义尺寸的容器 */
-        #app-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            overflow: hidden;
-            margin: auto;
-            min-width: 160px;
-            min-height: 90px;
-        }
-
-        #app {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 1920px;
-            height: 1080px;
-            transform-origin: 0 0;
-            overflow: hidden;
-            /* 初始居中 */
-            transform: translate(calc(50% - 960px), calc(50% - 540px));
-        }
-
-        #main-container {
-            display: flex;
-            width: 100%;
-            height: 100%;
-            padding: 20px;
-            gap: 20px;
-        }
-
-        /* 左侧内容页 */
-        #content-page {
-            flex: 1;
-            display: flex;
-            gap: 20px;
-            background: transparent;
-            border-radius: 10px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-            border: 1px solid rgba(0, 0, 0, 0.1);
-        }
-
-        /* 右侧控制页 */
-        #control-page {
-            width: 400px;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-            font-size: 24px;
-            background: transparent;
-            padding: 0;
-        }
-
-        /* 控制面板样式 */
-        .control-section {
-            border: 2px solid rgba(0, 0, 0, 0.2);
-            border-radius: 15px;
-            padding: 22px 25px;
-            margin-bottom: 10px;
-            background-color: rgba(255, 255, 255, 0.5);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-        }
-
-        .control-group {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-
-        .control-label {
-            font-weight: bold;
-        }
-
-        input[type="range"] {
-            width: 100%;
-            height: 10px;
-        }
-
-        /* 复选框样式 */
-        input[type="checkbox"] {
-            width: 24px;
-            height: 24px;
-            margin-right: 10px;
-            vertical-align: middle;
-        }
-
-        input[type="number"] {
-            width: 100%;
-            font-size: 20px;
-            padding: 5px;
-        }
-
-        .control-value {
-            font-size: 20px;
-            color: #666;
-        }
-
-        /* SVG画布样式 */
-        #experiment-canvas {
-            width: 100%;
-            height: 100%;
-        }
-
-        /* 右下角说明文档图标 */
-        .menu-link {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            width: 60px;
-            height: 60px;
-            background: #005c8b;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-            transition: all 0.3s ease;
-            z-index: 1000;
-            text-decoration: none;
-        }
-
-        .menu-link:hover {
-            background: #0077a8;
-            transform: scale(1.1);
-        }
-
-        .menu-link svg {
-            width: 30px;
-            height: 30px;
-        }
-    input[type="range"]{touch-action:none}</style>
-<script>
-(()=>{let last=0,target;
-document.addEventListener("wheel",e=>{
- const t=e.target;
- if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
- e.preventDefault();
- if(t===target&&performance.now()-last<65)return;
- target=t;last=performance.now();
- const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
- if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
- else if(sign>0)t.stepUp(n);else t.stepDown(n);
- if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
-},{passive:false});
-})();
-</script></head>
-
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f7f8">
+<title>带电粒子在电场中的偏转 · 物理实验室</title>
+<style id="labCSS">:root{color-scheme:light;--ink:#102d37;--sub:#506974;--teal:#087365;--ice:#e6f4f0;--hair:#dce5e7;--paper:#fff;--bg:#f3f7f8;--mint:#57dfc0;--sans:system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--roman:"Iowan Old Style",Georgia,"Songti SC","Source Han Serif SC","Noto Serif CJK SC",serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:16px/1.55 var(--sans);color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}button,input{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.5rem .8rem;border-radius:.55rem;background:transparent;border:none;cursor:pointer;white-space:nowrap;font-size:.94rem;font-weight:500;min-height:38px;-webkit-tap-highlight-color:transparent}button:disabled{opacity:.42;cursor:default}button:hover:not(:disabled){background:#e7f1f2}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #f39c55;outline-offset:3px}svg{display:block;flex-shrink:0}button,summary{touch-action:manipulation}button svg{width:19px;height:19px}button.primary{background:var(--teal);color:white;min-height:46px;letter-spacing:.02em}button.primary:hover:not(:disabled){background:#005f53}button.soft{background:var(--ice);color:var(--teal)}button.soft:hover{background:#d7eee9}[hidden]{display:none!important}
+.frame{width:min(93%,1280px);margin-inline:auto}header{border-bottom:1px solid var(--hair);background:white}
+.top,.brand,.heading,.titleline,.sequence,.sidehead,.transport,.dhead,.dfoot,.row,footer,h2{display:flex;align-items:center}
+.top{height:71px;gap:.5rem}.top button{font-size:.94rem}.brand{gap:.7rem;font-family:var(--roman);font-size:1.42rem;letter-spacing:.045em;font-weight:700}.push{flex:1}#menu{margin-left:1.45rem}#count{font-size:.8rem;color:var(--teal);border-radius:5rem;background:var(--ice);padding:0 .4rem}
+.heading,.row,.sidehead,.dhead,footer,.dfoot{justify-content:space-between}.heading{gap:1rem;padding:1.55rem 0 1.3rem}.titleline{gap:.9rem}.titleline span{font-size:.875rem;font-weight:500;padding:.12rem .6rem;border-radius:.36rem;color:var(--teal);border:1px solid #bcded7;background:#edf8f4;white-space:nowrap}h1{font:700 clamp(1.8rem,2.45vw,2.25rem)/1.38 var(--roman);letter-spacing:.02em}#question{color:var(--sub);margin-top:.42rem;font-size:1.045rem}.sequence{gap:.15rem}.sequence button{padding:.25rem;width:36px;background:white;border:1px solid var(--hair)}#position{min-width:5.2rem;font:500 .9rem var(--mono);text-align:center;color:var(--sub)}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,27%,354px);gap:1.35rem;align-items:stretch}
+.display,aside,.notes,dialog{border-radius:1rem;box-shadow:0 3px 10px #18374705}
+.display{background:#0b2130;color:#fff;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.plot{display:grid;align-items:center;justify-items:center;flex:1;min-height:0;position:relative;overflow:hidden}#screen{display:block;width:100%;height:auto;max-height:min(57vh,550px);object-fit:contain;aspect-ratio:90/53}#screen.cursor{touch-action:none;cursor:crosshair}
+#values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 1.65rem;border-top:1px solid #ffffff24;padding:1rem 0}
+.stat{padding-left:clamp(1rem,3.4vw,3.3rem);border-left:1px solid #ffffff24}.stat:first-child{padding-left:.3rem;border:none}.slabel{font-size:.9rem;color:#b0c6d3;display:flex;gap:.5rem;align-items:center}.slabel:before{content:'';width:7px;height:7px;background:var(--tone);border-radius:100%}.metric{display:flex;align-items:baseline;flex-wrap:wrap;color:var(--tone);font:600 clamp(1.32rem,2vw,1.75rem)/1.35 var(--sans);font-variant-numeric:tabular-nums;gap:0 .48rem}.metric small{font:400 .88rem var(--sans);white-space:nowrap;color:#c1d4e1}
+.transport{background:#102c3c;gap:.65rem;padding:.78rem 1.5rem}.transport button{color:#dcf5fa;font-size:1rem;min-height:39px;padding:.42rem;border-radius:50%;width:39px}.transport button:hover:not(:disabled){background:#ffffff16}#play{background:var(--mint);color:#072d2c;height:42px;width:42px;flex:none}#play:hover{background:#8be8d1}#play svg{width:21px;height:21px}#rate{background:#ffffff10;border-radius:.45rem;width:3.8rem;min-height:34px;height:34px;font-size:.91rem}#clock{font:.91rem var(--mono);min-width:5.4rem;text-align:center;white-space:nowrap}
+input[type=range]{display:block;appearance:none;margin:0;width:100%;background:transparent;height:28px;cursor:pointer;--on:var(--teal);--off:#dae6e9;--ring:#fff}
+input[type=range]::-webkit-slider-runnable-track{height:5px;background:linear-gradient(to right,var(--on) var(--pct),var(--off) var(--pct));border-radius:20px}input[type=range]::-webkit-slider-thumb{appearance:none;height:17px;width:17px;border-radius:50%;background:var(--on);box-shadow:0 0 0 2px var(--ring),0 1px 7px #0c2c3d35;margin-top:-6px}
+input[type=range]::-moz-range-track{height:5px;background:linear-gradient(to right,var(--on) var(--pct),var(--off) var(--pct));border-radius:20px}input[type=range]::-moz-range-thumb{height:17px;width:17px;border:none;border-radius:50%;background:var(--on);box-shadow:0 0 0 2px var(--ring)}
+#time{flex:1;min-width:32px;margin:0 .5rem;--on:var(--mint);--off:#375567;--ring:#102c3c}
+aside,.notes,dialog{background:var(--paper);border:1px solid var(--hair)}aside{display:flex;flex-direction:column;padding:1.25rem 1.35rem 1.3rem;gap:1.08rem;min-width:0}h2{font-size:1.12rem;font-weight:650;gap:.55rem}#reset{min-height:34px;padding:.15rem .25rem;font-size:.89rem;color:var(--teal)}#reset svg{width:16px;height:16px}
+#controls{display:flex;flex-direction:column;justify-content:space-around;gap:.95rem;flex:1}#controls label{display:block}#controls input{margin-top:.34rem}.row{font-size:.96rem;gap:.4rem}.row output{font-weight:650;color:var(--teal);font-variant-numeric:tabular-nums}.row small{font-size:.86rem;font-weight:450;margin-left:.2rem}
+#checks{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1.2rem;border-block:1px solid var(--hair);padding:1rem 0}
+#checks label{display:flex;gap:.5rem;align-items:center;font-size:.92rem;cursor:pointer}input[type=checkbox]{margin:0;width:17px;height:17px;accent-color:var(--teal);cursor:pointer}
+h3{font-size:.9rem;font-weight:550;color:var(--sub);margin-bottom:.68rem}#presets{display:flex;flex-wrap:wrap;gap:.42rem}
+#presets button{font-size:.88rem;padding:.36rem .6rem;border:1px solid var(--hair);min-height:36px}#presets button[aria-pressed=true]{color:var(--teal);background:var(--ice);border-color:#acd8d0}
+.notes{display:grid;grid-template-columns:1fr 1fr;margin-top:1.35rem;padding:1.45rem 1.65rem;gap:2rem}.notes h2{font-size:1.05rem;margin-bottom:.55rem}.notes svg{color:var(--teal)}.notes>div+div{padding-left:2rem;border-left:1px solid var(--hair)}.notes p{color:var(--sub);line-height:1.85}#formula{font-family:Georgia,"Times New Roman",var(--sans);font-size:1.13rem;line-height:1.72;color:#145e55}details{margin-top:.38rem}summary{color:var(--teal);font-size:.91rem;cursor:pointer;width:fit-content}details p{margin-top:.5rem}
+footer{padding:1.3rem 0 2rem;gap:1rem;color:var(--sub);font-size:.85rem}footer button{color:var(--teal);font-size:.9rem}
+dialog{width:min(900px,94vw);max-height:90dvh;overflow:auto;padding:1.5rem;color:var(--ink);border:none}dialog::backdrop{background:#02182287;backdrop-filter:blur(3px)}.dhead{margin-bottom:.8rem}.dhead h2{font-size:1.35rem}#options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}#options button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;white-space:normal;text-align:left;padding:.38rem;overflow:hidden;border:1.5px solid transparent}#options button.active{border-color:var(--teal);background:var(--ice)}#options canvas{display:block;width:100%;border-radius:.44rem}#options b,#options small{display:block;margin:.3rem .15rem 0;line-height:1.35}#options small{font-size:.8rem;color:var(--sub);font-weight:400}#options b{font-size:.96rem;font-weight:550}
+#subject{color:var(--sub);font-size:.93rem}.scroller{margin:1rem 0;overflow:auto}table{width:100%;border-collapse:collapse;font-size:.91rem;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:.62rem;border-bottom:1px solid var(--hair)}th{background:var(--ice);color:var(--teal)}#empty{padding:2rem 0 3rem;text-align:center;color:var(--sub)}.dfoot{gap:.6rem}#clear{font-size:.88rem;color:#9b3b24}.hint{color:var(--sub);font-size:.86rem;margin-top:1rem}
+#toast{position:fixed;z-index:9;bottom:2rem;left:50%;transform:translate(-50%,14px);opacity:0;transition:.2s;pointer-events:none;background:#123c41;padding:.77rem 1.18rem;border-radius:.65rem;color:#fff;white-space:nowrap;box-shadow:0 4px 24px #0002}#toast.on{opacity:1;transform:translate(-50%,0)}#exit{display:none}
+@media(max-width:1100px){.frame{width:94%}.desk{gap:1rem;grid-template-columns:minmax(0,1fr) 304px}aside{padding:1rem;gap:.8rem}#controls{gap:.72rem}.transport{gap:.42rem;padding:.68rem 1rem}#values{margin-inline:1rem}.stat{padding-left:1.1rem}.notes{margin-top:1rem}.cases button{font-size:.87rem}#checks{gap:.5rem .85rem}.metric small{font-size:.82rem}}
+@media(max-width:900px){.frame{width:min(94%,760px)}.desk{grid-template-columns:100%}#screen{max-height:none}aside{display:grid;grid-template-columns:1fr 1fr;padding:1.15rem;gap:1rem}.sidehead,#controls,#checks{grid-column:1/-1}#controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.6rem}#record{align-self:center}#checks{gap:1.8rem}#options{grid-template-columns:repeat(3,minmax(0,1fr))}.notes{padding:1rem;gap:1.2rem}.notes>div+div{padding-left:1.2rem}.stat{padding-left:1.5rem}#keyTip{display:none}.heading{padding:1.25rem 0}.top{height:62px}}
+@media(max-width:610px){.frame{width:93%}.brand{font-size:1.05rem;gap:.35rem;letter-spacing:0}.brand svg{width:29px}.top{gap:.05rem;height:56px}.top button{font-size:.86rem;gap:.22rem;padding:0 .35rem}.top button svg{width:16px;height:16px}#menu{margin-left:.55rem}#wide{font-size:0;width:30px;gap:0}#wide svg{width:18px;height:18px}.titleline{gap:.65rem}h1{font-size:1.48rem}.titleline span{font-size:.81rem}.heading{position:relative;display:block;padding:1.1rem 0 .98rem}.sequence{position:absolute;right:0;top:1rem;gap:.24rem}#position{display:none}.sequence button{width:31px;min-height:32px}.sequence button svg{width:16px}.heading:has(.sequence:not([hidden])) .titleline{padding-right:70px}#question{font-size:.95rem;line-height:1.58;margin-top:.48rem}.display,aside,.notes{border-radius:.78rem}.display{margin-inline:-1.5%}#values{padding:.75rem 0;margin:0 .72rem}.stat{padding-inline:.55rem .14rem}.slabel{font-size:.78rem;gap:.3rem}.slabel:before{width:5px;height:5px}.metric{font-size:1.15rem;gap:.15rem;line-height:1.5}.metric small{font-size:.72rem}.transport{gap:.18rem;padding:.54rem .65rem}.transport .step{width:29px;padding:.22rem}.transport button svg{width:17px}#play{width:36px;height:36px;min-height:36px}#time{margin:0 .5rem}#clock{font-size:.77rem;min-width:auto;padding-right:.33rem}#rate{font-size:.79rem;width:2.65rem}aside,#controls{display:flex;gap:.68rem}#record{width:100%;margin-top:.35rem}#checks{padding:.8rem 0}#controls input{margin-top:.15rem}h3{margin-bottom:.4rem}.notes{grid-template-columns:1fr}.notes>div+div{padding:1rem 0 0;border-left:0;border-top:1px solid var(--hair)}#formula{font-size:1.03rem}.notes p{font-size:.95rem}#options{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}dialog{padding:1rem}#options button{padding:.28rem}footer{padding:.7rem 0 1.5rem}}
+@media(max-width:375px){.top #menu svg,.top #logs svg,.slabel:before{display:none}.stat{padding-left:.35rem}.slabel{font-size:.75rem}#checks{gap:.9rem}.titleline span{display:none}.metric{font-size:1.03rem}h1{font-size:1.28rem}}
+body.present{background:#071a27;overflow:hidden}.present header,.present .heading,.present aside,.present .notes,.present footer{display:none}.present .frame{width:100%;margin:0}.present .desk{display:block}.present .display{height:100vh;height:100dvh;border-radius:0;margin:0}.present .plot{min-height:0}.present #screen{position:absolute;inset:0;margin:auto;max-height:100%;width:100%;height:100%;object-fit:contain}.present #exit{position:fixed;display:flex;top:max(.5rem,env(safe-area-inset-top));right:max(.6rem,env(safe-area-inset-right));background:#102c3cf0;color:#fff;border:1px solid #ffffff30;font-size:.85rem}.present .transport{padding-bottom:max(.7rem,env(safe-area-inset-bottom))}
+@media(max-height:560px) and (orientation:landscape){.present #values{position:absolute;z-index:2;right:0;top:50%;margin:0;border:0;display:flex;flex-direction:column;transform:translateY(-50%);gap:.6rem;width:24%}.present .stat{padding:.15rem .5rem;border:0}.present .plot{width:76%}.present #exit{top:.22rem;min-height:28px;padding:.1rem .44rem;font-size:.78rem}.present .slabel{font-size:.76rem}.present .metric{font-size:1rem}.present .metric small{font-size:.7rem}.present .transport{padding:.34rem 1rem}.present .transport button{height:32px!important;min-height:30px!important}.present #play{width:32px}}</style>
+</head>
 <body>
-    <!-- 可自定义尺寸的容器 -->
-    <div id="app-container">
-        <div id="app">
-            <div id="main-container">
-                <!-- 左侧内容页 -->
-                <div id="content-page">
-                    <svg id="experiment-canvas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 1040">
-                        <!-- 箭头标记定义 -->
-                        <defs>
-                            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5"
-                                orient="auto-start-reverse" markerUnits="strokeWidth" fill="context-fill">
-                                <polygon points="0 0, 10 3.5, 0 7" fill="context-fill" />
-                            </marker>
-                        </defs>
-
-                        <!-- 电场线容器 -->
-                        <g id="electric-field" stroke='#A9D18E' stroke-width="2" fill="#A9D18E" stroke-opacity="0.7"
-                            marker-end="url(#arrowhead)">
-                        </g>
-
-                        <!-- 上极板 -->
-                        <rect id="upper-plate" x="200" y="250" width="875" height="20" fill="#919295" stroke="#333"
-                            stroke-width="2" />
-                        <text x="180" y="260" text-anchor="middle" font-size="36" dominant-baseline="middle"
-                            fill="#333">+</text>
-
-                        <!-- 上极板长度标注 -->
-                        <g id="plate-length-label">
-                            <!-- 左端点短竖线 -->
-                            <line id="left-vertical-mark" x1="200" y1="190" x2="200" y2="230" stroke="#000"
-                                stroke-width="2" />
-                            <!-- 右端点短竖线 -->
-                            <line id="right-vertical-mark" x1="1075" y1="190" x2="1075" y2="230" stroke="#000"
-                                stroke-width="2" />
-                            <!-- 水平箭头线（左半部分） -->
-                            <line id="left-arrow-line" x1="637.5" y1="210" x2="200" y2="210" stroke="#000"
-                                stroke-width="2" marker-end="url(#arrowhead)" />
-                            <!-- 水平箭头线（右半部分） -->
-                            <line id="right-arrow-line" x1="1075" y1="210" x2="637.5" y2="210" stroke="#000"
-                                stroke-width="2" marker-end="url(#arrowhead)" />
-                            <!-- 长度文本 -->
-                            <text id="length-text" x="637.5" y="200" text-anchor="middle" dominant-baseline="middle"
-                                font-size="30" fill="#000">
-                                <tspan style="font-family: 'Times New Roman', serif; font-style: italic;">L</tspan> =
-                                2.5 cm
-                            </text>
-                        </g>
-
-                        <!-- 极板间距标注 -->
-                        <g id="plate-distance-label">
-                            <!-- 上极板左端点短横线 -->
-                            <line id="top-horizontal-mark" x1="130" y1="250" x2="170" y2="250" stroke="#000"
-                                stroke-width="2" />
-                            <!-- 下极板左端点短横线 -->
-                            <line id="bottom-horizontal-mark" x1="130" y1="770" x2="170" y2="770" stroke="#000"
-                                stroke-width="2" />
-                            <!-- 竖直箭头线（上半部分） -->
-                            <line id="top-arrow-line" x1="150" y1="520" x2="150" y2="250" stroke="#000" stroke-width="2"
-                                marker-end="url(#arrowhead)" />
-                            <!-- 竖直箭头线（下半部分） -->
-                            <line id="bottom-arrow-line" x1="150" y1="520" x2="150" y2="770" stroke="#000"
-                                stroke-width="2" marker-end="url(#arrowhead)" />
-                            <!-- 间距文本 -->
-                            <text id="distance-text" x="110" y="520" text-anchor="middle" dominant-baseline="middle"
-                                font-size="30" fill="#000">
-                                <tspan style="font-family: 'Times New Roman', serif; font-style: italic;">d</tspan> =
-                                5.0 mm
-                            </text>
-                        </g>
-
-                        <!-- 下极板 -->
-                        <rect id="lower-plate" x="200" y="770" width="875" height="20" fill="#919295" stroke="#333"
-                            stroke-width="2" />
-                        <text x="180" y="780" text-anchor="middle" font-size="36" fill="#333"
-                            dominant-baseline="middle">-</text>
-
-                        <!-- 发射源小球 -->
-                        <circle id="emitter-ball" cx="200" cy="520" r="8" fill="#E00000" />
-
-                        <!-- 虚线：从极板入口到屏幕右侧 -->
-                        <path id="dashedLinePath" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="10,10"
-                            d="M 200 520 L 1480 520" />
-
-                        <!-- 抛物线 -->
-                        <path id="trajectory" fill="none" stroke="#E00000" stroke-width="4" />
-
-                        <!-- 电场中点标记 -->
-                        <circle id="mid-point-marker" cx="587.5" cy="520" r="5" fill="#000" stroke="#000"
-                            stroke-width="2" />
-
-                        <!-- 辅助虚线：连接中点标记和抛物线终止点 -->
-                        <path id="auxiliary-line" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="10,10" />
-
-                        <!-- 中心点到辅助线的圆弧和角度标注 -->
-                        <g id="center-to-auxiliary-angle">
-                            <!-- 夹角圆弧 -->
-                            <path id="center-angle-arc" stroke-width="2" stroke="black" fill="none" />
-                            <!-- 夹角标签 -->
-                            <text id="center-angle-label" font-size="30" fill="black" dominant-baseline="middle"
-                                text-anchor="middle">
-                                <tspan style="font-family: 'Times New Roman', serif; font-style: italic;">θ</tspan>
-                            </text>
-                        </g>
-
-                        <!-- 偏转距离标注 -->
-                        <g id="deflection-label">
-                            <!-- 竖直双向箭头线 -->
-                            <line id="deflection-arrow" x1="1085" y1="520" x2="1085" y2="520" stroke="#000"
-                                stroke-width="2" marker-start="url(#arrowhead)" marker-end="url(#arrowhead)" />
-                            <!-- 偏转距离文本 -->
-                            <text id="deflection-text" x="1115" y="520" text-anchor="start" font-size="36" fill="#000">
-                                <tspan style="font-family: 'Times New Roman', serif; font-style: italic;">y</tspan> =
-                                0.00 mm
-                            </text>
-                        </g>
-
-                        <!-- 速度矢量容器 -->
-                        <g id="velocity-vectors" fill="#003F98" stroke="#003F98">
-                            <!-- 水平速度矢量 -->
-                            <line id="vx-line" stroke-width="3" marker-end="url(#arrowhead)" />
-                            <!-- 竖直速度矢量 -->
-                            <line id="vy-line" stroke-width="3" marker-end="url(#arrowhead)" />
-                            <!-- 合速度矢量 -->
-                            <line id="total-velocity-line" stroke-width="3" marker-end="url(#arrowhead)" />
-                            <!-- 辅助虚线 -->
-                            <polyline id="aux-line" stroke-width="2" stroke-dasharray="5,5" stroke="black"
-                                fill="none" />
-                            <!-- 夹角圆弧 -->
-                            <path id="angle-arc" stroke-width="2" stroke="black" fill="none" />
-                            <!-- 夹角标签 -->
-                            <text id="angle-label" font-size="30" fill="black" stroke="none" dominant-baseline="middle">
-                                <tspan style="font-family: 'Times New Roman', serif; font-style: italic;">θ</tspan>
-                            </text>
-                            <!-- 矢量标签 -->
-                            <text id="vx-label" text-anchor="start" font-size="30">
-                                <tspan style="font-family: 'Book Antiqua', serif; font-style: italic;">v</tspan>
-                                <tspan dx="-5" dy="7"
-                                    style="font-family: 'Times New Roman', serif; font-style: italic;font-size:24;">x
-                                </tspan>
-                            </text>
-                            <text id="vy-label" text-anchor="end" font-size="30">
-                                <tspan style="font-family: 'Book Antiqua', serif; font-style: italic;">v</tspan>
-                                <tspan dx="-5" dy="7"
-                                    style="font-family: 'Times New Roman', serif; font-style: italic;font-size:24;">y
-                                </tspan>
-                            </text>
-                            <text id="total-velocity-label" text-anchor="middle" font-size="30">
-                                <tspan style="font-family: 'Book Antiqua', serif; font-style: italic;">v</tspan>
-                            </text>
-                        </g>
-                    </svg>
-                </div>
-
-                <!-- 右侧控制页 -->
-                <div id="control-page">
-                    <!-- 滑动条部分 -->
-                    <div class="control-section">
-                        <!-- 入射速度 -->
-                        <div class="control-group">
-                            <div class="control-label">入射速度 <span
-                                    style="font-family: 'Book Antiqua', serif; font-style: italic;">v</span> = <span
-                                    id="velocity-value">3</span>×10<sup>7</sup> m/s</div>
-                            <input type="range" id="velocity" min="1" max="4" step="0.1" value="3" />
-                        </div>
-
-                        <!-- 电荷质量 -->
-                        <div class="control-group">
-                            <div class="control-label">电荷质量 <span
-                                    style="font-family: 'Times New Roman', serif; font-style: italic;">m</span> = <span
-                                    id="mass-value">1</span>×10<sup>−30</sup> kg</div>
-                            <input type="range" id="mass" min="1" max="3" step="1" value="1" />
-                        </div>
-
-                        <!-- 电荷电量 -->
-                        <div class="control-group">
-                            <div class="control-label">电荷电量 <span
-                                    style="font-family: 'Times New Roman', serif; font-style: italic;">q</span> = <span
-                                    id="charge-value">-1.6</span>×10<sup>−19</sup> C</div>
-                            <input type="range" id="charge" min="-3.2" max="3.2" step="1.6" value="-1.6" />
-                        </div>
-
-                        <!-- 两板电压 -->
-                        <div class="control-group">
-                            <div class="control-label">两板电压 <span
-                                    style="font-family: 'Times New Roman', serif; font-style: italic;">U</span> = <span
-                                    id="voltage-value">-100</span> V</div>
-                            <input type="range" id="voltage" min="-200" max="200" step="1" value="-100" />
-                        </div>
-
-                        <!-- 两板长度 -->
-                        <div class="control-group">
-                            <div class="control-label">两板长度 <span
-                                    style="font-family: 'Times New Roman', serif; font-style: italic;">L</span> = <span
-                                    id="plate-length-value">2.5</span> cm</div>
-                            <input type="range" id="plate-length" min="2" max="3" step="0.1" value="2.5" />
-                        </div>
-
-                        <!-- 两板间距 -->
-                        <div class="control-group">
-                            <div class="control-label">两板间距 <span
-                                    style="font-family: 'Times New Roman', serif; font-style: italic;">d</span> = <span
-                                    id="plate-distance-value">5</span> mm</div>
-                            <input type="range" id="plate-distance" min="3" max="8" step="0.1" value="5" />
-                        </div>
-                    </div>
-
-                    <!-- 数据显示部分 -->
-                    <div class="control-section">
-                        <!-- 偏转结果显示 -->
-                        <div class="control-group">
-                            <div class="control-label">偏转距离 <span
-                                    style="font-family: 'Times New Roman', serif; font-style: italic;">y</span> =
-                                <?xml version='1.0' encoding='UTF-8'?>
-                                <svg version='1.1' xmlns='http://www.w3.org/2000/svg'
-                                    xmlns:xlink='http://www.w3.org/1999/xlink' width='44.017837pt' height='35.434696pt'
-                                    viewBox='-.905337 -.282394 44.017837 35.434696'
-                                    style="vertical-align: middle;width:70;height:auto;">
-                                    <defs>
-                                        <path id='g2-50'
-                                            d='M6.03736-2.570361H5.535243C5.499377-2.319303 5.415691-1.613948 5.236364-1.494396C5.140722-1.41071 4.208219-1.41071 4.028892-1.41071H2.175841C2.630137-1.793275 3.718057-2.701868 3.897385-2.833375C5.224408-3.825654 6.03736-4.435367 6.03736-5.583064C6.03736-6.993773 4.758157-7.84259 3.180075-7.84259C1.829141-7.84259 .669489-7.07746 .669489-5.941719C.669489-5.308095 1.183562-5.128767 1.458531-5.128767C1.829141-5.128767 2.259527-5.379826 2.259527-5.929763C2.259527-6.43188 1.888917-6.682939 1.518306-6.73076C1.996513-7.280697 2.630137-7.328518 2.881196-7.328518C3.981071-7.328518 4.507098-6.43188 4.507098-5.571108C4.507098-4.638605 3.873474-3.777833 3.383313-3.263761L.789041-.549938C.669489-.442341 .669489-.418431 .669489-.203238V0H5.69066L6.03736-2.570361Z' />
-                                        <path id='g0-76'
-                                            d='M5.272229-7.388294C5.32005-7.555666 5.332005-7.567621 5.355915-7.579577S5.583064-7.639352 6.204732-7.639352H6.599253C6.838356-7.639352 7.029639-7.639352 7.029639-7.986052C7.029639-8.201245 6.802491-8.201245 6.75467-8.201245C6.40797-8.201245 6.049315-8.177335 5.69066-8.177335C5.355915-8.177335 5.021171-8.16538 4.686426-8.16538S4.016936-8.177335 3.694147-8.177335C3.383313-8.177335 3.072478-8.201245 2.773599-8.201245C2.666002-8.201245 2.426899-8.201245 2.426899-7.854545C2.426899-7.639352 2.582316-7.639352 2.929016-7.639352C3.180075-7.639352 3.407223-7.627397 3.658281-7.615442L1.948692-.800996C1.900872-.609714 1.888917-.597758 1.673724-.573848C1.470486-.561893 1.231382-.561893 1.0401-.561893C.729265-.561893 .705355-.561893 .657534-.537983C.514072-.454296 .514072-.263014 .514072-.215193C.514072 0 .729265 0 .920548 0H6.969863C7.292653 0 7.304608 0 7.400249-.263014C7.531756-.597758 8.452304-2.952927 8.452304-3.060523C8.452304-3.239851 8.272976-3.275716 8.16538-3.275716C7.962142-3.275716 7.938232-3.227895 7.84259-2.976837C7.507846-2.139975 6.850311-.561893 4.817933-.561893H3.861519C3.682192-.561893 3.658281-.561893 3.574595-.573848L5.272229-7.388294Z' />
-                                        <path id='g0-85'
-                                            d='M9.026152-7.268742C9.085928-7.49589 9.085928-7.507846 9.372852-7.579577C9.57609-7.615442 9.874969-7.639352 10.066252-7.639352C10.2934-7.639352 10.484682-7.639352 10.484682-7.986052C10.484682-8.117559 10.389041-8.201245 10.245579-8.201245C9.815193-8.201245 9.360897-8.16538 8.918555-8.16538C8.619676-8.16538 7.854545-8.201245 7.555666-8.201245C7.47198-8.201245 7.232877-8.201245 7.232877-7.854545C7.232877-7.639352 7.436115-7.639352 7.603487-7.639352C7.711083-7.639352 8.153425-7.639352 8.440349-7.519801L7.256787-2.809465C6.826401-1.075965 5.415691-.358655 3.981071-.358655C2.857285-.358655 2.331258-.824907 2.331258-1.685679C2.331258-1.984558 2.379078-2.283437 2.450809-2.582316L3.706102-7.591532C3.969116-7.639352 4.387547-7.639352 4.519054-7.639352C4.937484-7.639352 5.092902-7.639352 5.092902-7.986052C5.092902-8.141469 4.961395-8.201245 4.829888-8.201245C4.531009-8.201245 4.220174-8.177335 3.921295-8.177335S3.323537-8.16538 3.024658-8.16538C2.713823-8.16538 2.402989-8.177335 2.10411-8.177335C1.793275-8.177335 1.470486-8.201245 1.159651-8.201245C1.0401-8.201245 .812951-8.201245 .812951-7.854545C.812951-7.639352 .968369-7.639352 1.362889-7.639352C1.649813-7.639352 2.032379-7.639352 2.032379-7.579577C2.032379-7.555666 1.912827-7.113325 1.853051-6.886177L1.590037-5.834122L.860772-2.881196C.753176-2.450809 .753176-2.355168 .753176-2.12802C.753176-.561893 2.092154 .203238 3.897385 .203238C6.03736 .203238 7.47198-1.06401 7.878456-2.701868L9.026152-7.268742Z' />
-                                        <path id='g0-100'
-                                            d='M7.173101-7.878456C7.220922-8.045828 7.220922-8.069738 7.220922-8.081694C7.220922-8.237111 7.089415-8.296887 6.957908-8.296887C6.910087-8.296887 6.898132-8.296887 6.874222-8.284932L5.332005-8.2132C5.164633-8.201245 4.94944-8.18929 4.94944-7.854545C4.94944-7.639352 5.164633-7.639352 5.260274-7.639352C5.391781-7.639352 5.606974-7.639352 5.762391-7.615442L5.116812-4.97335C4.937484-5.140722 4.542964-5.403736 3.90934-5.403736C1.829141-5.403736 .537983-3.514819 .537983-1.876961C.537983-.406476 1.637858 .095641 2.630137 .095641C3.478954 .095641 4.100623-.37061 4.291905-.549938C4.746202 .095641 5.535243 .095641 5.66675 .095641C6.109091 .095641 6.455791-.155417 6.706849-.585803C7.005729-1.06401 7.161146-1.709589 7.161146-1.769365C7.161146-1.936737 6.981818-1.936737 6.874222-1.936737C6.742715-1.936737 6.694894-1.936737 6.635118-1.876961C6.611208-1.853051 6.611208-1.829141 6.539477-1.530262C6.300374-.573848 6.025405-.334745 5.726526-.334745C5.595019-.334745 5.451557-.382565 5.451557-.777086C5.451557-.956413 5.475467-1.123786 5.523288-1.291158L7.173101-7.878456ZM4.172354-1.111831C3.825654-.705355 3.263761-.334745 2.689913-.334745C1.948692-.334745 1.888917-.980324 1.888917-1.243337C1.888917-1.865006 2.295392-3.335492 2.486675-3.801743C2.857285-4.674471 3.443088-4.97335 3.93325-4.97335C4.638605-4.97335 4.925529-4.411457 4.925529-4.27995L4.901619-4.112578L4.172354-1.111831Z' />
-                                        <path id='g0-109'
-                                            d='M5.152677-1.315068C5.080946-1.016189 4.94944-.514072 4.94944-.430386C4.94944-.179328 5.140722 .095641 5.511333 .095641C5.71457 .095641 6.085181-.011955 6.264508-.418431C6.360149-.669489 6.898132-2.929016 7.017684-3.419178C7.053549-3.598506 7.07746-3.658281 7.328518-3.993026C7.639352-4.399502 8.201245-4.97335 9.038107-4.97335C9.348941-4.97335 9.635866-4.853798 9.635866-4.267995C9.635866-3.58655 9.109838-2.187796 8.88269-1.590037C8.751183-1.267248 8.715318-1.183562 8.715318-.980324C8.715318-.286924 9.408717 .095641 10.066252 .095641C11.333499 .095641 11.931258-1.530262 11.931258-1.769365C11.931258-1.936737 11.75193-1.936737 11.644334-1.936737C11.500872-1.936737 11.417186-1.936737 11.369365-1.78132C10.974844-.454296 10.329265-.334745 10.137983-.334745C10.054296-.334745 9.934745-.334745 9.934745-.585803C9.934745-.860772 10.054296-1.159651 10.173848-1.458531C10.365131-1.948692 10.915068-3.347447 10.915068-4.016936C10.915068-5.116812 9.994521-5.403736 9.133748-5.403736C8.85878-5.403736 7.950187-5.403736 7.053549-4.375592C7.017684-4.531009 6.933998-4.901619 6.479701-5.152677C6.049315-5.403736 5.451557-5.403736 5.32005-5.403736C5.068991-5.403736 4.196264-5.403736 3.347447-4.495143C3.180075-5.092902 2.52254-5.403736 1.876961-5.403736C1.43462-5.403736 1.099875-5.152677 .836862-4.722291C.537983-4.244085 .382565-3.598506 .382565-3.53873C.382565-3.371357 .561893-3.371357 .669489-3.371357C.800996-3.371357 .848817-3.371357 .908593-3.431133C.932503-3.455044 .932503-3.478954 1.004234-3.777833C1.243337-4.710336 1.506351-4.97335 1.817186-4.97335C1.996513-4.97335 2.092154-4.853798 2.092154-4.531009C2.092154-4.327771 2.044334-4.136488 1.924782-3.658281C1.841096-3.323537 1.721544-2.84533 1.661768-2.582316L1.231382-.908593C1.195517-.74122 1.135741-.514072 1.135741-.430386C1.135741-.179328 1.327024 .095641 1.697634 .095641C2.319303 .095641 2.462765-.454296 2.546451-.812951C2.666002-1.255293 2.761644-1.637858 2.881196-2.15193C2.929016-2.307347 3.227895-3.53873 3.251806-3.574595C3.263761-3.646326 3.598506-4.184309 3.993026-4.507098C4.327771-4.770112 4.722291-4.97335 5.224408-4.97335C5.535243-4.97335 5.822167-4.853798 5.822167-4.267995C5.822167-3.993026 5.738481-3.646326 5.69066-3.466999L5.152677-1.315068Z' />
-                                        <path id='g0-113'
-                                            d='M6.491656-5.188543C6.491656-5.248319 6.443836-5.403736 6.276463-5.403736C6.264508-5.403736 5.559153-5.236364 5.188543-4.889664C5.021171-5.080946 4.614695-5.403736 3.90934-5.403736C1.829141-5.403736 .537983-3.514819 .537983-1.876961C.537983-.406476 1.637858 .095641 2.630137 .095641C3.203985 .095641 3.682192-.131507 3.93325-.286924L3.478954 1.530262C3.431133 1.709589 3.419178 1.721544 3.335492 1.733499C3.203985 1.75741 3.012702 1.75741 2.881196 1.75741C2.677958 1.75741 2.606227 1.75741 2.546451 1.829141S2.450809 2.092154 2.450809 2.10411C2.450809 2.175841 2.49863 2.319303 2.689913 2.319303C3.096389 2.319303 3.53873 2.283437 3.957161 2.283437C4.399502 2.283437 4.853798 2.319303 5.284184 2.319303C5.36787 2.319303 5.595019 2.319303 5.595019 1.972603C5.595019 1.769365 5.391781 1.75741 5.284184 1.75741C5.116812 1.75741 4.925529 1.75741 4.770112 1.745455L6.491656-5.188543ZM4.184309-1.279203C4.124533-1.075965 4.124533-1.052055 3.993026-.932503C3.610461-.549938 3.108344-.334745 2.689913-.334745C1.948692-.334745 1.888917-.980324 1.888917-1.243337C1.888917-1.865006 2.295392-3.335492 2.486675-3.801743C2.857285-4.674471 3.443088-4.97335 3.93325-4.97335C4.638605-4.97335 4.925529-4.411457 4.925529-4.27995C4.925529-4.23213 4.913574-4.148443 4.901619-4.112578L4.184309-1.279203Z' />
-                                        <path id='g0-118'
-                                            d='M6.467746-4.327771C6.467746-5.415691 5.66675-5.415691 5.654795-5.415691C5.176588-5.415691 4.746202-4.913574 4.746202-4.507098C4.746202-4.172354 4.99726-4.028892 5.104857-3.969116C5.606974-3.670237 5.702615-3.455044 5.702615-3.21594C5.702615-2.952927 5.009215-.334745 3.610461-.334745C2.749689-.334745 2.749689-1.052055 2.749689-1.267248C2.749689-1.960648 3.084433-2.833375 3.466999-3.789788C3.56264-4.028892 3.598506-4.136488 3.598506-4.327771C3.598506-5.021171 2.905106-5.403736 2.247572-5.403736C.980324-5.403736 .382565-3.777833 .382565-3.53873C.382565-3.371357 .561893-3.371357 .669489-3.371357C.812951-3.371357 .896638-3.371357 .944458-3.526775C1.327024-4.817933 1.960648-4.97335 2.175841-4.97335C2.259527-4.97335 2.379078-4.97335 2.379078-4.722291C2.379078-4.447323 2.235616-4.100623 2.199751-4.004981C1.649813-2.618182 1.470486-2.080199 1.470486-1.506351C1.470486-.239103 2.49863 .095641 3.53873 .095641C5.595019 .095641 6.467746-3.299626 6.467746-4.327771Z' />
-                                        <path id='g1-48'
-                                            d='M4.495143-2.542466C4.495143-3.466999 4.423412-5.244334 2.438854-5.244334C.446326-5.244334 .382565-3.451059 .382565-2.542466C.382565-1.649813 .438356 .111582 2.438854 .111582C4.447323 .111582 4.495143-1.657783 4.495143-2.542466ZM2.438854-.223163C2.223661-.223163 2.000498-.302864 1.833126-.438356C1.578082-.661519 1.458531-.773101 1.458531-2.638107C1.458531-3.211955 1.458531-3.793773 1.538232-4.192279C1.641843-4.758157 2.13599-4.909589 2.438854-4.909589C2.630137-4.909589 3.235866-4.861768 3.355417-4.104608C3.419178-3.714072 3.419178-3.100374 3.419178-2.638107C3.419178-.812951 3.307597-.70137 3.060523-.462267C2.996762-.390535 2.773599-.223163 2.438854-.223163Z' />
-                                        <path id='g1-50'
-                                            d='M4.391532-1.817186H3.945205C3.881445-1.291158 3.777833-1.131756 3.730012-1.107846C3.642341-1.060025 3.028643-1.060025 2.893151-1.060025H1.793275C2.86127-1.896887 3.291656-2.13599 3.634371-2.399004C4.192279-2.83736 4.391532-3.235866 4.391532-3.690162C4.391532-4.630635 3.52279-5.244334 2.311333-5.244334C1.291158-5.244334 .486177-4.790037 .486177-4.040847C.486177-3.57061 .868742-3.419178 1.091905-3.419178C1.370859-3.419178 1.705604-3.618431 1.705604-4.032877C1.705604-4.407472 1.43462-4.558904 1.331009-4.598755C1.554172-4.766127 1.872976-4.829888 2.12005-4.829888C2.83736-4.829888 3.235866-4.29589 3.235866-3.682192C3.235866-3.036613 2.81345-2.502615 2.343213-2.064259L.581818-.422416C.494147-.334745 .486177-.326775 .486177-.167372V0H4.128518L4.391532-1.817186Z' />
-                                    </defs>
-                                    <g id='page1' transform='matrix(1.13 0 0 1.13 -242.328548 -75.587467)'>
-                                        <use x='216.990926' y='76.224428' xlink:href='#g0-113' />
-                                        <use x='223.914923' y='76.224428' xlink:href='#g0-85' />
-                                        <use x='234.848057' y='76.224428' xlink:href='#g0-76' />
-                                        <use x='243.8808' y='71.885991' xlink:href='#g1-50' />
-                                        <rect x='213.64886' y='81.923606' height='.478187' width='38.953838' />
-                                        <use x='213.64886' y='94.191445' xlink:href='#g2-50' />
-                                        <use x='220.373642' y='94.191445' xlink:href='#g0-109' />
-                                        <use x='232.716204' y='94.191445' xlink:href='#g0-100' />
-                                        <use x='240.005512' y='94.191445' xlink:href='#g0-118' />
-                                        <use x='247.222855' y='90.737736' xlink:href='#g1-50' />
-                                        <use x='246.780072' y='97.888214' xlink:href='#g1-48' />
-                                    </g>
-                                </svg> = <span id="deflection-distance-value">0.00</span> mm
-                            </div>
-                        </div>
-
-                        <div class="control-group">
-                            <div class="control-label">偏转角度 tan<span
-                                    style="font-family: 'Times New Roman', serif; font-style: italic;">θ</span> =
-                                <?xml version='1.0' encoding='UTF-8'?>
-                                <svg version='1.1' xmlns='http://www.w3.org/2000/svg'
-                                    xmlns:xlink='http://www.w3.org/1999/xlink' width='36.418833pt' height='33.873573pt'
-                                    viewBox='-.919585 -.282857 36.418833 33.873573'
-                                    style="vertical-align: middle;width:60;height:auto;">
-                                    <defs>
-                                        <path id='g1-48'
-                                            d='M4.495143-2.542466C4.495143-3.466999 4.423412-5.244334 2.438854-5.244334C.446326-5.244334 .382565-3.451059 .382565-2.542466C.382565-1.649813 .438356 .111582 2.438854 .111582C4.447323 .111582 4.495143-1.657783 4.495143-2.542466ZM2.438854-.223163C2.223661-.223163 2.000498-.302864 1.833126-.438356C1.578082-.661519 1.458531-.773101 1.458531-2.638107C1.458531-3.211955 1.458531-3.793773 1.538232-4.192279C1.641843-4.758157 2.13599-4.909589 2.438854-4.909589C2.630137-4.909589 3.235866-4.861768 3.355417-4.104608C3.419178-3.714072 3.419178-3.100374 3.419178-2.638107C3.419178-.812951 3.307597-.70137 3.060523-.462267C2.996762-.390535 2.773599-.223163 2.438854-.223163Z' />
-                                        <path id='g1-50'
-                                            d='M4.391532-1.817186H3.945205C3.881445-1.291158 3.777833-1.131756 3.730012-1.107846C3.642341-1.060025 3.028643-1.060025 2.893151-1.060025H1.793275C2.86127-1.896887 3.291656-2.13599 3.634371-2.399004C4.192279-2.83736 4.391532-3.235866 4.391532-3.690162C4.391532-4.630635 3.52279-5.244334 2.311333-5.244334C1.291158-5.244334 .486177-4.790037 .486177-4.040847C.486177-3.57061 .868742-3.419178 1.091905-3.419178C1.370859-3.419178 1.705604-3.618431 1.705604-4.032877C1.705604-4.407472 1.43462-4.558904 1.331009-4.598755C1.554172-4.766127 1.872976-4.829888 2.12005-4.829888C2.83736-4.829888 3.235866-4.29589 3.235866-3.682192C3.235866-3.036613 2.81345-2.502615 2.343213-2.064259L.581818-.422416C.494147-.334745 .486177-.326775 .486177-.167372V0H4.128518L4.391532-1.817186Z' />
-                                        <path id='g0-76'
-                                            d='M5.272229-7.388294C5.32005-7.555666 5.332005-7.567621 5.355915-7.579577S5.583064-7.639352 6.204732-7.639352H6.599253C6.838356-7.639352 7.029639-7.639352 7.029639-7.986052C7.029639-8.201245 6.802491-8.201245 6.75467-8.201245C6.40797-8.201245 6.049315-8.177335 5.69066-8.177335C5.355915-8.177335 5.021171-8.16538 4.686426-8.16538S4.016936-8.177335 3.694147-8.177335C3.383313-8.177335 3.072478-8.201245 2.773599-8.201245C2.666002-8.201245 2.426899-8.201245 2.426899-7.854545C2.426899-7.639352 2.582316-7.639352 2.929016-7.639352C3.180075-7.639352 3.407223-7.627397 3.658281-7.615442L1.948692-.800996C1.900872-.609714 1.888917-.597758 1.673724-.573848C1.470486-.561893 1.231382-.561893 1.0401-.561893C.729265-.561893 .705355-.561893 .657534-.537983C.514072-.454296 .514072-.263014 .514072-.215193C.514072 0 .729265 0 .920548 0H6.969863C7.292653 0 7.304608 0 7.400249-.263014C7.531756-.597758 8.452304-2.952927 8.452304-3.060523C8.452304-3.239851 8.272976-3.275716 8.16538-3.275716C7.962142-3.275716 7.938232-3.227895 7.84259-2.976837C7.507846-2.139975 6.850311-.561893 4.817933-.561893H3.861519C3.682192-.561893 3.658281-.561893 3.574595-.573848L5.272229-7.388294Z' />
-                                        <path id='g0-85'
-                                            d='M9.026152-7.268742C9.085928-7.49589 9.085928-7.507846 9.372852-7.579577C9.57609-7.615442 9.874969-7.639352 10.066252-7.639352C10.2934-7.639352 10.484682-7.639352 10.484682-7.986052C10.484682-8.117559 10.389041-8.201245 10.245579-8.201245C9.815193-8.201245 9.360897-8.16538 8.918555-8.16538C8.619676-8.16538 7.854545-8.201245 7.555666-8.201245C7.47198-8.201245 7.232877-8.201245 7.232877-7.854545C7.232877-7.639352 7.436115-7.639352 7.603487-7.639352C7.711083-7.639352 8.153425-7.639352 8.440349-7.519801L7.256787-2.809465C6.826401-1.075965 5.415691-.358655 3.981071-.358655C2.857285-.358655 2.331258-.824907 2.331258-1.685679C2.331258-1.984558 2.379078-2.283437 2.450809-2.582316L3.706102-7.591532C3.969116-7.639352 4.387547-7.639352 4.519054-7.639352C4.937484-7.639352 5.092902-7.639352 5.092902-7.986052C5.092902-8.141469 4.961395-8.201245 4.829888-8.201245C4.531009-8.201245 4.220174-8.177335 3.921295-8.177335S3.323537-8.16538 3.024658-8.16538C2.713823-8.16538 2.402989-8.177335 2.10411-8.177335C1.793275-8.177335 1.470486-8.201245 1.159651-8.201245C1.0401-8.201245 .812951-8.201245 .812951-7.854545C.812951-7.639352 .968369-7.639352 1.362889-7.639352C1.649813-7.639352 2.032379-7.639352 2.032379-7.579577C2.032379-7.555666 1.912827-7.113325 1.853051-6.886177L1.590037-5.834122L.860772-2.881196C.753176-2.450809 .753176-2.355168 .753176-2.12802C.753176-.561893 2.092154 .203238 3.897385 .203238C6.03736 .203238 7.47198-1.06401 7.878456-2.701868L9.026152-7.268742Z' />
-                                        <path id='g0-100'
-                                            d='M7.173101-7.878456C7.220922-8.045828 7.220922-8.069738 7.220922-8.081694C7.220922-8.237111 7.089415-8.296887 6.957908-8.296887C6.910087-8.296887 6.898132-8.296887 6.874222-8.284932L5.332005-8.2132C5.164633-8.201245 4.94944-8.18929 4.94944-7.854545C4.94944-7.639352 5.164633-7.639352 5.260274-7.639352C5.391781-7.639352 5.606974-7.639352 5.762391-7.615442L5.116812-4.97335C4.937484-5.140722 4.542964-5.403736 3.90934-5.403736C1.829141-5.403736 .537983-3.514819 .537983-1.876961C.537983-.406476 1.637858 .095641 2.630137 .095641C3.478954 .095641 4.100623-.37061 4.291905-.549938C4.746202 .095641 5.535243 .095641 5.66675 .095641C6.109091 .095641 6.455791-.155417 6.706849-.585803C7.005729-1.06401 7.161146-1.709589 7.161146-1.769365C7.161146-1.936737 6.981818-1.936737 6.874222-1.936737C6.742715-1.936737 6.694894-1.936737 6.635118-1.876961C6.611208-1.853051 6.611208-1.829141 6.539477-1.530262C6.300374-.573848 6.025405-.334745 5.726526-.334745C5.595019-.334745 5.451557-.382565 5.451557-.777086C5.451557-.956413 5.475467-1.123786 5.523288-1.291158L7.173101-7.878456ZM4.172354-1.111831C3.825654-.705355 3.263761-.334745 2.689913-.334745C1.948692-.334745 1.888917-.980324 1.888917-1.243337C1.888917-1.865006 2.295392-3.335492 2.486675-3.801743C2.857285-4.674471 3.443088-4.97335 3.93325-4.97335C4.638605-4.97335 4.925529-4.411457 4.925529-4.27995L4.901619-4.112578L4.172354-1.111831Z' />
-                                        <path id='g0-109'
-                                            d='M5.152677-1.315068C5.080946-1.016189 4.94944-.514072 4.94944-.430386C4.94944-.179328 5.140722 .095641 5.511333 .095641C5.71457 .095641 6.085181-.011955 6.264508-.418431C6.360149-.669489 6.898132-2.929016 7.017684-3.419178C7.053549-3.598506 7.07746-3.658281 7.328518-3.993026C7.639352-4.399502 8.201245-4.97335 9.038107-4.97335C9.348941-4.97335 9.635866-4.853798 9.635866-4.267995C9.635866-3.58655 9.109838-2.187796 8.88269-1.590037C8.751183-1.267248 8.715318-1.183562 8.715318-.980324C8.715318-.286924 9.408717 .095641 10.066252 .095641C11.333499 .095641 11.931258-1.530262 11.931258-1.769365C11.931258-1.936737 11.75193-1.936737 11.644334-1.936737C11.500872-1.936737 11.417186-1.936737 11.369365-1.78132C10.974844-.454296 10.329265-.334745 10.137983-.334745C10.054296-.334745 9.934745-.334745 9.934745-.585803C9.934745-.860772 10.054296-1.159651 10.173848-1.458531C10.365131-1.948692 10.915068-3.347447 10.915068-4.016936C10.915068-5.116812 9.994521-5.403736 9.133748-5.403736C8.85878-5.403736 7.950187-5.403736 7.053549-4.375592C7.017684-4.531009 6.933998-4.901619 6.479701-5.152677C6.049315-5.403736 5.451557-5.403736 5.32005-5.403736C5.068991-5.403736 4.196264-5.403736 3.347447-4.495143C3.180075-5.092902 2.52254-5.403736 1.876961-5.403736C1.43462-5.403736 1.099875-5.152677 .836862-4.722291C.537983-4.244085 .382565-3.598506 .382565-3.53873C.382565-3.371357 .561893-3.371357 .669489-3.371357C.800996-3.371357 .848817-3.371357 .908593-3.431133C.932503-3.455044 .932503-3.478954 1.004234-3.777833C1.243337-4.710336 1.506351-4.97335 1.817186-4.97335C1.996513-4.97335 2.092154-4.853798 2.092154-4.531009C2.092154-4.327771 2.044334-4.136488 1.924782-3.658281C1.841096-3.323537 1.721544-2.84533 1.661768-2.582316L1.231382-.908593C1.195517-.74122 1.135741-.514072 1.135741-.430386C1.135741-.179328 1.327024 .095641 1.697634 .095641C2.319303 .095641 2.462765-.454296 2.546451-.812951C2.666002-1.255293 2.761644-1.637858 2.881196-2.15193C2.929016-2.307347 3.227895-3.53873 3.251806-3.574595C3.263761-3.646326 3.598506-4.184309 3.993026-4.507098C4.327771-4.770112 4.722291-4.97335 5.224408-4.97335C5.535243-4.97335 5.822167-4.853798 5.822167-4.267995C5.822167-3.993026 5.738481-3.646326 5.69066-3.466999L5.152677-1.315068Z' />
-                                        <path id='g0-113'
-                                            d='M6.491656-5.188543C6.491656-5.248319 6.443836-5.403736 6.276463-5.403736C6.264508-5.403736 5.559153-5.236364 5.188543-4.889664C5.021171-5.080946 4.614695-5.403736 3.90934-5.403736C1.829141-5.403736 .537983-3.514819 .537983-1.876961C.537983-.406476 1.637858 .095641 2.630137 .095641C3.203985 .095641 3.682192-.131507 3.93325-.286924L3.478954 1.530262C3.431133 1.709589 3.419178 1.721544 3.335492 1.733499C3.203985 1.75741 3.012702 1.75741 2.881196 1.75741C2.677958 1.75741 2.606227 1.75741 2.546451 1.829141S2.450809 2.092154 2.450809 2.10411C2.450809 2.175841 2.49863 2.319303 2.689913 2.319303C3.096389 2.319303 3.53873 2.283437 3.957161 2.283437C4.399502 2.283437 4.853798 2.319303 5.284184 2.319303C5.36787 2.319303 5.595019 2.319303 5.595019 1.972603C5.595019 1.769365 5.391781 1.75741 5.284184 1.75741C5.116812 1.75741 4.925529 1.75741 4.770112 1.745455L6.491656-5.188543ZM4.184309-1.279203C4.124533-1.075965 4.124533-1.052055 3.993026-.932503C3.610461-.549938 3.108344-.334745 2.689913-.334745C1.948692-.334745 1.888917-.980324 1.888917-1.243337C1.888917-1.865006 2.295392-3.335492 2.486675-3.801743C2.857285-4.674471 3.443088-4.97335 3.93325-4.97335C4.638605-4.97335 4.925529-4.411457 4.925529-4.27995C4.925529-4.23213 4.913574-4.148443 4.901619-4.112578L4.184309-1.279203Z' />
-                                        <path id='g0-118'
-                                            d='M6.467746-4.327771C6.467746-5.415691 5.66675-5.415691 5.654795-5.415691C5.176588-5.415691 4.746202-4.913574 4.746202-4.507098C4.746202-4.172354 4.99726-4.028892 5.104857-3.969116C5.606974-3.670237 5.702615-3.455044 5.702615-3.21594C5.702615-2.952927 5.009215-.334745 3.610461-.334745C2.749689-.334745 2.749689-1.052055 2.749689-1.267248C2.749689-1.960648 3.084433-2.833375 3.466999-3.789788C3.56264-4.028892 3.598506-4.136488 3.598506-4.327771C3.598506-5.021171 2.905106-5.403736 2.247572-5.403736C.980324-5.403736 .382565-3.777833 .382565-3.53873C.382565-3.371357 .561893-3.371357 .669489-3.371357C.812951-3.371357 .896638-3.371357 .944458-3.526775C1.327024-4.817933 1.960648-4.97335 2.175841-4.97335C2.259527-4.97335 2.379078-4.97335 2.379078-4.722291C2.379078-4.447323 2.235616-4.100623 2.199751-4.004981C1.649813-2.618182 1.470486-2.080199 1.470486-1.506351C1.470486-.239103 2.49863 .095641 3.53873 .095641C5.595019 .095641 6.467746-3.299626 6.467746-4.327771Z' />
-                                    </defs>
-                                    <g id='page1' transform='matrix(1.13 0 0 1.13 -246.142298 -75.711511)'>
-                                        <use x='219.680866' y='74.952266' xlink:href='#g0-113' />
-                                        <use x='226.604864' y='74.952266' xlink:href='#g0-85' />
-                                        <use x='237.537997' y='74.952266' xlink:href='#g0-76' />
-                                        <rect x='217.011251' y='80.651445' height='.478187' width='32.229056' />
-                                        <use x='217.011251' y='92.919283' xlink:href='#g0-109' />
-                                        <use x='229.353813' y='92.919283' xlink:href='#g0-100' />
-                                        <use x='236.643121' y='92.919283' xlink:href='#g0-118' />
-                                        <use x='243.860464' y='89.465575' xlink:href='#g1-50' />
-                                        <use x='243.417681' y='96.616053' xlink:href='#g1-48' />
-                                    </g>
-                                </svg> = <span id="tan-theta-value">0.00</span>
-                            </div>
-                        </div>
-
-                        <div class="control-group">
-                            <div class="control-label">偏转角度 <span
-                                    style="font-family: 'Times New Roman', serif; font-style: italic;">θ</span> = <span
-                                    id="theta-value">0.00</span>°</div>
-                        </div>
-                    </div>
-
-                    <!-- 选择框部分 -->
-                    <div class="control-section">
-                        <!-- 显示控制 -->
-                        <div class="control-group">
-                            <div class="control-label">
-                                <input type="checkbox" id="show-velocity-vectors" /> 显示速度矢量
-                            </div>
-                        </div>
-
-                        <div class="control-group">
-                            <div class="control-label">
-                                <input type="checkbox" id="show-exit-line" /> 显示飞出电场时直线
-                            </div>
-                        </div>
-
-                        <div class="control-group">
-                            <div class="control-label">
-                                <input type="checkbox" id="show-center-aux" /> 显示中心点和辅助线
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-            <!-- 右下角说明文档图标 -->
-            <a href="https://enjoyphysics.cn/Article3646" class="menu-link" title="查看说明文档">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                    <polyline points="14 2 14 8 20 8"></polyline>
-                    <line x1="8" y1="13" x2="16" y2="13"></line>
-                    <line x1="8" y1="17" x2="16" y2="17"></line>
-                </svg>
-            </a>
-        </div>
-    </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const app = document.getElementById('app');
-            const appContainer = document.getElementById('app-container');
-
-            // 初始缩放
-            updateScale();
-
-            // 监听容器大小变化
-            const resizeObserver = new ResizeObserver(updateScale);
-            resizeObserver.observe(appContainer);
-
-            // 更新缩放比例和位置
-            function updateScale() {
-                const containerWidth = appContainer.clientWidth;
-                const containerHeight = appContainer.clientHeight;
-
-                // 计算缩放比例
-                const scaleX = containerWidth / 1920;
-                const scaleY = containerHeight / 1080;
-                const scale = Math.min(scaleX, scaleY);
-
-                // 计算居中偏移
-                const scaledWidth = 1920 * scale;
-                const scaledHeight = 1080 * scale;
-                const offsetX = (containerWidth - scaledWidth) / 2;
-                const offsetY = (containerHeight - scaledHeight) / 2;
-
-                // 应用变换
-                app.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
-            }
-
-            // 缩放因子：将物理量转换为SVG画布像素
-            const scaleFactors = {
-                plateLength: 350,      // 极板长度缩放因子（像素/cm）
-                plateDistance: 100     // 极板间距缩放因子（像素/mm）
-            };
-
-            // 实验参数
-            const params = {
-                velocity: 3,            // 入射速度 (*10^7 m/s)
-                mass: 1,              // 电荷质量 (*10^-30 kg)
-                charge: -1.6,            // 电荷电量 (*10^-19C)
-                voltage: -100,            // 两板电压 (V)
-                plateLength: 2.5,       // 两板长度 (cm)
-                plateDistance: 5       // 两板间距 (mm)
-            };
-
-            // 电场线状态变量
-            let currentLineSpacing = null;  // 当前电场线间距（像素）
-            let lastChangedParam = null;    // 最近变化的参数类型
-
-            // 屏幕尺寸参数
-            const screenParams = {
-                canvasWidth: 1480,      // SVG画布宽度
-                canvasHeight: 1040,     // SVG画布高度
-                emitterX: 200,          // 发射源X坐标
-                emitterY: 520,          // 发射源Y坐标
-                plateStartX: 200,       // 极板起始X坐标
-                plateEndX: 1075,         // 极板结束X坐标，初始长度2.5cm
-                upperPlateY: 250,       // 上极板Y坐标
-                lowerPlateY: 770,        // 下极板Y坐标
-                plateHeight: 20         // 极板高度
-            };
-
-            // 获取DOM元素
-            const elements = {
-                trajectory: document.getElementById('trajectory'),
-                auxiliaryLine: document.getElementById('auxiliary-line'),
-                velocityVectors: document.getElementById('velocity-vectors'),
-                vxLine: document.getElementById('vx-line'),
-                vyLine: document.getElementById('vy-line'),
-                totalVelocityLine: document.getElementById('total-velocity-line'),
-                auxLine: document.getElementById('aux-line'),
-                vxLabel: document.getElementById('vx-label'),
-                vyLabel: document.getElementById('vy-label'),
-                totalVelocityLabel: document.getElementById('total-velocity-label'),
-                angleArc: document.getElementById('angle-arc'),
-                angleLabel: document.getElementById('angle-label'),
-                midPointMarker: document.getElementById('mid-point-marker'),
-                emitterBall: document.getElementById('emitter-ball'),
-                upperPlate: document.getElementById('upper-plate'),
-                lowerPlate: document.getElementById('lower-plate'),
-                electricField: document.getElementById('electric-field'),
-                centerAngleArc: document.getElementById('center-angle-arc'),
-                centerAngleLabel: document.getElementById('center-angle-label'),
-                centerToAuxiliaryAngle: document.getElementById('center-to-auxiliary-angle'),
-                // 极板符号
-                upperPlateSign: document.querySelector('#upper-plate + text'),
-                lowerPlateSign: document.querySelector('#lower-plate + text'),
-                // 极板长度标注元素
-                plateLengthLabel: document.getElementById('plate-length-label'),
-                leftVerticalMark: document.getElementById('left-vertical-mark'),
-                rightVerticalMark: document.getElementById('right-vertical-mark'),
-                leftArrowLine: document.getElementById('left-arrow-line'),
-                rightArrowLine: document.getElementById('right-arrow-line'),
-                lengthText: document.getElementById('length-text'),
-                // 极板间距标注元素
-                plateDistanceLabel: document.getElementById('plate-distance-label'),
-                topHorizontalMark: document.getElementById('top-horizontal-mark'),
-                bottomHorizontalMark: document.getElementById('bottom-horizontal-mark'),
-                topArrowLine: document.getElementById('top-arrow-line'),
-                bottomArrowLine: document.getElementById('bottom-arrow-line'),
-                distanceText: document.getElementById('distance-text'),
-                // 偏转距离标注元素
-                deflectionLabel: document.getElementById('deflection-label'),
-                deflectionArrow: document.getElementById('deflection-arrow'),
-                deflectionText: document.getElementById('deflection-text'),
-
-                velocitySlider: document.getElementById('velocity'),
-                velocityValue: document.getElementById('velocity-value'),
-                massSlider: document.getElementById('mass'),
-                massValue: document.getElementById('mass-value'),
-                chargeSlider: document.getElementById('charge'),
-                chargeValue: document.getElementById('charge-value'),
-                voltageSlider: document.getElementById('voltage'),
-                voltageValue: document.getElementById('voltage-value'),
-                plateLengthSlider: document.getElementById('plate-length'),
-                plateLengthValue: document.getElementById('plate-length-value'),
-                plateDistanceSlider: document.getElementById('plate-distance'),
-                plateDistanceValue: document.getElementById('plate-distance-value'),
-
-                deflectionDistanceValue: document.getElementById('deflection-distance-value'),
-                tanThetaValue: document.getElementById('tan-theta-value'),
-                thetaValue: document.getElementById('theta-value'),
-                showCenterAuxCheckbox: document.getElementById('show-center-aux'),
-                showVelocityVectorsCheckbox: document.getElementById('show-velocity-vectors'),
-                showExitLineCheckbox: document.getElementById('show-exit-line'),
-                dashedLinePath: document.getElementById('dashedLinePath')
-            };
-
-            // 绘制电场线
-            function drawElectricField(plateStartX, plateEndX, upperPlateBottomY, lowerPlateTopY, electricField) {
-                // 清空现有的电场线
-                elements.electricField.innerHTML = '';
-
-                // 当电场强度为0时，不绘制电场线
-                if (Math.abs(electricField) < 0.0001) {
-                    return;
-                }
-
-                // 计算电场线数量和间距
-                const fieldDensity = Math.abs(electricField); // 使用绝对值确保正负电压都能正确显示疏密
-                const plateLengthPixels = plateEndX - plateStartX;
-
-                let numLines, lineSpacing;
-
-                // 电场强度最大值为200/3 ≈ 66.67
-                const maxElectricField = 200 / 3;
-                // 最大电场线数量为10根
-                const maxLines = 10;
-                // 最小电场线数量为3根
-                const minLines = 3;
-
-                if (lastChangedParam === 'plateLength' && currentLineSpacing !== null) {
-                    // 极板长度变化：使用记录的间距，最左边的线不动，在右侧添加/减少线条
-                    lineSpacing = currentLineSpacing;
-                    // 计算需要的线条数量
-                    numLines = Math.floor(plateLengthPixels / lineSpacing) + 1;
-                    // 确保线条数量在合理范围内
-                    numLines = Math.max(minLines, numLines);
-                } else {
-                    // 其他参数变化：重新计算线条数量和间距
-                    // 根据电场强度计算线条数量：0到200/3对应3到10根
-                    numLines = minLines + Math.floor((fieldDensity / maxElectricField) * (maxLines - minLines));
-                    // 确保线条数量在合理范围内
-                    numLines = Math.max(minLines, Math.min(maxLines, numLines));
-                    // 计算线条间距
-                    lineSpacing = plateLengthPixels / (numLines - 1); // 确保最左、最右都有线条
-                    currentLineSpacing = lineSpacing; // 更新状态变量
-                }
-
-                // 判断电场方向（根据电压符号）
-                const isPositiveVoltage = params.voltage > 0;
-
-                // 更新极板符号
-                if (isPositiveVoltage) {
-                    elements.upperPlateSign.textContent = '+';
-                    elements.lowerPlateSign.textContent = '-';
-                } else {
-                    elements.upperPlateSign.textContent = '-';
-                    elements.lowerPlateSign.textContent = '+';
-                }
-
-                // 绘制电场线
-                for (let i = 0; i < numLines; i++) {
-                    // 计算电场线起点X坐标
-                    // 确保最左边的线在plateStartX，最右边的线在plateEndX
-                    const startX = plateStartX + i * lineSpacing;
-
-                    // 根据电压方向设置电场线的起点和终点
-                    let startY, endX, endY;
-                    if (isPositiveVoltage) {
-                        // 电压为正，电场方向从上极板到下极板
-                        startY = upperPlateBottomY;
-                        endX = startX;
-                        endY = lowerPlateTopY;
-                    } else {
-                        // 电压为负，电场方向从下极板到上极板
-                        startY = lowerPlateTopY;
-                        endX = startX;
-                        endY = upperPlateBottomY;
-                    }
-
-                    // 创建电场线
-                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                    line.setAttribute('x1', startX);
-                    line.setAttribute('y1', startY);
-                    line.setAttribute('x2', endX);
-                    line.setAttribute('y2', endY);
-
-                    elements.electricField.appendChild(line);
-                }
-            }
-
-            // 计算粒子轨迹
-            function calculateTrajectory() {
-                // 计算电场强度 E = U/d，50V/5mm=10，实际E=10000N/C
-                const electricField = params.voltage / params.plateDistance;
-
-                // 获取极板位置和尺寸（屏幕像素）
-                const scaledPlateDistance = params.plateDistance * scaleFactors.plateDistance;//板长
-                const plateStartX = parseFloat(screenParams.plateStartX);//板左侧开始坐标
-                const plateCenterX = plateStartX + (params.plateLength * scaleFactors.plateLength) / 2;//板水平中心坐标
-                const plateEndX = plateStartX + params.plateLength * scaleFactors.plateLength;//板右侧结束坐标
-
-                // 根据极板距离更新极板位置（考虑极板高度）
-                // 上板Y坐标 = 发射源Y坐标 - 极板距离/2 - 极板高度
-                const upperPlateY = screenParams.emitterY - scaledPlateDistance / 2 - screenParams.plateHeight;
-                // 下板Y坐标 = 发射源Y坐标 + 极板距离/2
-                const lowerPlateY = screenParams.emitterY + scaledPlateDistance / 2;
-
-                // 更新极板元素位置
-                elements.upperPlate.setAttribute('y', upperPlateY);
-                elements.lowerPlate.setAttribute('y', lowerPlateY);
-
-                // 更新screenParams中的极板位置
-                screenParams.upperPlateY = upperPlateY;
-                screenParams.lowerPlateY = lowerPlateY;
-
-                // 更新极板符号位置
-                updatePlateSignsPosition(upperPlateY, lowerPlateY);
-
-
-                // 上极板下部位置（上极板的底部） - 考虑极板高度                
-                const upperPlateBottomY = upperPlateY + screenParams.plateHeight;
-                // 下极板上部位置（下极板的顶部）
-                const lowerPlateTopY = lowerPlateY;
-
-                // 更新电场线
-                drawElectricField(plateStartX, plateEndX, upperPlateBottomY, lowerPlateTopY, electricField);
-
-                // 计算加速度 a = F/m = (qE)/m，1.6*10/1=16，实际1.6*10^15m/s^2
-                // 直接使用滑动条的实际值，不进行指数缩放
-                const acceleration = (params.charge * electricField) / params.mass;
-                // 计算粒子穿过极板的时间 t = L/v0，2.5/3=0.833，实际8.3*10^-10s
-                const timeInPlate = params.plateLength / params.velocity;
-                // 计算离开极板时的竖直速度 vy = a*t，16*0.833=13.3，实际1.33*10^6m/s
-                const vy = acceleration * timeInPlate;
-                // 计算竖直距离,0.5*13.3*0.833=5.54，实际0.554mm，所以乘以0.1化成0.554mm
-                const y = 0.5 * vy * timeInPlate * 0.1;
-                // 计算板间距的一半（物理单位）
-                const halfPlateDistance = params.plateDistance / 2;
-                // 判断粒子是否飞出电场
-                const flewOut = Math.abs(y) < halfPlateDistance;
-
-                // 计算竖直位移的像素值（乘以100是因为板间距的缩放因子是100）
-                const scaledY = y * scaleFactors.plateDistance;
-
-                // 计算抛物线的终止点坐标
-                let parabolaEndX, parabolaEndY, midPoint, tanTheta, deflectionDistance;
-                if (flewOut) {
-
-                    // 飞出电场：终止点在极板右侧
-                    parabolaEndX = plateEndX;
-                    parabolaEndY = screenParams.emitterY + scaledY;
-
-                    // 计算并更新偏转距离，保留正负号
-                    deflectionDistance = y;
-                    elements.deflectionDistanceValue.textContent = Math.abs(deflectionDistance).toFixed(2);
-
-                    // 计算并更新偏转角度的正切值 tan(theta) = vy / vx，vy实际0.133*10^7m/s，要乘以0.01
-                    tanTheta = Math.abs(vy * 0.01 / params.velocity);
-                    elements.tanThetaValue.textContent = tanTheta.toFixed(2);
-
-                    // 更新中点标记位置，使其始终位于极板中央
-                    const scaledPlateLength = params.plateLength * scaleFactors.plateLength;
-                    midPointX = screenParams.plateStartX + scaledPlateLength / 2;
-
-                } else {
-                    // 没飞出电场：终止点在下极板上表面或上极板下表面
-                    // 根据粒子的运动方向确定是撞在上极板还是下极板
-                    const direction = y > 0 ? 1 : -1;
-                    parabolaEndY = direction > 0 ? lowerPlateTopY : upperPlateBottomY;
-
-                    // 计算粒子在电场中飞行的距离（物理单位）
-                    // 使用公式：y = 0.5 * a * t^2 和 x = v0 * t
-                    // 解联立方程得到 x = v0 * sqrt(2y/a)，3*sqrt(2*2.5/16/10)=5.3，实际值5.3cm
-                    const distanceInField = params.velocity * Math.sqrt(2 * halfPlateDistance / Math.abs(acceleration / 10));
-                    parabolaEndX = screenParams.plateStartX + distanceInField * scaleFactors.plateLength;
-
-                    // 计算并更新偏转角度的正切值 tan(theta) = vy / vx，vy实际0.133*10^7m/s，要乘以0.01
-                    tanTheta = Math.abs(vy * 0.01 / params.velocity);
-                    elements.tanThetaValue.textContent = tanTheta.toFixed(2);
-
-                    // 计算并更新偏转距离，根据方向保留正负号
-                    deflectionDistance = (y > 0 ? 1 : -1) * halfPlateDistance;
-                    elements.deflectionDistanceValue.textContent = halfPlateDistance.toFixed(2);
-
-                    // 更新中点标记位置，使其始终位于轨迹线水平距离的中点
-                    const scaledPlateLength = params.plateLength * scaleFactors.plateLength;
-                    midPointX = screenParams.plateStartX + distanceInField * scaleFactors.plateLength / 2;
-
-                }
-
-                // 计算并更新偏转角度（将弧度转换为角度）
-                const theta = Math.atan(tanTheta) * (180 / Math.PI);
-                elements.thetaValue.textContent = theta.toFixed(2);
-                // 更新中点标记位置
-                elements.midPointMarker.setAttribute('cx', midPointX);
-
-                // 清空之前的轨迹
-                elements.trajectory.setAttribute('d', '');
-
-                // 绘制抛物线
-                let pathData = `M ${screenParams.emitterX} ${screenParams.emitterY} Q ${midPointX} ${screenParams.emitterY} ${parabolaEndX} ${parabolaEndY}`;
-                // 计算辅助线的斜率，确保飞出电场后的直线与辅助线方向一致
-                const auxiliarySlope = (parabolaEndY - screenParams.emitterY) / (parabolaEndX - midPointX);
-                // 如果飞出电场且选择显示直线，继续绘制沿速度方向的直线
-                if (flewOut && elements.showExitLineCheckbox.checked) {
-                    const lineEndX = screenParams.canvasWidth;
-
-                    // 使用相同的斜率计算直线终点Y坐标
-                    const lineEndY = parabolaEndY + auxiliarySlope * (lineEndX - parabolaEndX);
-
-                    // 添加直线段
-                    pathData += ` L ${lineEndX} ${lineEndY}`;
-                }
-
-                // 设置轨迹路径
-                elements.trajectory.setAttribute('d', pathData);
-
-                // 更新辅助虚线：连接中点标记和抛物线终止点
-                const auxiliaryLinePath = `M ${midPointX} ${screenParams.emitterY} L ${parabolaEndX} ${parabolaEndY}`;
-                elements.auxiliaryLine.setAttribute('d', auxiliaryLinePath);
-
-                // 绘制从中心线指向辅助线的圆弧并标注θ
-                const arcRadius = 80;
-                const centerX = midPointX;
-                const centerY = screenParams.emitterY;
-
-                // 计算辅助线与水平线的夹角
-                const deltaX = parabolaEndX - midPointX;
-                const deltaY = parabolaEndY - screenParams.emitterY;
-                const auxiliaryAngle = Math.atan2(deltaY, deltaX);
-
-                // 计算圆弧路径
-                const startX = centerX + arcRadius;
-                const startY = centerY;
-                const endX = centerX + arcRadius * Math.cos(auxiliaryAngle);
-                const endY = centerY + arcRadius * Math.sin(auxiliaryAngle);
-
-                // 设置圆弧参数
-                const largeArcFlag = 0; // 始终使用小弧
-                const sweepFlag = auxiliaryAngle > 0 ? 1 : 0; // 顺时针或逆时针
-
-                const arcPath = `M ${startX} ${startY} A ${arcRadius} ${arcRadius} 0 ${largeArcFlag} ${sweepFlag} ${endX} ${endY}`;
-                elements.centerAngleArc.setAttribute('d', arcPath);
-
-                // 更新θ标签位置 - 方向为圆心指向圆弧中心，沿此方向向右偏移
-                const labelAngle = auxiliaryAngle / 2;
-                const baseDistance = arcRadius * 1.2;
-                const labelX = centerX + baseDistance * Math.cos(labelAngle) + 20; // 向右偏移20像素
-                const labelY = centerY + baseDistance * Math.sin(labelAngle);
-                elements.centerAngleLabel.setAttribute('x', labelX);
-                elements.centerAngleLabel.setAttribute('y', labelY);
-
-                //更新极板长度标注
-                updatePlateLengthLabel(plateEndX, plateCenterX, upperPlateY);
-                // 更新偏转距离标注
-                updatePlateDistanceLabel(scaledPlateDistance, upperPlateBottomY, lowerPlateTopY);                
-
-                // 计算合速度大小
-                const vx = params.velocity;
-                // 绘制速度矢量
-                drawVelocityVectors(parabolaEndX, parabolaEndY, auxiliarySlope, vy);
-                updateDeflectionLabel(deflectionDistance, flewOut);
-            }
-
-            // 更新极板长度标注
-            function updatePlateLengthLabel(plateEndX, plateCenterX, upperPlateY) {
-
-                // 更新右竖线的位置
-                elements.rightVerticalMark.setAttribute('x1', plateEndX);
-                elements.rightVerticalMark.setAttribute('x2', plateEndX);
-
-                // 更新所有标注线的Y坐标，使其跟随上极板移动
-                elements.leftVerticalMark.setAttribute('y1', upperPlateY - 60);
-                elements.leftVerticalMark.setAttribute('y2', upperPlateY - 20);
-                elements.rightVerticalMark.setAttribute('y1', upperPlateY - 60);
-                elements.rightVerticalMark.setAttribute('y2', upperPlateY - 20);
-                elements.leftArrowLine.setAttribute('y1', upperPlateY - 40);
-                elements.leftArrowLine.setAttribute('y2', upperPlateY - 40);
-                elements.rightArrowLine.setAttribute('y1', upperPlateY - 40);
-                elements.rightArrowLine.setAttribute('y2', upperPlateY - 40);
-
-                // 计算文本宽度留出的空隙（根据字体大小估算）
-                const textGap = 100; // 留出100像素的空隙
-
-                // 更新左右箭头线的位置
-                // 左箭头线：从中心左侧到左竖线，箭头指向左
-                elements.leftArrowLine.setAttribute('x1', plateCenterX - textGap);
-                elements.leftArrowLine.setAttribute('x2', screenParams.plateStartX);
-                // 右箭头线：从中心右侧到右竖线，箭头指向右
-                elements.rightArrowLine.setAttribute('x1', plateCenterX + textGap);
-                elements.rightArrowLine.setAttribute('x2', plateEndX);
-
-                // 更新长度文本的位置和内容
-                elements.lengthText.setAttribute('x', plateCenterX);
-                elements.lengthText.setAttribute('y', upperPlateY - 38);
-                elements.lengthText.innerHTML = `<tspan style="font-family: 'Times New Roman', serif; font-style: italic;">L</tspan> = ${params.plateLength.toFixed(1)} cm`;
-            }
-
-            // 更新极板间距标注
-            function updatePlateDistanceLabel(scaledPlateDistance, upperPlateBottomY, lowerPlateY) {
-
-                // 计算极板间距中心Y坐标
-                const plateDistanceCenterY = screenParams.emitterY;
-
-                // 计算文本宽度留出的空隙（根据字体大小估算）
-                const textGap = 50; // 留出50像素的空隙
-
-                // 更新上下短横线的位置
-                elements.topHorizontalMark.setAttribute('y1', upperPlateBottomY);
-                elements.topHorizontalMark.setAttribute('y2', upperPlateBottomY);
-                elements.bottomHorizontalMark.setAttribute('y1', lowerPlateY);
-                elements.bottomHorizontalMark.setAttribute('y2', lowerPlateY);
-
-                // 更新竖直箭头线的位置
-                // 上箭头线：从中心上方到上极板下部，箭头向上
-                elements.topArrowLine.setAttribute('y1', plateDistanceCenterY - textGap);
-                elements.topArrowLine.setAttribute('y2', upperPlateBottomY);
-                // 下箭头线：从中心下方到下短横线，箭头向下
-                elements.bottomArrowLine.setAttribute('y1', plateDistanceCenterY + textGap);
-                elements.bottomArrowLine.setAttribute('y2', lowerPlateY);
-
-                // 更新间距文本的位置和内容
-                elements.distanceText.setAttribute('y', plateDistanceCenterY);
-                elements.distanceText.innerHTML = `<tspan style="font-family: 'Times New Roman', serif; font-style: italic;">d</tspan> = ${params.plateDistance.toFixed(1)} mm`;
-            }
-
-            // 更新偏转距离标注
-            function updateDeflectionLabel(deflectionDistance, flewOut) {
-
-                // 计算初始位置和偏转后位置
-                const initialY = screenParams.emitterY;
-                let deflectedY;
-                if (flewOut) {
-                    // 飞出电场
-                    const scaledY = deflectionDistance * scaleFactors.plateDistance;
-                    deflectedY = initialY + scaledY;
-                } else {
-                    // 没飞出电场，撞在极板上
-                    const direction = deflectionDistance > 0 ? 1 : -1;
-                    const scaledPlateDistance = params.plateDistance * scaleFactors.plateDistance;
-                    deflectedY = direction > 0 ? screenParams.emitterY + scaledPlateDistance / 2 : screenParams.emitterY - scaledPlateDistance / 2;
-                }
-
-                // 计算极板结束X坐标
-                const plateEndX = screenParams.plateStartX + params.plateLength * scaleFactors.plateLength;
-
-                // 检查偏转距离是否为0
-                const isDeflectionZero = Math.abs(deflectionDistance) < 0.0001;
-
-                // 竖线与板右侧重合                
-                elements.deflectionArrow.setAttribute('x1', plateEndX);
-                elements.deflectionArrow.setAttribute('y1', initialY);
-                elements.deflectionArrow.setAttribute('x2', plateEndX);
-                elements.deflectionArrow.setAttribute('y2', deflectedY);
-                elements.deflectionArrow.setAttribute('stroke-width', isDeflectionZero ? '0' : '2');
-                
-                // 计算偏转箭头长度
-                const deflectionLength = Math.abs(deflectedY - initialY);
-                // 箭头长度约为10像素，如果箭头长度小于箭头长度2倍则不显示箭头
-                if (deflectionLength < 20) {
-                    elements.deflectionArrow.setAttribute('marker-start', 'none');
-                    elements.deflectionArrow.setAttribute('marker-end', 'none');
-                } else {
-                    elements.deflectionArrow.setAttribute('marker-start', 'url(#arrowhead)');
-                    elements.deflectionArrow.setAttribute('marker-end', 'url(#arrowhead)');
-                }
-
-                // 更新文本位置和内容（向右平移以避免被竖线遮挡）
-                elements.deflectionText.setAttribute('x', plateEndX + 30);
-                elements.deflectionText.setAttribute('y', (initialY + deflectedY) / 2);
-                // 设置文本垂直中点对齐
-                elements.deflectionText.setAttribute('dominant-baseline', 'middle');
-                elements.deflectionText.innerHTML = `<tspan style="font-family: 'Times New Roman', serif; font-style: italic;">y</tspan> = ${Math.abs(deflectionDistance).toFixed(2)} mm`;
-            }
-
-
-
-            // 绘制速度矢量三角形
-            function drawVelocityVectors(startX, startY, auxiliarySlope, vy) {
-                const vx = params.velocity;
-                // 设置缩放系数，确保矢量在画布上大小合适
-                const velocityScale = 50;
-
-                // 计算各矢量的终点坐标
-                const vxEndX = startX + vx * velocityScale; // 水平矢量向右
-                const vxEndY = startY;
-
-                // 竖直矢量（vy分量）
-                const vyEndX = startX;
-                const vyEndY = startY + auxiliarySlope * vx * velocityScale;
-
-                // 1. 更新水平矢量（vx）
-                elements.vxLine.setAttribute('x1', startX);
-                elements.vxLine.setAttribute('y1', startY);
-                elements.vxLine.setAttribute('x2', vxEndX);
-                elements.vxLine.setAttribute('y2', vxEndY);
-                
-                // 计算vx矢量长度
-                const vxLength = Math.abs(vxEndX - startX);
-                // 如果矢量长度小于箭头长度则不显示箭头
-                if (vxLength < 10) {
-                    elements.vxLine.setAttribute('marker-end', 'none');
-                } else {
-                    elements.vxLine.setAttribute('marker-end', 'url(#arrowhead)');
-                }
-
-                // 2. 更新竖直矢量（vy分量）
-                elements.vyLine.setAttribute('x1', startX);
-                elements.vyLine.setAttribute('y1', startY);
-                elements.vyLine.setAttribute('x2', vyEndX);
-                elements.vyLine.setAttribute('y2', vyEndY);
-                
-                // 计算vy矢量长度
-                const vyLength = Math.abs(vyEndY - startY);
-                // 箭头长度约为10像素，如果矢量长度小于箭头长度则不显示箭头
-                if (vyLength < 10) {
-                    elements.vyLine.setAttribute('marker-end', 'none');
-                } else {
-                    elements.vyLine.setAttribute('marker-end', 'url(#arrowhead)');
-                }
-
-                // 3. 更新合矢量（沿辅助线方向）
-                elements.totalVelocityLine.setAttribute('x1', startX);
-                elements.totalVelocityLine.setAttribute('y1', startY);
-                elements.totalVelocityLine.setAttribute('x2', vxEndX);
-                elements.totalVelocityLine.setAttribute('y2', vyEndY);
-                
-                // 计算合速度矢量长度
-                const totalVelocityLength = Math.sqrt(Math.pow(vxEndX - startX, 2) + Math.pow(vyEndY - startY, 2));
-                // 如果合矢量长度小于箭头长度则不显示箭头
-                if (totalVelocityLength < 10) {
-                    elements.totalVelocityLine.setAttribute('marker-end', 'none');
-                } else {
-                    elements.totalVelocityLine.setAttribute('marker-end', 'url(#arrowhead)');
-                }
-
-                // 4. 更新辅助虚线（从vx矢量末端出发，先向下，然后左转至vy末端终止，形成直角）
-                // 路径：vx末端 → 向下到直角点 → 左转到vy末端
-                elements.auxLine.setAttribute('points', `${vxEndX},${vxEndY} ${vxEndX},${vyEndY} ${vyEndX},${vyEndY}`);
-
-                // 更新矢量标签
-                const labelOffset = 15;
-
-                // vx标签 - 放置在矢量末端右侧
-                elements.vxLabel.setAttribute('x', vxEndX + labelOffset);
-                elements.vxLabel.setAttribute('y', vxEndY);
-
-                // vy标签 - 放置在矢量末端左侧
-                elements.vyLabel.setAttribute('x', vyEndX - labelOffset);
-                elements.vyLabel.setAttribute('y', vyEndY);
-
-                // 合速度标签 - 放置在沿矢量方向的外侧
-                const vLabelX = vxEndX + labelOffset;
-                const vLabelY = vyEndY + labelOffset * auxiliarySlope;
-                elements.totalVelocityLabel.setAttribute('x', vLabelX);
-                elements.totalVelocityLabel.setAttribute('y', vLabelY);
-
-                // 计算vx与合速度v的夹角（弧度）
-                const angle = Math.atan2(vyEndY - startY, vxEndX - startX);
-                const radius = 80; // 圆弧半径
-                const startAngle = 0; // vx方向（水平向右）
-                const endAngle = angle;
-                // 修复圆弧绘制逻辑
-                // large-arc-flag: 0表示小弧，1表示大弧（这里总是小弧）
-                // sweep-flag: 0表示逆时针，1表示顺时针（根据角度正负决定）
-                const largeArcFlag = 0;
-                const sweepFlag = angle > 0 ? 1 : 0;
-                // 计算圆弧路径（SVG路径语法）
-                const arcPath = `M ${startX + radius} ${startY} A ${radius} ${radius} 0 ${largeArcFlag} ${sweepFlag} ${startX + radius * Math.cos(angle)} ${startY + radius * Math.sin(angle)}`;
-                elements.angleArc.setAttribute('d', arcPath);
-                // 更新θ标签位置 - 方向为圆心指向圆弧中心，沿此方向向右偏移（更靠近圆弧）
-                const labelAngle = (startAngle + endAngle) / 2;
-                const baseDistance = radius * 1.1; // 减小基础距离，更靠近圆弧
-                elements.angleLabel.setAttribute('x', startX + baseDistance * Math.cos(labelAngle) + 5); // 减小向右偏移
-                elements.angleLabel.setAttribute('y', startY + baseDistance * Math.sin(labelAngle));
-                // 确保θ标签始终可见
-                elements.angleLabel.style.display = 'block';
-            }
-
-            // 初始化控制面板事件
-            function initControls() {
-                // 入射速度
-                elements.velocitySlider.addEventListener('input', function () {
-                    params.velocity = parseFloat(this.value);
-                    elements.velocityValue.textContent = params.velocity.toFixed(1);
-                    lastChangedParam = 'velocity';
-                    calculateTrajectory();
-                });
-
-                // 电荷质量
-                elements.massSlider.addEventListener('input', function () {
-                    params.mass = parseFloat(this.value);
-                    elements.massValue.textContent = params.mass.toFixed(1);
-                    lastChangedParam = 'mass';
-                    calculateTrajectory();
-                });
-
-                // 电荷电量
-                elements.chargeSlider.addEventListener('input', function () {
-                    params.charge = parseFloat(this.value);
-                    elements.chargeValue.textContent = params.charge;
-                    lastChangedParam = 'charge';
-                    calculateTrajectory();
-                });
-
-                // 两板电压
-                elements.voltageSlider.addEventListener('input', function () {
-                    params.voltage = parseFloat(this.value);
-                    elements.voltageValue.textContent = params.voltage;
-                    lastChangedParam = 'voltage';
-                    calculateTrajectory();
-                });
-
-                // 两板长度
-                elements.plateLengthSlider.addEventListener('input', function () {
-                    params.plateLength = parseFloat(this.value);
-                    elements.plateLengthValue.textContent = params.plateLength.toFixed(1);
-                    // 使用缩放因子设置极板宽度
-                    const scaledPlateLength = params.plateLength * scaleFactors.plateLength;
-                    elements.upperPlate.setAttribute('width', scaledPlateLength);
-                    elements.lowerPlate.setAttribute('width', scaledPlateLength);
-
-                    // 更新极板长度标注
-                    const upperPlateY = elements.upperPlate.getAttribute('y');
-                    const plateCenterX = screenParams.plateStartX + scaledPlateLength / 2;
-                    updatePlateLengthLabel(screenParams.plateStartX + scaledPlateLength, plateCenterX, parseFloat(upperPlateY));
-                    lastChangedParam = 'plateLength';
-                    calculateTrajectory();
-                });
-
-                // 两板间距
-                elements.plateDistanceSlider.addEventListener('input', function () {
-                    params.plateDistance = parseFloat(this.value);
-                    elements.plateDistanceValue.textContent = params.plateDistance.toFixed(1);
-                    lastChangedParam = 'plateDistance';
-                    calculateTrajectory();
-                });
-
-                // 显示控制选择框
-                // 中心点和辅助线
-                elements.showCenterAuxCheckbox.addEventListener('change', function () {
-                    const isVisible = this.checked;
-                    elements.midPointMarker.style.display = isVisible ? 'block' : 'none';
-                    elements.auxiliaryLine.style.display = isVisible ? 'block' : 'none';
-                    elements.centerAngleArc.style.display = isVisible ? 'block' : 'none';
-                    elements.centerAngleLabel.style.display = isVisible ? 'block' : 'none';
-                });
-
-                // 速度矢量
-                elements.showVelocityVectorsCheckbox.addEventListener('change', function () {
-                    const isVisible = this.checked;
-                    elements.velocityVectors.style.display = isVisible ? 'block' : 'none';
-                });
-
-                // 飞出电场时直线显示控制
-                elements.showExitLineCheckbox.addEventListener('change', function () {
-                    // 重新计算轨迹以更新直线显示
-                    calculateTrajectory();
-                });
-
-                // 初始化所有复选框为未选中状态
-                elements.showCenterAuxCheckbox.checked = false;
-                elements.showVelocityVectorsCheckbox.checked = false;
-                elements.showExitLineCheckbox.checked = false;
-
-                // 初始化相关元素为隐藏状态
-                elements.midPointMarker.style.display = 'none';
-                elements.auxiliaryLine.style.display = 'none';
-                elements.centerAngleArc.style.display = 'none';
-                elements.centerAngleLabel.style.display = 'none';
-                elements.velocityVectors.style.display = 'none';
-            }
-
-            // 更新极板符号位置
-            function updatePlateSignsPosition(upperPlateY, lowerPlateY) {
-
-                // 更新符号Y坐标，使其与极板对齐（中心对齐）
-                elements.upperPlateSign.setAttribute('y', upperPlateY + screenParams.plateHeight / 2);
-                elements.lowerPlateSign.setAttribute('y', lowerPlateY + screenParams.plateHeight / 2);
-            }
-
-            // 初始化
-            function init() {
-                initControls();
-                calculateTrajectory();
-            }
-
-            // 启动应用
-            init();
-        });
-    </script>
+<header><div class="frame top">
+ <div class="brand"><svg width="38" height="38" viewBox="0 0 46 46" fill="none" stroke="#0b7969" stroke-width="2.2"><ellipse rx="10" ry="22" cx="23" cy="23" transform="rotate(50 23 23)"/><ellipse rx="10" ry="22" cx="23" cy="23" transform="rotate(-50 23 23)"/><circle cx="23" cy="23" r="4.1" fill="#0b7969"/><circle cx="40" cy="34" r="4.2" fill="#ed9653" stroke="#fff" stroke-width="1.3"/></svg>物理实验室</div>
+ <button id="menu" class="soft" data-i="grid" hidden>实验目录</button>
+ <div class="push"></div>
+ <button id="logs" data-i="book" title="查看实验记录">记录表<span id="count" hidden>0</span></button>
+ <button id="wide" data-i="full" title="投屏演示" aria-label="投屏演示">投屏</button>
+</div></header>
+<main class="frame">
+ <section class="heading"><div><div class="titleline"><h1></h1><span id="category"></span></div><p id="question"></p></div>
+ <div class="sequence" hidden><button id="prev" aria-label="上一个实验" data-i="prev"></button><span id="position"></span><button id="next" aria-label="下一个实验" data-i="next"></button></div>
+ </section>
+ <div class="desk">
+ <section class="display">
+  <div class="plot"><canvas id="screen" width="900" height="530" role="img"></canvas></div>
+  <div id="values"></div>
+  <div class="transport"><button id="play" title="播放或暂停（空格键）" aria-label="播放"></button><button class="step" id="begin" data-i="start" title="回到起点" aria-label="回到起点"></button><button class="step" id="frame" data-i="frame" title="向前一帧" aria-label="向前一帧"></button><input type="range" id="time" aria-label="演示进度" min="0" max="1000" step="1" value="0"><output id="clock"></output><button id="rate" title="更改播放倍速" aria-label="更改播放倍速">1×</button></div>
+ </section>
+ <aside>
+  <div class="sidehead"><h2>实验参数</h2><button id="reset" data-i="reset">重置</button></div>
+  <div id="controls"></div>
+  <div id="checks"></div>
+  <div class="cases"><h3>对比情景</h3><div id="presets"></div></div>
+  <button id="record" class="primary" data-i="add">记录本次数据</button>
+ </aside>
+ </div>
+ <section class="notes"><div><h2><span data-i="target"></span>动手试一试</h2><p id="task"></p></div>
+ <div><h2><span data-i="fx"></span>物理关系</h2><div id="formula"></div><details><summary>查看原理与模型假设</summary><p id="model"></p></details></div>
+ </section>
+ <footer><span>物理实验室</span><span id="keyTip">空格键播放或暂停　·　方向键逐帧观察</span><button id="saveLab" data-i="download">保存本实验 HTML</button></footer>
+</main>
+<button id="exit" aria-label="退出投屏" data-i="exit">退出投屏</button>
+<dialog id="chooser"><div class="dhead"><h2>实验目录</h2><button aria-label="关闭目录" data-i="close" data-close></button></div><div id="options"></div></dialog>
+<dialog id="data"><div class="dhead"><h2>实验记录</h2><button aria-label="关闭记录表" data-i="close" data-close></button></div>
+<p id="subject"></p>
+<div class="scroller"><table></table></div><div id="empty">点击“记录本次数据”，保存当前参数和画面读数。</div>
+<div class="dfoot"><button id="clear">清空本实验记录</button><button id="csv" data-i="download" class="primary">导出 CSV</button></div>
+<p class="hint">记录仅保存在当前页面中。关闭或刷新前请导出数据。</p></dialog>
+<div id="toast" role="status"></div>
+<script id="engine">'use strict';
+const INK='#eef6fc',DIM='#a2bdcd',MINT='#57dfc0',SKY='#76bcff',GOLD='#ffc16c',CORAL='#ff897f',LILAC='#b3a0ff',GRID='#284456',BG='#0b2130',TAU=2*Math.PI;
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+const fmt=(x,n=2)=>Math.abs(x)<0.5*Math.pow(10,-n)?(0).toFixed(n):Number(x).toFixed(n);
+const labs=[];function register(l){labs.push(l)}
+function line(g,x1,y1,x2,y2,color=INK,width=2,dash=[]){
+ g.beginPath();g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);
+}
+function arrow(g,x1,y1,x2,y2,color=INK,width=3,tip=12){
+ const a=Math.atan2(y2-y1,x2-x1),d=Math.hypot(y2-y1,x2-x1);if(d<0.6)return;
+ tip=Math.min(tip,d*.8);const dx=tip*Math.cos(a),dy=tip*Math.sin(a);
+ line(g,x1,y1,x2-dx*.64,y2-dy*.64,color,width);
+ g.fillStyle=color;g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-dx+dy*.48,y2-dy-dx*.48);g.lineTo(x2-.76*dx,y2-.76*dy);g.lineTo(x2-dx-dy*.48,y2-dy+dx*.48);g.closePath();g.fill();
+}
+function dot(g,x,y,r,fill,stroke=null,lw=2){
+ g.beginPath();g.arc(x,y,Math.max(0,r),0,TAU);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}
+}
+function txt(g,str,x,y,color=INK,size=20,align='center',weight=500){
+ g.font=weight+' '+size+'px "Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillStyle=color;g.fillText(str,x,y)
+}
+function box(g,x,y,w,h,r,fill,stroke=null,lw=1){
+ g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}
+}
+function path(g,arr,color=INK,lw=2,dash=[]){if(!arr.length)return;g.beginPath();g.strokeStyle=color;g.lineWidth=lw;g.setLineDash(dash);g.moveTo(...arr[0]);for(let i=1;i<arr.length;i++)g.lineTo(...arr[i]);g.stroke();g.setLineDash([])}
+function board(g){
+ const p=g.createLinearGradient(0,0,900,530);p.addColorStop(0,'#102e3e');p.addColorStop(1,'#091e2c');g.fillStyle=p;g.fillRect(0,0,900,530);
+ for(let x=0;x<=900;x+=30)line(g,x,0,x,530,'#739cb612',1);
+ for(let y=0;y<=530;y+=30)line(g,0,y,900,y,'#739cb612',1);
+ g.lineJoin='round';g.lineCap='round';
+}</script>
+<script id="experiments">(()=>{
+ const em=1.75882e11,L=.08,d=.04;
+ function flight(s){
+  const v=s.v*1e7,a=em*s.u/d,te=L/v,tc=a?Math.sqrt(d/Math.abs(a)):Infinity;
+  const crash=tc<=te,end=(crash?tc:te+s.b*.01/v);
+  return {v,a,te,end,crash};
+ }
+ register({id:'10',cat:'电磁学',title:'带电粒子在电场中的偏转',question:'加快电子的入射速度，荧光屏上的光点会向哪边移动？',
+ controls:[['v','入射速度',1,3,0.1,2,'×10⁷ m/s'],['u','上板对下板电压',-600,600,10,310,'V'],['b','出射后距离',1,5,0.5,4,'cm']],
+ toggles:[['field','电场方向',true],['velocity','速度方向',true]],
+ presets:[['反向偏转',{u:-310}],['恰好直行',{u:0}],['撞上极板',{v:1.2,u:470}]],
+ formula:'aᵧ = eU / (md)　　y = ½ aᵧt²（板间）',
+ try:'保持电压和屏距不变，先后让电子以 1.5 × 10⁷ m/s 和 3.0 × 10⁷ m/s 的速度入射，比较到达荧光屏时的偏移量。',
+ model:'取向上为正，e 为元电荷，电子所受电场力与电场反向。板长 8 cm，间距 4 cm。电子出场后沿切线匀速运动，未撞板时屏上偏移量与入射速度的平方成反比。忽略重力、边缘场和相对论效应。',
+ duration:s=>flight(s).end*1e9,unit:'ns',speed:1.25,at:.8,
+ draw(g,s,t){
+  const {v,a,te,end,crash}=flight(s),T=Math.min(t*1e-9,end),atEnd=T>=end-1e-16;
+  const scale=4900,x0=131,x1=x0+L*scale,y0=265,sc=x1+s.b*49;
+  const dy=q=>a*Math.min(q,te)*(q-Math.min(q,te)/2);
+  const coords=q=>[x0+v*q*scale,y0-dy(q)*scale];
+  const [x,y]=coords(T),[xe,ye]=coords(end),[xo,yo]=coords(te);
+  box(g,x0,167,x1-x0,196,0,'#71baff0a');
+  if(s.field&&s.u)for(let xx=x0+27;xx<x1;xx+=49){
+   arrow(g,xx,y0-73*Math.sign(s.u),xx,y0+73*Math.sign(s.u),'#72b9f579',2.3,12)
+  }
+  for(let k of [-1,1]){
+   const col=s.u*k<0?CORAL:s.u?SKY:DIM,Y=y0+k*108;
+   box(g,x0,Y-10,x1-x0,20,5,col+'40',col,1.8);
+   if(s.u)for(let j=0;j<9;j++)txt(g,s.u*k<0?'+':'−',x0+22+j*43.4,Y,col,17);
+  }
+  txt(g,'平行金属板',x0+4,55,INK,21,'left',600);
+  txt(g,'L = 8 cm      d = 4 cm',x0+4,90,DIM,19,'left');
+  const status=atEnd?(crash?'撞上极板':'到达荧光屏'):T<=te?(s.u?'板间偏转':'匀速直行'):'离开电场';
+  box(g,29,450,162,48,24,BG,MINT+'77',1.4);txt(g,status,110,474,MINT,20);
+  line(g,28,y0,sc,y0,'#b4cbdd95',1.8,[7,8]);arrow(g,36,y0,x0-15,y0,INK,3,11);
+  txt(g,'电子 e⁻',72,y0-29,INK,20);txt(g,'v₀',70,y0+25,DIM,21);
+  box(g,sc-4,36,9,458,4,'#90e9cf49',MINT,1.5);
+  for(let j=-9;j<=9;j++){
+   const yj=y0-j*24.5;line(g,sc+6,yj,sc+(j%2?12:20),yj,DIM,1.5);
+   if(j%2===0)txt(g,j/2,sc+29,yj,DIM,17,'left')
+  }
+  txt(g,'y / cm',sc+20,38,DIM,18,'left');
+  if(!crash&&s.u){
+   line(g,x1,yo,x1,y0,DIM,1.4,[4,6]);line(g,x1,yo,sc,ye,'#77d9c492',1.8,[6,6]);
+   if(atEnd){g.save();g.shadowBlur=17;g.shadowColor=MINT;dot(g,sc,ye,10,MINT);g.restore()}
+  }
+  const arr=Array.from({length:96},(_,i)=>coords(T*i/95));path(g,arr,GOLD,3.5);
+  for(let j=0;j<12;j++){let q=end*j/12;if(q<T)dot(g,...coords(q),3.6,GOLD)}
+  if(s.velocity&&!atEnd){
+   const vy=a*Math.min(T,te),angle=-Math.atan2(vy,v),len=Math.min(70,Math.max(0,(sc-x-5)/Math.cos(angle)));
+   if(len>12)arrow(g,x,y,x+len*Math.cos(angle),y+len*Math.sin(angle),MINT,3.6,12);
+  }
+  g.save();g.shadowBlur=14;g.shadowColor=GOLD;dot(g,x,y,9,GOLD,INK,1.3);g.restore();line(g,x-4,y,x+4,y,BG,2);
+  if(crash&&atEnd)dot(g,xe,ye,17,null,CORAL,2);
+  txt(g,'荧光屏',sc-14,502,MINT,18,'right');
+  return [['水平位移',fmt(v*T*100,2),'cm',SKY],['竖直偏移',fmt(100*dy(T),2),'cm',GOLD],['竖直速度',fmt(a*Math.min(T,te)/1e6,2),'×10⁶ m/s',MINT]]
+ }
+ });
+})();</script>
+<script id="studio">(()=>{
+ const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+ const art={
+ grid:'<rect x="3" y="3" height="7" width="7" rx="1"/><rect x="14" y="3" height="7" width="7" rx="1"/><rect x="3" y="14" height="7" width="7" rx="1"/><rect x="14" y="14" height="7" width="7" rx="1"/>',
+ full:'<path d="M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6"/>',
+ exit:'<path d="M9 3v6H3M15 3v6h6M3 15h6v6M15 21v-6h6"/>',
+ add:'<path d="M12 4v16M4 12h16"/>',
+ book:'<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M10 8h6M10 12h4"/>',
+ play:'<path d="M6 4L20 12 6 20Z" fill="currentColor"/>',
+ pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+ start:'<path d="M5 5v14M19 5L9 12l10 7Z" fill="currentColor"/>',
+ frame:'<path d="M19 5v14M5 5l10 7L5 19Z" fill="currentColor"/>',
+ prev:'<path d="m15 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>',
+ reset:'<path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/>',
+ download:'<path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M23 12h-4M12 23v-4M1 12h4"/>',
+ fx:'<path d="M5 20q4 1 5-8t5-8M6 10h8M14 13l6 7M20 13l-6 7"/>',
+ close:'<path d="M5 5l14 14M19 5 5 19"/>'
+ };
+ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" width="21" height="21" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9">'+art[k]+'</svg>';
+ const canvas=$('#screen'),g=canvas.getContext('2d'),timeline=$('#time'),dlg=$('#data'),chooser=$('#chooser');
+ const records=new Map(),single=labs.length===1,states={},rates=[1,1.5,2,.25,.5,.75];
+ let previewFrame=true,lab,s,progress,playing=false,request=0,last,index,readouts,rate=0,msgId,taps=0;
+ const defaultS=l=>Object.fromEntries([...l.controls.map(a=>[a[0],a[5]]),...l.toggles.map(a=>[a[0],a[2]])]);
+ const speedUnit=()=>lab.unit||'s';
+ const isDemo=()=>['29','40','50','52','54','55'].includes(lab.id);
+ const timeText=()=>isDemo()?Math.round(progress*100)+'%':lab.id==='28'?fmt(progress*lab.duration(s)*1000,2)+' ms':fmt(progress*lab.duration(s),lab.unit?2:3)+' '+speedUnit();
+ const clockTitle=()=>isDemo()?'演示进度':'物理时间';
+ const number=(n,step)=>Number(n.toFixed((String(step).split('.')[1]||'').length));
+ const paint=el=>el.style.setProperty('--pct',((el.value-el.min)/(el.max-el.min)*100)+'%');
+ function say(msg){const toast=$('#toast');toast.textContent=msg;toast.classList.add('on');clearTimeout(msgId);msgId=setTimeout(()=>toast.classList.remove('on'),2300)}
+ $$('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)));
+ $$('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close());
+ [dlg,chooser].forEach(d=>{d.onclick=e=>{if(e.target===d){let r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}});
+ function render(l,ctx,state,p){
+  ctx.save();ctx.setTransform(ctx.canvas.width/900,0,0,ctx.canvas.height/530,0,0);board(ctx);
+  const r=l.draw(ctx,state,l.duration(state)*p);ctx.restore();return r;
+ }
+ function redraw(){
+  const r=render(lab,g,s,progress);
+  if(!readouts||r.some((a,i)=>a[0]!==readouts[i][0]||a[3]!==readouts[i][3])){
+   $('#values').innerHTML=r.map(([name,v,unit,color])=>`<div class="stat" style="--tone:${color}"><div class="slabel">${name}</div><div class="metric"><span></span><small></small></div></div>`).join('');
+   readouts=null;
+  }
+  const display=$('#values').children;
+  r.forEach(([name,v,u],i)=>{
+   const inner=display[i].lastElementChild;
+   if(!readouts||v!==readouts[i][1])inner.firstElementChild.textContent=v;
+   if(!readouts||u!==readouts[i][2])inner.lastElementChild.textContent=u;
+  });
+  readouts=r;
+  timeline.value=Math.round(progress*1000);paint(timeline);$('#clock').textContent=timeText();timeline.setAttribute('aria-valuetext',timeText());
+ }
+ function size(){
+  const width=canvas.clientWidth;
+  const magnify=Math.min(2,Math.max(1,Math.min(width/900,canvas.clientHeight/530)*(window.devicePixelRatio||1)));
+  canvas.width=Math.round(900*magnify);canvas.height=Math.round(530*magnify);redraw();
+ }
+ function btn(){
+  $('#play').title=previewFrame?'从头播放（空格键）':'播放或暂停（空格键）';$('#play').innerHTML=icon(playing?'pause':progress>=1?'reset':'play');
+  $('#play').setAttribute('aria-label',playing?'暂停':progress>=1?'重播':'播放');
+ }
+ function stop(){playing=false;cancelAnimationFrame(request);btn()}
+ function tick(now){
+  if(!playing)return;
+  const dt=clamp((now-last)/1000,0,.08);last=now;
+  progress+=dt*(lab.speed||1)*rates[rate]/lab.duration(s);
+  if(progress>=1){if(lab.loop)progress%=1;else{progress=1;stop()}}
+  redraw();if(playing)request=requestAnimationFrame(tick);
+ }
+ function play(){
+  if(playing){stop();return}
+  if(progress>=1||previewFrame)progress=0;previewFrame=false;
+  playing=true;last=performance.now();btn();request=requestAnimationFrame(tick)
+ }
+ function seek(p){previewFrame=false;progress=clamp(p,0,1);stop();redraw()}
+ $('#play').onclick=play;$('#begin').onclick=()=>seek(0);$('#frame').onclick=()=>seek(progress+.01);
+ $('#rate').onclick=()=>{rate=(rate+1)%rates.length;$('#rate').textContent=rates[rate]+'×'};
+ timeline.oninput=()=>seek(timeline.value/1000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+ function sync(){
+  for(const [id,name,min,max,step,def,unit,names] of lab.controls){
+   const el=$('#p_'+id);el.value=s[id];paint(el);
+   const show=names?names[s[id]]:number(s[id],step);$('#o_'+id).innerHTML=show+(unit?' <small>'+unit+'</small>':'');el.setAttribute('aria-valuetext',show+' '+unit);
+  }
+  for(const [id] of lab.toggles)$('#p_'+id).checked=s[id];
+  lab.presets.forEach((p,i)=>{
+   const a=Object.assign(defaultS(lab),p[1]);
+   $('#preset'+i).setAttribute('aria-pressed',Object.keys(a).every(k=>a[k]===s[k]));
+  });
+ }
+ function params(){
+  $('#controls').innerHTML=lab.controls.map(([id,name,min,max,step])=>`<label><span class="row">${name}<output id="o_${id}" for="p_${id}"></output></span><input id="p_${id}" aria-label="${name}" type="range" min="${min}" max="${max}" step="${step}"></label>`).join('');
+  $('#checks').innerHTML=lab.toggles.map(([id,name])=>`<label><input id="p_${id}" type="checkbox">${name}</label>`).join('');
+  for(const [id,,, ,step] of lab.controls)$('#p_'+id).oninput=e=>{s[id]=number(+e.target.value,step);sync();redraw()};
+  for(const [id] of lab.toggles)$('#p_'+id).onchange=e=>{s[id]=e.target.checked;sync();redraw()};
+  $('#presets').innerHTML=lab.presets.map(([name],i)=>`<button id="preset${i}">${name}</button>`).join('');
+  lab.presets.forEach(([name,values],i)=>$('#preset'+i).onclick=()=>{s=Object.assign(defaultS(lab),values);sync();seek(lab.at);previewFrame=true;btn()});
+  sync();
+ }
+ $('#reset').onclick=()=>{s=defaultS(lab);rate=0;$('#rate').textContent='1×';sync();seek(0)};
+ function cursor(e){
+  const rect=canvas.getBoundingClientRect(),scale=Math.min(rect.width/900,rect.height/530);
+  let x=(e.clientX-rect.left-rect.width/2)/scale+450;
+  s.cursor=number(clamp((x-203)/30,0,21),.01);sync();redraw();
+ }
+ canvas.onpointerdown=e=>{if(lab.id!=='29')return;canvas.setPointerCapture(e.pointerId);cursor(e)};
+ canvas.onpointermove=e=>{if(lab.id==='29'&&canvas.hasPointerCapture(e.pointerId))cursor(e)};
+ function count(){const n=records.get(lab.id).length;$('#count').hidden=!n;$('#count').textContent=n;$('#record').title='记录本次数据，已记录 '+n+' 组'}
+ function swap(i){
+  if(i<0||i>=labs.length)i=0;
+  if(lab){stop();states[lab.id]={s,progress,rate,previewFrame}}
+  index=i;lab=labs[index];
+  if(!records.has(lab.id))records.set(lab.id,[]);
+  previewFrame=states[lab.id]?.previewFrame??true;s=states[lab.id]?.s||defaultS(lab);progress=states[lab.id]?.progress??lab.at;rate=states[lab.id]?.rate??0;readouts=null;
+  $('h1').textContent=lab.title;$('#question').textContent=lab.question;$('#category').textContent=lab.cat;
+  document.title=lab.title+' · 物理实验室';$('#task').textContent=lab.try;$('#formula').textContent=lab.formula;$('#model').textContent=lab.model;
+  $('#rate').textContent=rates[rate]+'×';$('details').open=false;
+  $('#position').textContent=String(index+1).padStart(2,'0')+' / '+labs.length;
+  $('#menu').hidden=$('.sequence').hidden=single;$('#prev').disabled=index===0;$('#next').disabled=index===labs.length-1;
+  $('#clock').title=clockTitle();canvas.setAttribute('aria-label',lab.title+'，'+lab.question);
+  canvas.classList.toggle('cursor',lab.id==='29');$('#saveLab').hidden=single;
+  params();btn();size();count();
+ }
+ const route=()=>{swap(labs.findIndex(l=>l.id===location.hash.slice(1)));window.scrollTo(0,0)};
+ function openLab(i){if(chooser.open)chooser.close();if(i>=0&&i<labs.length&&i!==index)location.hash=labs[i].id}
+ $('#prev').onclick=()=>openLab(index-1);$('#next').onclick=()=>openLab(index+1);
+ window.addEventListener('hashchange',route);
+ $('#menu').onclick=()=>{
+  stop();
+  const options=$('#options');
+  if(!options.children.length)labs.forEach((l,i)=>{
+   const item=document.createElement('button');item.innerHTML='<canvas width="360" height="212" aria-hidden="true"></canvas><small>'+l.cat+'</small><b>'+l.title+'</b>';
+   render(l,item.firstChild.getContext('2d'),defaultS(l),l.at);item.onclick=()=>openLab(i);
+   options.append(item)
+  });
+  Array.from(options.children).forEach((el,i)=>{el.classList.toggle('active',i===index);el.setAttribute('aria-current',i===index?'true':'false')});
+  chooser.showModal();options.children[index].focus();
+ };
+ $('#record').onclick=()=>{
+  const rows=records.get(lab.id);stop();
+  const row=[[clockTitle(),timeText()]];
+  for(const [id,name,,,step,,unit,names] of lab.controls)row.push([name,names?names[s[id]]:number(s[id],step)+(unit?' '+unit:'')]);
+  for(const [id,name] of lab.toggles)if(['neg','out'].includes(id))row.push([name,s[id]?'是':'否']);
+  for(const [name,n,u] of readouts)if(!row.some(([k])=>k===name))row.push([name,n+(u?' '+u:'')]);
+  if(lab.stats)row.push(...lab.stats(s,lab.duration(s)*progress));
+  rows.push(row);count();say('已记录第 '+rows.length+' 组数据');
+ };
+ function showData(){
+  const list=records.get(lab.id);$('#subject').textContent=lab.title+'　·　'+list.length+' 组数据';
+  $('#empty').hidden=!!list.length;$('#csv').disabled=$('#clear').disabled=!list.length;
+  $('table').innerHTML=list.length?
+   '<thead><tr><th>序号</th>'+list[0].map(x=>'<th>'+x[0]+'</th>').join('')+'</tr></thead><tbody>'+list.map((row,j)=>'<tr><td>'+(j+1)+'</td>'+row.map(x=>'<td>'+x[1]+'</td>').join('')+'</tr>').join('')+'</tbody>':'';
+  taps=0;$('#clear').textContent='清空本实验记录'
+ }
+ $('#logs').onclick=()=>{stop();showData();dlg.showModal()};
+ $('#clear').onclick=()=>{if(!taps){taps=1;$('#clear').textContent='再次点击确认清空';return}records.set(lab.id,[]);count();showData()};
+ function download(body,type,name){
+  const url=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }
+ function csvText(rows){
+  const parts=v=>String(v).trim().replace(/^−/,'-').match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*(.*)$/);
+  const units=rows[0].map((e,k)=>{
+   const p=rows.map(row=>parts(row[k][1])).filter(Boolean);
+   if(p.length&&p.every(pair=>pair[2]===p[0][2]))return p[0][2];
+   return '';
+  });
+  const header=['序号',...rows[0].map((a,i)=>a[0]+(units[i]?' ('+units[i]+')':''))];
+  const lines=[header,...rows.map((row,n)=>[n+1,...row.map((pair,k)=>{
+   const raw=pair[1],v=parts(raw);
+   if(v&&v[2]===units[k])return v[1].replace(/^\+/,'');
+   return raw==='—'?'':String(raw);
+  })])];
+  return '\ufeff'+lines.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ }
+ $('#csv').onclick=()=>download(csvText(records.get(lab.id)),'text/csv;charset=utf-8',lab.title+'-实验记录.csv');
+ function lessonFile(i){
+  const template="\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-CN\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n\u003cmeta name=\"theme-color\" content=\"#f4f7f8\">\n\u003ctitle>\u005f\u005fTITLE\u005f\u005f\u003c/title>\n\u003cstyle id=\"labCSS\">\u005f\u005fCSS\u005f\u005f\u003c/style>\n\u003c/head>\n\u003cbody>\n\u003cheader>\u003cdiv class=\"frame top\">\n \u003cdiv class=\"brand\">\u003csvg width=\"38\" height=\"38\" viewBox=\"0 0 46 46\" fill=\"none\" stroke=\"#0b7969\" stroke-width=\"2.2\">\u003cellipse rx=\"10\" ry=\"22\" cx=\"23\" cy=\"23\" transform=\"rotate(50 23 23)\"/>\u003cellipse rx=\"10\" ry=\"22\" cx=\"23\" cy=\"23\" transform=\"rotate(-50 23 23)\"/>\u003ccircle cx=\"23\" cy=\"23\" r=\"4.1\" fill=\"#0b7969\"/>\u003ccircle cx=\"40\" cy=\"34\" r=\"4.2\" fill=\"#ed9653\" stroke=\"#fff\" stroke-width=\"1.3\"/>\u003c/svg>物理实验室\u003c/div>\n \u003cbutton id=\"menu\" class=\"soft\" data-i=\"grid\" hidden>实验目录\u003c/button>\n \u003cdiv class=\"push\">\u003c/div>\n \u003cbutton id=\"logs\" data-i=\"book\" title=\"查看实验记录\">记录表\u003cspan id=\"count\" hidden>0\u003c/span>\u003c/button>\n \u003cbutton id=\"wide\" data-i=\"full\" title=\"投屏演示\" aria-label=\"投屏演示\">投屏\u003c/button>\n\u003c/div>\u003c/header>\n\u003cmain class=\"frame\">\n \u003csection class=\"heading\">\u003cdiv>\u003cdiv class=\"titleline\">\u003ch1>\u003c/h1>\u003cspan id=\"category\">\u003c/span>\u003c/div>\u003cp id=\"question\">\u003c/p>\u003c/div>\n \u003cdiv class=\"sequence\" hidden>\u003cbutton id=\"prev\" aria-label=\"上一个实验\" data-i=\"prev\">\u003c/button>\u003cspan id=\"position\">\u003c/span>\u003cbutton id=\"next\" aria-label=\"下一个实验\" data-i=\"next\">\u003c/button>\u003c/div>\n \u003c/section>\n \u003cdiv class=\"desk\">\n \u003csection class=\"display\">\n  \u003cdiv class=\"plot\">\u003ccanvas id=\"screen\" width=\"900\" height=\"530\" role=\"img\">\u003c/canvas>\u003c/div>\n  \u003cdiv id=\"values\">\u003c/div>\n  \u003cdiv class=\"transport\">\u003cbutton id=\"play\" title=\"播放或暂停（空格键）\" aria-label=\"播放\">\u003c/button>\u003cbutton class=\"step\" id=\"begin\" data-i=\"start\" title=\"回到起点\" aria-label=\"回到起点\">\u003c/button>\u003cbutton class=\"step\" id=\"frame\" data-i=\"frame\" title=\"向前一帧\" aria-label=\"向前一帧\">\u003c/button>\u003cinput type=\"range\" id=\"time\" aria-label=\"演示进度\" min=\"0\" max=\"1000\" step=\"1\" value=\"0\">\u003coutput id=\"clock\">\u003c/output>\u003cbutton id=\"rate\" title=\"更改播放倍速\" aria-label=\"更改播放倍速\">1×\u003c/button>\u003c/div>\n \u003c/section>\n \u003caside>\n  \u003cdiv class=\"sidehead\">\u003ch2>实验参数\u003c/h2>\u003cbutton id=\"reset\" data-i=\"reset\">重置\u003c/button>\u003c/div>\n  \u003cdiv id=\"controls\">\u003c/div>\n  \u003cdiv id=\"checks\">\u003c/div>\n  \u003cdiv class=\"cases\">\u003ch3>对比情景\u003c/h3>\u003cdiv id=\"presets\">\u003c/div>\u003c/div>\n  \u003cbutton id=\"record\" class=\"primary\" data-i=\"add\">记录本次数据\u003c/button>\n \u003c/aside>\n \u003c/div>\n \u003csection class=\"notes\">\u003cdiv>\u003ch2>\u003cspan data-i=\"target\">\u003c/span>动手试一试\u003c/h2>\u003cp id=\"task\">\u003c/p>\u003c/div>\n \u003cdiv>\u003ch2>\u003cspan data-i=\"fx\">\u003c/span>物理关系\u003c/h2>\u003cdiv id=\"formula\">\u003c/div>\u003cdetails>\u003csummary>查看原理与模型假设\u003c/summary>\u003cp id=\"model\">\u003c/p>\u003c/details>\u003c/div>\n \u003c/section>\n \u003cfooter>\u003cspan>物理实验室\u003c/span>\u003cspan id=\"keyTip\">空格键播放或暂停　·　方向键逐帧观察\u003c/span>\u003cbutton id=\"saveLab\" data-i=\"download\">保存本实验 HTML\u003c/button>\u003c/footer>\n\u003c/main>\n\u003cbutton id=\"exit\" aria-label=\"退出投屏\" data-i=\"exit\">退出投屏\u003c/button>\n\u003cdialog id=\"chooser\">\u003cdiv class=\"dhead\">\u003ch2>实验目录\u003c/h2>\u003cbutton aria-label=\"关闭目录\" data-i=\"close\" data-close>\u003c/button>\u003c/div>\u003cdiv id=\"options\">\u003c/div>\u003c/dialog>\n\u003cdialog id=\"data\">\u003cdiv class=\"dhead\">\u003ch2>实验记录\u003c/h2>\u003cbutton aria-label=\"关闭记录表\" data-i=\"close\" data-close>\u003c/button>\u003c/div>\n\u003cp id=\"subject\">\u003c/p>\n\u003cdiv class=\"scroller\">\u003ctable>\u003c/table>\u003c/div>\u003cdiv id=\"empty\">点击“记录本次数据”，保存当前参数和画面读数。\u003c/div>\n\u003cdiv class=\"dfoot\">\u003cbutton id=\"clear\">清空本实验记录\u003c/button>\u003cbutton id=\"csv\" data-i=\"download\" class=\"primary\">导出 CSV\u003c/button>\u003c/div>\n\u003cp class=\"hint\">记录仅保存在当前页面中。关闭或刷新前请导出数据。\u003c/p>\u003c/dialog>\n\u003cdiv id=\"toast\" role=\"status\">\u003c/div>\n\u003cscript id=\"engine\">\u005f\u005fBASE\u005f\u005f\u003c/script>\n\u003cscript id=\"experiments\">\u005f\u005fLABS\u005f\u005f\u003c/script>\n\u003cscript id=\"studio\">\u005f\u005fSTUDIO\u005f\u005f\u003c/script>\n\u003c/body>\n\u003c/html>";
+  const source=$('#experiments').textContent.split('/* NEXT-LAB */')[i].trim();
+  return template.replace('__TI'+'TLE__',()=>labs[i].title+' · 物理实验室').replace('__C'+'SS__',()=>$('#labCSS').textContent).replace('__BA'+'SE__',()=>$('#engine').textContent).replace('__LA'+'BS__',()=>source).replace('__STU'+'DIO__',()=>$('#studio').textContent);
+ }
+ $('#saveLab').onclick=()=>download(lessonFile(index),'text/html;charset=utf-8',lab.title+'.html');
+ function present(flag){document.body.classList.toggle('present',flag);requestAnimationFrame(size)}
+ $('#wide').onclick=async()=>{
+   present(true);try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch{}
+ };
+ $('#exit').onclick=()=>{present(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)present(false)});
+ document.addEventListener('keydown',e=>{
+  if(chooser.open||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Escape'&&document.body.classList.contains('present')){$('#exit').click();return}
+  if(e.target.closest('input,summary,button'))return;
+  if(e.code==='Space'){e.preventDefault();play()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(progress+(e.key==='ArrowRight'?.01:-.01))}
+ });
+ route();
+ if(window.ResizeObserver)new ResizeObserver(size).observe($('.plot'));else window.addEventListener('resize',size);
+})();</script>
+<script>
+(()=>{
+ if(window.parent===window)return;
+ const q=new URLSearchParams(location.search);
+ if(q.get('embed')!=='1')return;
+ const get=s=>document.querySelector(s);
+ function send(action){return ()=>parent.postMessage('studio:'+action,'*')}
+ function embedded(){
+  const p=Math.max(0,Number(q.get('pos'))||0),n=Math.min(12,Number(q.get('total'))||12);
+  get('.brand').hidden=true;
+  const menu=get('#menu');menu.hidden=false;menu.style.marginLeft='0';menu.onclick=send('list');
+  get('.sequence').hidden=n<2;
+  get('#position').textContent=String(p+1).padStart(2,'0')+' / '+n;
+  get('#prev').disabled=p<=0;get('#next').disabled=p+1>=n;
+  get('#prev').onclick=send('prev');get('#next').onclick=send('next');
+  const save=get('#saveLab');save.hidden=false;save.onclick=send('save');
+ }
+ embedded();
+ window.addEventListener('hashchange',embedded);
+})();
+</script>
 </body>
-
 </html>

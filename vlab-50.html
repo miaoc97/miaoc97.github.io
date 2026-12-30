@@ -1,1152 +1,439 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
-<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>伽尔顿板 —— 概率与分布的可视化演示</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        html, body {
-            touch-action: none;
-            -webkit-touch-callout: none;
-            -webkit-user-select: none;
-            user-select: none;
-            overflow: hidden;
-            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-        }
-
-        #app-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            overflow: hidden;
-            background: #ffffff;
-        }
-
-        #app {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 1920px;
-            height: 1080px;
-            transform-origin: 0 0;
-            overflow: hidden;
-        }
-
-        #main-container {
-            display: flex;
-            width: 100%;
-            height: 100%;
-            padding: 20px;
-            gap: 20px;
-        }
-
-        #content-page {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
-        #board-wrapper {
-            flex: 1;
-            width: 100%;
-            height: 100%;
-            background: #ffffff;
-            border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-            overflow: hidden;
-            position: relative;
-            border: 2px solid #e0e0e0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-end;
-        }
-
-        /* 手和杯子层：向右偏移使杯口对准装置中心 */
-        #hand-cup {
-            flex: 0 0 auto;
-            height: 20%;
-            margin-bottom: 2px;
-            z-index: 2;
-            /* 杯口在 SVG viewBox x=45（偏左 83.5/257=32.5%），整体右移补偿 */
-            transform: translateX(32.5%);
-        }
-        #hand-cup svg {
-            height: 100%;
-            width: auto;
-            display: block;
-        }
-
-        /* 板体内层：底部留空隙，水平居中 */
-        #board-inner {
-            flex: 0 0 auto;
-            height: 76%;
-            aspect-ratio: 576.3 / 832.3;
-            max-width: 100%;
-            position: relative;
-            margin-bottom: 15px;
-        }
-
-        /* SVG 装置层 */
-        #board-svg {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: block;
-        }
-
-        /* Canvas 小球动画层（透明，覆盖整个 wrapper，z-index 在 SVG 上层） */
-        #board-canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 3;
-            pointer-events: none;
-        }
-
-        #control-page {
-            width: 460px;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            font-size: 22px;
-        }
-
-        .panel-card {
-            background: #ffffff;
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-            border: 1px solid #e8e8e8;
-        }
-
-        .panel-title {
-            font-size: 22px;
-            font-weight: bold;
-            color: #2c3e50;
-            margin-bottom: 16px;
-            padding-bottom: 10px;
-            border-bottom: 2px solid #8B5A2B;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .panel-title .icon {
-            width: 24px;
-            height: 24px;
-            background: #8B5A2B;
-            border-radius: 50%;
-            display: inline-block;
-        }
-
-        .control-group {
-            margin-bottom: 16px;
-        }
-
-        .control-group:last-child {
-            margin-bottom: 0;
-        }
-
-        .control-label {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-            color: #34495e;
-            font-size: 20px;
-        }
-
-        .control-value {
-            font-weight: bold;
-            color: #8B5A2B;
-            font-size: 20px;
-        }
-
-        input[type="range"] {
-            width: 100%;
-            height: 8px;
-            border-radius: 4px;
-            background: linear-gradient(to right, #a0784a, #8B5A2B);
-            outline: none;
-            -webkit-appearance: none;
-            appearance: none;
-        }
-
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            background: #fff;
-            border: 3px solid #8B5A2B;
-            cursor: pointer;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-        }
-
-        input[type="range"]::-moz-range-thumb {
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            background: #fff;
-            border: 3px solid #8B5A2B;
-            cursor: pointer;
-        }
-
-        .button-row {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .control-button {
-            flex: 1;
-            min-width: 100px;
-            padding: 14px 12px;
-            font-size: 20px;
-            font-weight: bold;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            color: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        .btn-launch {
-            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-            box-shadow: 0 3px 10px rgba(17, 153, 142, 0.4);
-        }
-
-        .btn-launch:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(17, 153, 142, 0.5);
-        }
-
-        .btn-launch:active {
-            transform: translateY(0);
-        }
-
-        .btn-batch {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            box-shadow: 0 3px 10px rgba(245, 87, 108, 0.4);
-        }
-
-        .btn-batch:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.5);
-        }
-
-        .btn-pause {
-            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-            box-shadow: 0 3px 10px rgba(250, 112, 154, 0.4);
-        }
-
-        .btn-pause:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(250, 112, 154, 0.5);
-        }
-
-        .btn-reset {
-            background: linear-gradient(135deg, #434343 0%, #000000 100%);
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
-        }
-
-        .btn-reset:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
-        }
-
-        .btn-reset:active {
-            transform: translateY(0);
-        }
-
-        .btn-reset:disabled,
-        .btn-launch:disabled,
-        .btn-batch:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .checkbox-row {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 0;
-        }
-
-        .checkbox-row input[type="checkbox"] {
-            width: 24px;
-            height: 24px;
-            cursor: pointer;
-            accent-color: #8B5A2B;
-        }
-
-        .checkbox-row label {
-            cursor: pointer;
-            font-size: 20px;
-            color: #34495e;
-        }
-
-        .stats-display {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-        }
-
-        .stat-item {
-            background: linear-gradient(135deg, #f5f7fa 0%, #e8dcc8 100%);
-            border-radius: 8px;
-            padding: 12px;
-            text-align: center;
-        }
-
-        .stat-item .stat-label {
-            font-size: 16px;
-            color: #7f8c8d;
-            margin-bottom: 4px;
-        }
-
-        .stat-item .stat-value {
-            font-size: 26px;
-            font-weight: bold;
-            color: #2c3e50;
-        }
-
-        /* 右下角说明文档图标 */
-        .menu-link {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            width: 60px;
-            height: 60px;
-            background: #8B5A2B;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-            transition: all 0.3s ease;
-            z-index: 1000;
-            text-decoration: none;
-        }
-
-        .menu-link:hover {
-            background: #a0784a;
-            transform: scale(1.1);
-        }
-
-        .menu-link svg {
-            width: 30px;
-            height: 30px;
-        }
-    </style>
-<script>
-(()=>{let last=0,target;
-document.addEventListener("wheel",e=>{
- const t=e.target;
- if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
- e.preventDefault();
- if(t===target&&performance.now()-last<65)return;
- target=t;last=performance.now();
- const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
- if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
- else if(sign>0)t.stepUp(n);else t.stepDown(n);
- if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
-},{passive:false});
-})();
-</script></head>
-
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f7f8">
+<title>伽尔顿板 · 物理实验室</title>
+<style id="labCSS">:root{color-scheme:light;--ink:#102d37;--sub:#506974;--teal:#087365;--ice:#e6f4f0;--hair:#dce5e7;--paper:#fff;--bg:#f3f7f8;--mint:#57dfc0;--sans:system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--roman:"Iowan Old Style",Georgia,"Songti SC","Source Han Serif SC","Noto Serif CJK SC",serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:16px/1.55 var(--sans);color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}button,input{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.5rem .8rem;border-radius:.55rem;background:transparent;border:none;cursor:pointer;white-space:nowrap;font-size:.94rem;font-weight:500;min-height:38px;-webkit-tap-highlight-color:transparent}button:disabled{opacity:.42;cursor:default}button:hover:not(:disabled){background:#e7f1f2}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #f39c55;outline-offset:3px}svg{display:block;flex-shrink:0}button,summary{touch-action:manipulation}button svg{width:19px;height:19px}button.primary{background:var(--teal);color:white;min-height:46px;letter-spacing:.02em}button.primary:hover:not(:disabled){background:#005f53}button.soft{background:var(--ice);color:var(--teal)}button.soft:hover{background:#d7eee9}[hidden]{display:none!important}
+.frame{width:min(93%,1280px);margin-inline:auto}header{border-bottom:1px solid var(--hair);background:white}
+.top,.brand,.heading,.titleline,.sequence,.sidehead,.transport,.dhead,.dfoot,.row,footer,h2{display:flex;align-items:center}
+.top{height:71px;gap:.5rem}.top button{font-size:.94rem}.brand{gap:.7rem;font-family:var(--roman);font-size:1.42rem;letter-spacing:.045em;font-weight:700}.push{flex:1}#menu{margin-left:1.45rem}#count{font-size:.8rem;color:var(--teal);border-radius:5rem;background:var(--ice);padding:0 .4rem}
+.heading,.row,.sidehead,.dhead,footer,.dfoot{justify-content:space-between}.heading{gap:1rem;padding:1.55rem 0 1.3rem}.titleline{gap:.9rem}.titleline span{font-size:.875rem;font-weight:500;padding:.12rem .6rem;border-radius:.36rem;color:var(--teal);border:1px solid #bcded7;background:#edf8f4;white-space:nowrap}h1{font:700 clamp(1.8rem,2.45vw,2.25rem)/1.38 var(--roman);letter-spacing:.02em}#question{color:var(--sub);margin-top:.42rem;font-size:1.045rem}.sequence{gap:.15rem}.sequence button{padding:.25rem;width:36px;background:white;border:1px solid var(--hair)}#position{min-width:5.2rem;font:500 .9rem var(--mono);text-align:center;color:var(--sub)}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,27%,354px);gap:1.35rem;align-items:stretch}
+.display,aside,.notes,dialog{border-radius:1rem;box-shadow:0 3px 10px #18374705}
+.display{background:#0b2130;color:#fff;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.plot{display:grid;align-items:center;justify-items:center;flex:1;min-height:0;position:relative;overflow:hidden}#screen{display:block;width:100%;height:auto;max-height:min(57vh,550px);object-fit:contain;aspect-ratio:90/53}#screen.cursor{touch-action:none;cursor:crosshair}
+#values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 1.65rem;border-top:1px solid #ffffff24;padding:1rem 0}
+.stat{padding-left:clamp(1rem,3.4vw,3.3rem);border-left:1px solid #ffffff24}.stat:first-child{padding-left:.3rem;border:none}.slabel{font-size:.9rem;color:#b0c6d3;display:flex;gap:.5rem;align-items:center}.slabel:before{content:'';width:7px;height:7px;background:var(--tone);border-radius:100%}.metric{display:flex;align-items:baseline;flex-wrap:wrap;color:var(--tone);font:600 clamp(1.32rem,2vw,1.75rem)/1.35 var(--sans);font-variant-numeric:tabular-nums;gap:0 .48rem}.metric small{font:400 .88rem var(--sans);white-space:nowrap;color:#c1d4e1}
+.transport{background:#102c3c;gap:.65rem;padding:.78rem 1.5rem}.transport button{color:#dcf5fa;font-size:1rem;min-height:39px;padding:.42rem;border-radius:50%;width:39px}.transport button:hover:not(:disabled){background:#ffffff16}#play{background:var(--mint);color:#072d2c;height:42px;width:42px;flex:none}#play:hover{background:#8be8d1}#play svg{width:21px;height:21px}#rate{background:#ffffff10;border-radius:.45rem;width:3.8rem;min-height:34px;height:34px;font-size:.91rem}#clock{font:.91rem var(--mono);min-width:5.4rem;text-align:center;white-space:nowrap}
+input[type=range]{display:block;appearance:none;margin:0;width:100%;background:transparent;height:28px;cursor:pointer;--on:var(--teal);--off:#dae6e9;--ring:#fff}
+input[type=range]::-webkit-slider-runnable-track{height:5px;background:linear-gradient(to right,var(--on) var(--pct),var(--off) var(--pct));border-radius:20px}input[type=range]::-webkit-slider-thumb{appearance:none;height:17px;width:17px;border-radius:50%;background:var(--on);box-shadow:0 0 0 2px var(--ring),0 1px 7px #0c2c3d35;margin-top:-6px}
+input[type=range]::-moz-range-track{height:5px;background:linear-gradient(to right,var(--on) var(--pct),var(--off) var(--pct));border-radius:20px}input[type=range]::-moz-range-thumb{height:17px;width:17px;border:none;border-radius:50%;background:var(--on);box-shadow:0 0 0 2px var(--ring)}
+#time{flex:1;min-width:32px;margin:0 .5rem;--on:var(--mint);--off:#375567;--ring:#102c3c}
+aside,.notes,dialog{background:var(--paper);border:1px solid var(--hair)}aside{display:flex;flex-direction:column;padding:1.25rem 1.35rem 1.3rem;gap:1.08rem;min-width:0}h2{font-size:1.12rem;font-weight:650;gap:.55rem}#reset{min-height:34px;padding:.15rem .25rem;font-size:.89rem;color:var(--teal)}#reset svg{width:16px;height:16px}
+#controls{display:flex;flex-direction:column;justify-content:space-around;gap:.95rem;flex:1}#controls label{display:block}#controls input{margin-top:.34rem}.row{font-size:.96rem;gap:.4rem}.row output{font-weight:650;color:var(--teal);font-variant-numeric:tabular-nums}.row small{font-size:.86rem;font-weight:450;margin-left:.2rem}
+#checks{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1.2rem;border-block:1px solid var(--hair);padding:1rem 0}
+#checks label{display:flex;gap:.5rem;align-items:center;font-size:.92rem;cursor:pointer}input[type=checkbox]{margin:0;width:17px;height:17px;accent-color:var(--teal);cursor:pointer}
+h3{font-size:.9rem;font-weight:550;color:var(--sub);margin-bottom:.68rem}#presets{display:flex;flex-wrap:wrap;gap:.42rem}
+#presets button{font-size:.88rem;padding:.36rem .6rem;border:1px solid var(--hair);min-height:36px}#presets button[aria-pressed=true]{color:var(--teal);background:var(--ice);border-color:#acd8d0}
+.notes{display:grid;grid-template-columns:1fr 1fr;margin-top:1.35rem;padding:1.45rem 1.65rem;gap:2rem}.notes h2{font-size:1.05rem;margin-bottom:.55rem}.notes svg{color:var(--teal)}.notes>div+div{padding-left:2rem;border-left:1px solid var(--hair)}.notes p{color:var(--sub);line-height:1.85}#formula{font-family:Georgia,"Times New Roman",var(--sans);font-size:1.13rem;line-height:1.72;color:#145e55}details{margin-top:.38rem}summary{color:var(--teal);font-size:.91rem;cursor:pointer;width:fit-content}details p{margin-top:.5rem}
+footer{padding:1.3rem 0 2rem;gap:1rem;color:var(--sub);font-size:.85rem}footer button{color:var(--teal);font-size:.9rem}
+dialog{width:min(900px,94vw);max-height:90dvh;overflow:auto;padding:1.5rem;color:var(--ink);border:none}dialog::backdrop{background:#02182287;backdrop-filter:blur(3px)}.dhead{margin-bottom:.8rem}.dhead h2{font-size:1.35rem}#options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}#options button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;white-space:normal;text-align:left;padding:.38rem;overflow:hidden;border:1.5px solid transparent}#options button.active{border-color:var(--teal);background:var(--ice)}#options canvas{display:block;width:100%;border-radius:.44rem}#options b,#options small{display:block;margin:.3rem .15rem 0;line-height:1.35}#options small{font-size:.8rem;color:var(--sub);font-weight:400}#options b{font-size:.96rem;font-weight:550}
+#subject{color:var(--sub);font-size:.93rem}.scroller{margin:1rem 0;overflow:auto}table{width:100%;border-collapse:collapse;font-size:.91rem;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:.62rem;border-bottom:1px solid var(--hair)}th{background:var(--ice);color:var(--teal)}#empty{padding:2rem 0 3rem;text-align:center;color:var(--sub)}.dfoot{gap:.6rem}#clear{font-size:.88rem;color:#9b3b24}.hint{color:var(--sub);font-size:.86rem;margin-top:1rem}
+#toast{position:fixed;z-index:9;bottom:2rem;left:50%;transform:translate(-50%,14px);opacity:0;transition:.2s;pointer-events:none;background:#123c41;padding:.77rem 1.18rem;border-radius:.65rem;color:#fff;white-space:nowrap;box-shadow:0 4px 24px #0002}#toast.on{opacity:1;transform:translate(-50%,0)}#exit{display:none}
+@media(max-width:1100px){.frame{width:94%}.desk{gap:1rem;grid-template-columns:minmax(0,1fr) 304px}aside{padding:1rem;gap:.8rem}#controls{gap:.72rem}.transport{gap:.42rem;padding:.68rem 1rem}#values{margin-inline:1rem}.stat{padding-left:1.1rem}.notes{margin-top:1rem}.cases button{font-size:.87rem}#checks{gap:.5rem .85rem}.metric small{font-size:.82rem}}
+@media(max-width:900px){.frame{width:min(94%,760px)}.desk{grid-template-columns:100%}#screen{max-height:none}aside{display:grid;grid-template-columns:1fr 1fr;padding:1.15rem;gap:1rem}.sidehead,#controls,#checks{grid-column:1/-1}#controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.6rem}#record{align-self:center}#checks{gap:1.8rem}#options{grid-template-columns:repeat(3,minmax(0,1fr))}.notes{padding:1rem;gap:1.2rem}.notes>div+div{padding-left:1.2rem}.stat{padding-left:1.5rem}#keyTip{display:none}.heading{padding:1.25rem 0}.top{height:62px}}
+@media(max-width:610px){.frame{width:93%}.brand{font-size:1.05rem;gap:.35rem;letter-spacing:0}.brand svg{width:29px}.top{gap:.05rem;height:56px}.top button{font-size:.86rem;gap:.22rem;padding:0 .35rem}.top button svg{width:16px;height:16px}#menu{margin-left:.55rem}#wide{font-size:0;width:30px;gap:0}#wide svg{width:18px;height:18px}.titleline{gap:.65rem}h1{font-size:1.48rem}.titleline span{font-size:.81rem}.heading{position:relative;display:block;padding:1.1rem 0 .98rem}.sequence{position:absolute;right:0;top:1rem;gap:.24rem}#position{display:none}.sequence button{width:31px;min-height:32px}.sequence button svg{width:16px}.heading:has(.sequence:not([hidden])) .titleline{padding-right:70px}#question{font-size:.95rem;line-height:1.58;margin-top:.48rem}.display,aside,.notes{border-radius:.78rem}.display{margin-inline:-1.5%}#values{padding:.75rem 0;margin:0 .72rem}.stat{padding-inline:.55rem .14rem}.slabel{font-size:.78rem;gap:.3rem}.slabel:before{width:5px;height:5px}.metric{font-size:1.15rem;gap:.15rem;line-height:1.5}.metric small{font-size:.72rem}.transport{gap:.18rem;padding:.54rem .65rem}.transport .step{width:29px;padding:.22rem}.transport button svg{width:17px}#play{width:36px;height:36px;min-height:36px}#time{margin:0 .5rem}#clock{font-size:.77rem;min-width:auto;padding-right:.33rem}#rate{font-size:.79rem;width:2.65rem}aside,#controls{display:flex;gap:.68rem}#record{width:100%;margin-top:.35rem}#checks{padding:.8rem 0}#controls input{margin-top:.15rem}h3{margin-bottom:.4rem}.notes{grid-template-columns:1fr}.notes>div+div{padding:1rem 0 0;border-left:0;border-top:1px solid var(--hair)}#formula{font-size:1.03rem}.notes p{font-size:.95rem}#options{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}dialog{padding:1rem}#options button{padding:.28rem}footer{padding:.7rem 0 1.5rem}}
+@media(max-width:375px){.top #menu svg,.top #logs svg,.slabel:before{display:none}.stat{padding-left:.35rem}.slabel{font-size:.75rem}#checks{gap:.9rem}.titleline span{display:none}.metric{font-size:1.03rem}h1{font-size:1.28rem}}
+body.present{background:#071a27;overflow:hidden}.present header,.present .heading,.present aside,.present .notes,.present footer{display:none}.present .frame{width:100%;margin:0}.present .desk{display:block}.present .display{height:100vh;height:100dvh;border-radius:0;margin:0}.present .plot{min-height:0}.present #screen{position:absolute;inset:0;margin:auto;max-height:100%;width:100%;height:100%;object-fit:contain}.present #exit{position:fixed;display:flex;top:max(.5rem,env(safe-area-inset-top));right:max(.6rem,env(safe-area-inset-right));background:#102c3cf0;color:#fff;border:1px solid #ffffff30;font-size:.85rem}.present .transport{padding-bottom:max(.7rem,env(safe-area-inset-bottom))}
+@media(max-height:560px) and (orientation:landscape){.present #values{position:absolute;z-index:2;right:0;top:50%;margin:0;border:0;display:flex;flex-direction:column;transform:translateY(-50%);gap:.6rem;width:24%}.present .stat{padding:.15rem .5rem;border:0}.present .plot{width:76%}.present #exit{top:.22rem;min-height:28px;padding:.1rem .44rem;font-size:.78rem}.present .slabel{font-size:.76rem}.present .metric{font-size:1rem}.present .metric small{font-size:.7rem}.present .transport{padding:.34rem 1rem}.present .transport button{height:32px!important;min-height:30px!important}.present #play{width:32px}}</style>
+</head>
 <body>
-    <div id="app-container">
-        <div id="app">
-            <div id="main-container">
-                <!-- 左侧内容页 -->
-                <div id="content-page">
-                    <div id="board-wrapper">
-                        <!-- 手和杯子（装置上方居中） -->
-                        <div id="hand-cup">
-                            <svg width="257" height="185" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" overflow="hidden" viewBox="0 0 257 185">
-                                <g transform="translate(-2540 -895)">
-                                    <path d="M2547.82 979.447C2541.8 985.851 2546.51 996.503 2552.27 1000.03L2630.46 1004.15C2631.59 1003.64 2632.87 1003.55 2634.06 1003.89 2641.2 1005.26 2648.27 1006.83 2654.89 1009.96 2661.5 1013.1 2670.08 1014.08 2677.61 1011.6 2685.14 1009.11 2693.06 1003.69 2700.4 998.724 2702.95 997.025 2704.59 995.653 2709.04 995.065 2713.5 994.477 2722.34 995.457 2726.99 995.261 2736.94 973.893 2726.13 942.918 2713.17 932.855 2710.35 927.627 2712.71 933.574 2708.58 933.312 2704.46 933.051 2695.42 933.574 2688.09 931.221 2680.75 928.869 2672.57 922.922 2664.64 919.067 2659.74 916.579 2654.55 914.692 2649.19 913.447 2642.71 912.075 2637.4 907.827 2632.16 903.841 2628.3 900.901 2624.18 898.221 2619.26 896.914 2608.72 894.301 2600.21 897.307 2593.73 905.736 2591.42 908.474 2588.97 911.092 2586.39 913.578 2582.08 917.984 2578.08 922.678 2574.41 927.627 2572.12 930.699 2568.91 933.182 2565.83 935.534 2562.75 937.887 2558.17 942.526 2556.2 945.728 2554.24 948.93 2554.24 951.087 2553.78 953.766 2553.32 956.445 2549.13 958.34 2547.69 961.019 2546.25 963.699 2544.87 967.097 2544.87 970.103 2544.87 973.108 2547.04 974.35 2547.82 979.447Z" stroke="#000000" stroke-width="2.29167" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" fill="#FBCBB1" fill-rule="evenodd"/>
-                                    <path d="M2646.67 939.839C2640.55 937.761 2634.76 940.033 2629.1 941.397 2621.88 943.085 2614.85 943.734 2607.49 942.501 2602.22 941.527 2596.76 941.592 2591.42 941.657 2587.38 941.786 2584 944.124 2580.62 945.877 2577.23 947.63 2572.02 950.877 2567.73 953.409 2565.32 954.773 2562.98 955.747 2561.74 958.669 2561.16 960.162 2558.94 961.331 2557.25 961.916 2555.56 962.5 2553.15 964.578 2551.2 966.006 2549.84 966.973 2549.01 968.503 2548.92 970.162 2548.47 974.707 2551.39 976.071 2556.86 980.292 2570.79 984.382 2575.54 975.746 2581.72 974.318 2587.9 972.889 2588.69 970.811 2594.02 971.396 2599.36 971.98 2605.48 974.642 2613.55 977.759 2621.62 980.876 2620.77 985.032 2627.54 988.733 2634.31 992.434 2644.46 999.447 2654.03 999.966 2663.59 1000.49 2681.04 994.901 2684.87 992.174" stroke="#000000" stroke-width="2.29167" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" fill="#FBCBB1" fill-rule="evenodd"/>
-                                    <path d="M2561.74 959C2565.41 961.533 2567.95 964.533 2566.42 969.467 2565.35 972.8 2562.75 973.4 2560.08 975.133 2558.61 976.067 2555.61 977.267 2554.87 979" stroke="#000000" stroke-width="2.29167" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" fill="none" fill-rule="evenodd"/>
-                                    <path d="M2639.88 972.058C2634.43 974.197 2628.73 974.068 2623.03 973.938M2609.24 924.077C2610.21 929.005 2607.49 933.479 2607.49 938.342M2593.24 924.726C2598.87 927.708 2599.33 932.506 2598.94 937.693M2587.34 943.529C2585.47 946.252 2586.11 949.17 2586.96 951.958 2587.41 953.319 2588.64 954.292 2588.7 955.848M2629.51 930.561C2626.21 933.349 2621.74 934.905 2619.8 938.99M2582.88 950.013C2583.52 952.347 2583 955.005 2584.82 957.145M2608.78 915C2609.17 916.945 2609.63 918.89 2610.08 920.836" stroke="#000000" stroke-width="2.29167" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" fill="#FBCBB1" fill-rule="evenodd"/>
-                                    <path d="M2547.86 978.07C2549.51 984.107 2555.08 990.988 2557.86 993M2554.15 956C2552.58 960.025 2552.22 960.739 2554.29 963.789" stroke="#000000" stroke-width="2.29167" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" fill="none" fill-rule="evenodd"/>
-                                    <path d="M2590.16 973C2590.94 976.279 2593.03 979.429 2593.87 982L2580.31 980.65C2579.85 979.172 2582.46 975.7 2578.87 976.279" stroke="#000000" stroke-width="2.29167" stroke-miterlimit="8" fill="#B6C7C3" fill-rule="evenodd"/>
-                                    <path d="M2590.24 978.078C2592.97 978.235 2595.68 978.651 2598.34 979.319 2619.97 984.609 2633.7 1004.59 2628.93 1023.93L2614.74 1058.8C2607.36 1073.89 2589.39 1082.25 2571.41 1077.81 2550.89 1072.78 2538.15 1053.06 2542.85 1033.72L2550.56 1004.73C2554.68 987.81 2571.61 976.968 2590.3 978.078Z" stroke="#000000" stroke-width="2.29167" stroke-miterlimit="8" fill="#B6C7C3" fill-rule="evenodd"/>
-                                    <path d="M2551.56 1002C2547.54 1022.66 2561.61 1042.92 2582.93 1047.2 2604.25 1051.48 2624.86 1038.19 2628.88 1017.53" stroke="#000000" stroke-width="2.29167" stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
-                                    <path d="M2552.87 1022.28C2556.33 1010.9 2572.62 1005.87 2589.31 1011.03 2605.99 1016.19 2616.68 1029.62 2613.23 1041" stroke="#000000" stroke-width="2.29167" stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
-                                    <path d="M2713.38 932.754C2709.57 933.482 2705.65 933.394 2701.88 932.494 2704.01 929.046 2701.81 928.591 2706.66 926.834 2711.51 925.078 2723.21 924.492 2731.22 921.955 2739.24 919.418 2747.45 914.539 2754.75 911.546 2762.05 908.554 2770.46 904.521 2775.24 904 2781.19 905.952 2784.42 909.074 2787.97 914.929 2791.53 920.784 2795.21 937.373 2796.38 948.693 2797.54 960.012 2796.51 974.975 2794.95 982.651 2793.4 990.328 2790.04 991.564 2785.58 994.296 2781.12 997.029 2777.95 999.306 2771.88 1001.06 2765.8 1002.82 2757.08 1003.21 2749 1004.97 2740.92 1006.72 2729.67 1013.23 2723.53 1011.8 2717.39 1010.36 2714.93 1006.2 2712.22 996.313 2720.69 996.118 2720.62 996.833 2729.28 996.118 2728.05 970.551 2723.98 952.726 2713.38 932.754Z" fill="#AEDBE3" fill-rule="evenodd"/>
-                                    <path d="M2700.87 932.079C2703.02 928.688 2702.69 925.689 2705.94 924.842 2709.18 923.994 2722.48 922.56 2730.53 920.082 2738.57 917.605 2748.24 912.063 2754.21 909.716 2760.18 907.369 2761.61 906.522 2766.41 906M2785.88 993.363C2781.27 995.645 2778.22 998.383 2772.05 1000.21 2765.89 1002.03 2757.13 1002.29 2749.02 1004.12 2740.91 1005.95 2726.31 1010.38 2723.33 1010.97 2720.34 1011.55 2714.63 1004.51 2711.91 994.602" stroke="#000000" stroke-width="2.29167" stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
-                                    <path d="M2704.87 924C2713.35 930.13 2722.35 946.409 2724.52 961.766 2726.69 977.123 2731.55 1000.12 2723.01 1011" stroke="#000000" stroke-width="2.29167" stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
-                                    <!-- 杯子中的蓝色小球（与下落小球相同样式：蓝色+白色高光） -->
-                                    <g id="cup-balls">
-                                        <circle cx="2558" cy="1055" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
-                                        <circle cx="2575" cy="1055" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
-                                        <circle cx="2592" cy="1055" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
-                                        <circle cx="2609" cy="1055" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
-                                        <circle cx="2567" cy="1040" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
-                                        <circle cx="2584" cy="1040" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
-                                        <circle cx="2601" cy="1040" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
-                                        <circle cx="2575" cy="1025" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
-                                        <circle cx="2592" cy="1025" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
-                                        <!-- 白色高光（与 canvas 下落小球的绘制一致） -->
-                                        <circle cx="2558" cy="1055" r="2.5" fill="rgba(255,255,255,0.5)"/>
-                                        <circle cx="2575" cy="1055" r="2.5" fill="rgba(255,255,255,0.5)"/>
-                                        <circle cx="2592" cy="1055" r="2.5" fill="rgba(255,255,255,0.5)"/>
-                                        <circle cx="2609" cy="1055" r="2.5" fill="rgba(255,255,255,0.5)"/>
-                                        <circle cx="2567" cy="1040" r="2.5" fill="rgba(255,255,255,0.5)"/>
-                                        <circle cx="2584" cy="1040" r="2.5" fill="rgba(255,255,255,0.5)"/>
-                                        <circle cx="2601" cy="1040" r="2.5" fill="rgba(255,255,255,0.5)"/>
-                                        <circle cx="2575" cy="1025" r="2.5" fill="rgba(255,255,255,0.5)"/>
-                                        <circle cx="2592" cy="1025" r="2.5" fill="rgba(255,255,255,0.5)"/>
-                                    </g>
-                                    <!-- 杯口位置标记（JS 读取此元素获取小球下落起点） -->
-                                    <circle id="cup-spout" cx="2585" cy="978" r="1" fill="none" stroke="none"/>
-                                </g>
-                            </svg>
-                        </div>
-                        <!-- 板体内层：等比缩小并底部对齐，上方预留"手拿杯子"绘制空间 -->
-                        <div id="board-inner">
-                        <!-- SVG 静态装置 -->
-                        <svg id="board-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576.3 832.3" preserveAspectRatio="xMidYMid meet">
-                            <defs>
-                                <style>.a,.b,.c{fill:#ba926c;stroke:#000;stroke-miterlimit:8;}.a,.b{stroke-width:2.29px;}.a,.c{fill-rule:evenodd;}.c{stroke-width:1.15px;}</style>
-                            </defs>
-                            <!-- 底部底座 -->
-                            <path class="a" d="M666.4,1020.5l-20.8,31h29.2c15.9-10.1,29.8-20.2,45.8-30.3m407.2-.7,20.8,31h-29.2c-15.9-10.1-29.8-20.2-45.8-30.3" transform="translate(-603.4 -220.4)"/>
-                            <!-- 外框+顶部漏斗（右侧加宽14px，外框左右壁厚对称） -->
-                            <path class="a" d="M770.7,221.7a7.6,7.6,0,0,1,4.8,3.4l54.1,83-212.5-1V1009H1166V307.1H917.9l51.9-82c1.1-1,2.9-3,4.8-3.4a8,8,0,0,1,5.8,1,7.6,7.6,0,0,1,2.4,10.6l-38.6,61.3h234.4v726.9h-574V294.6H801.1l-38.6-61.3a7.6,7.6,0,0,1,2.4-10.6h0a7.4,7.4,0,0,1,5.8-1Z" transform="translate(-603.4 -220.4)"/>
-                            <!-- 收集槽分隔板 -->
-                            <g id="slots-group">
-                                <path class="b" d="M667,699.5h12.5v310h-12.5Zm62.4,0h12.5v310h-12.5Zm62.3,0h12.5v310h-12.5Zm62.4,0h12.5v310h-12.5Zm62.4,0h12.5v310h-12.5Zm62.4,0h12.5v310h-12.5Zm62.3,0h12.5v310h-12.5Zm62.4,0h12.5v310h-12.5Z" transform="translate(-603.4 -220.4)"/>
-                            </g>
-                            <!-- 钉子（由 JS 根据碰撞钉坐标动态生成，确保视觉与碰撞对齐） -->
-                            <g id="peg-group"></g>
-                        </svg>
-                        </div>
-                        <!-- Canvas 动画层（透明，覆盖整个 wrapper，小球可从杯子位置开始下落） -->
-                        <canvas id="board-canvas"></canvas>
-                    </div>
-                </div>
-
-                <!-- 右侧控制面板 -->
-                <div id="control-page">
-                    <!-- 发射控制 -->
-                    <div class="panel-card">
-                        <div class="panel-title">
-                            <span class="icon" style="background:#11998e"></span>
-                            发射控制
-                        </div>
-                        <div class="button-row">
-                            <button id="btn-launch" class="control-button btn-launch">
-                                发射 1 球
-                            </button>
-                            <button id="btn-batch" class="control-button btn-batch">
-                                发射 100 球
-                            </button>
-                        </div>
-                        <div class="button-row" style="margin-top:10px">
-                            <button id="btn-pause" class="control-button btn-pause">
-                                ⏸ 暂停 / 继续
-                            </button>
-                            <button id="btn-reset" class="control-button btn-reset">
-                                🔄 重置
-                            </button>
-                        </div>
-                        <div class="control-group" style="margin-top:15px">
-                            <div class="checkbox-row">
-                                <input type="checkbox" id="auto-launch">
-                                <label for="auto-launch">自动连续发射</label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 显示选项 -->
-                    <div class="panel-card">
-                        <div class="panel-title">
-                            <span class="icon" style="background:#8B5A2B"></span>
-                            显示选项
-                        </div>
-                        <div class="checkbox-row">
-                            <input type="checkbox" id="show-theory">
-                            <label for="show-theory">显示理论正态分布曲线</label>
-                        </div>
-                        <div class="checkbox-row">
-                            <input type="checkbox" id="show-bars">
-                            <label for="show-bars">显示收集槽柱状图</label>
-                        </div>
-                    </div>
-
-                    <!-- 统计信息 -->
-                    <div class="panel-card">
-                        <div class="panel-title">
-                            <span class="icon" style="background:#764ba2"></span>
-                            实时统计
-                        </div>
-                        <div class="stats-display">
-                            <div class="stat-item">
-                                <div class="stat-label">已发射</div>
-                                <div class="stat-value" id="stat-launched">0</div>
-                            </div>
-                            <div class="stat-item">
-                                <div class="stat-label">运动中</div>
-                                <div class="stat-value" id="stat-active">0</div>
-                            </div>
-                            <div class="stat-item">
-                                <div class="stat-label">最大值槽</div>
-                                <div class="stat-value" id="stat-maxbin">0</div>
-                            </div>
-                            <div class="stat-item">
-                                <div class="stat-label">平均位置</div>
-                                <div class="stat-value" id="stat-mean">—</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 右下角说明文档图标 -->
-            <a href="#" class="menu-link" title="查看说明文档">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                    <polyline points="14 2 14 8 20 8"></polyline>
-                    <line x1="8" y1="13" x2="16" y2="13"></line>
-                    <line x1="8" y1="17" x2="16" y2="17"></line>
-                </svg>
-            </a>
-        </div>
-    </div>
-
-    <script>
-    (function () {
-        'use strict';
-
-        // ============ DOM 缓存 ============
-        const dom = {
-            app: document.getElementById('app'),
-            appContainer: document.getElementById('app-container'),
-            wrapper: document.getElementById('board-wrapper'),
-            canvas: document.getElementById('board-canvas'),
-            svg: document.getElementById('board-svg'),
-            btnLaunch: document.getElementById('btn-launch'),
-            btnBatch: document.getElementById('btn-batch'),
-            btnPause: document.getElementById('btn-pause'),
-            btnReset: document.getElementById('btn-reset'),
-            autoLaunch: document.getElementById('auto-launch'),
-            showTheory: document.getElementById('show-theory'),
-            showBars: document.getElementById('show-bars'),
-            statLaunched: document.getElementById('stat-launched'),
-            statActive: document.getElementById('stat-active'),
-            statMaxBin: document.getElementById('stat-maxbin'),
-            statMean: document.getElementById('stat-mean')
-        };
-
-        const ctx = dom.canvas.getContext('2d');
-
-        // ============ 缩放控制 ============
-        function updateScale() {
-            const cw = dom.appContainer.clientWidth;
-            const ch = dom.appContainer.clientHeight;
-            const sx = cw / 1920;
-            const sy = ch / 1080;
-            const s = Math.min(sx, sy);
-            const sw = 1920 * s;
-            const sh = 1080 * s;
-            const ox = (cw - sw) / 2;
-            const oy = (ch - sh) / 2;
-            dom.app.style.transform = 'translate(' + ox + 'px, ' + oy + 'px) scale(' + s + ')';
-        }
-
-        if (typeof ResizeObserver !== 'undefined') {
-            const resizeObs = new ResizeObserver(function () {
-                updateScale();
-                // app 缩放后 wrapper 实际像素尺寸变化，需等一帧让布局生效再同步 canvas
-                requestAnimationFrame(resizeCanvas);
-            });
-            resizeObs.observe(dom.appContainer);
-        }
-        updateScale();
-
-        // ============ Canvas 尺寸适配 ============
-        // 注意：必须用布局像素（clientWidth/Height），不受 #app 的 transform 缩放影响，
-        // 不能用 getBoundingClientRect（返回缩放后的屏幕像素，会导致 canvas 被二次缩小）
-        function resizeCanvas() {
-            // canvas 覆盖整个 wrapper（包括手杯区和装置区）
-            const wrapper = dom.wrapper;
-            const w = wrapper.clientWidth;
-            const h = wrapper.clientHeight;
-            if (w <= 0 || h <= 0) return;
-            const dpr = window.devicePixelRatio || 1;
-            dom.canvas.width = Math.floor(w * dpr);
-            dom.canvas.height = Math.floor(h * dpr);
-            dom.canvas.style.width = w + 'px';
-            dom.canvas.style.height = h + 'px';
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            board.viewWidth = w;
-            board.viewHeight = h;
-
-            // 计算 board-inner 在 wrapper 中的偏移（canvas 坐标系，布局像素）
-            // 用 getBoundingClientRect 但需除以 app 缩放比还原为布局像素
-            const inner = document.getElementById('board-inner');
-            const appScaleMatch = dom.app.style.transform.match(/scale\(([\d.]+)\)/);
-            const s = appScaleMatch ? parseFloat(appScaleMatch[1]) : 1;
-            const wrapRect = wrapper.getBoundingClientRect();
-            const innerRect = inner.getBoundingClientRect();
-            board.boardOffsetX = (innerRect.left - wrapRect.left) / s;
-            board.boardOffsetY = (innerRect.top - wrapRect.top) / s;
-            // 装置 SVG 在 board-inner 内等比缩放并居中
-            const iw = inner.clientWidth;
-            const ih = inner.clientHeight;
-            const svgScale = Math.min(iw / board.width, ih / board.height);
-            board.svgScale = svgScale;
-            board.svgOffsetX = (iw - board.width * svgScale) / 2;
-            board.svgOffsetY = (ih - board.height * svgScale) / 2;
-
-            // 计算杯口在装置物理坐标系中的位置（用于小球初始下落点）
-            const spout = document.getElementById('cup-spout');
-            if (spout) {
-                const spoutRect = spout.getBoundingClientRect();
-                const cupCanvasX = (spoutRect.left + spoutRect.width / 2 - wrapRect.left) / s;
-                const cupCanvasY = (spoutRect.bottom - wrapRect.top) / s;
-                // 转换到装置物理坐标
-                board.cupPhysX = (cupCanvasX - board.boardOffsetX - board.svgOffsetX) / svgScale;
-                board.cupPhysY = (cupCanvasY - board.boardOffsetY - board.svgOffsetY) / svgScale;
-            }
-
-            // 动态调整杯中小球半径，使其屏幕尺寸与下落小球一致
-            const handCupEl = document.getElementById('hand-cup');
-            const handCupScale = handCupEl.clientWidth / 257;  // SVG viewBox 宽 257
-            const cupBallR = board.ballRadius * svgScale / handCupScale;
-            const cupHighlightR = cupBallR * 0.35;
-            const cupHighlightOffset = cupBallR * 0.3;
-            const cupBalls = document.querySelectorAll('#cup-balls circle');
-            // 保存原始球心位置（首次执行时记录）
-            if (!board._cupBallCenters) {
-                board._cupBallCenters = [];
-                for (let i = 0; i < 9; i++) {
-                    board._cupBallCenters.push({
-                        cx: parseFloat(cupBalls[i].getAttribute('cx')),
-                        cy: parseFloat(cupBalls[i].getAttribute('cy'))
-                    });
-                }
-            }
-            cupBalls.forEach(function (c, idx) {
-                if (idx < 9) {
-                    // 蓝色球：只改半径
-                    c.setAttribute('r', cupBallR.toFixed(2));
-                } else {
-                    // 高光：基于对应蓝色球的原始位置计算
-                    const i = idx - 9;
-                    c.setAttribute('r', cupHighlightR.toFixed(2));
-                    c.setAttribute('cx', (board._cupBallCenters[i].cx - cupHighlightOffset).toFixed(2));
-                    c.setAttribute('cy', (board._cupBallCenters[i].cy - cupHighlightOffset).toFixed(2));
-                }
-            });
-
-            board.buildSVG();
-        }
-
-        // 持续监听 wrapper（布局可能在 flex 确定后才达到最终尺寸）
-        if (typeof ResizeObserver !== 'undefined') {
-            const canvasResizeObs = new ResizeObserver(resizeCanvas);
-            canvasResizeObs.observe(dom.wrapper);
-        }
-
-        // ============ 伽尔顿板核心 ============
-        const board = {
-            // SVG viewBox 尺寸（物理坐标空间）
-            width: 576.3,
-            height: 832.3,
-            viewWidth: 576.3,
-            viewHeight: 832.3,
-            rows: 12,           // 钉子行数（固定，用于二项分布理论计算）
-            pegRadius: 7,       // 碰撞半径
-            ballRadius: 8.3,    // 小球半径（直径=16.6，=槽宽49.9的1/3）
-            pegs: [],
-            binCount: 9,        // 收集槽数量（固定）
-            // 收集槽实际左右边界（8块挡板等间距，槽宽均为49.9）
-            slotLefts: [13.7, 76.1, 138.5, 200.8, 263.2, 325.6, 388.0, 450.3, 512.7],
-            slotRights: [63.6, 126.0, 188.3, 250.7, 313.1, 375.5, 437.8, 500.2, 562.6],
-            slotWidths: [],     // buildPegs 中计算
-            binTop: 479.1,      // 收集槽顶 y
-            binBottom: 789.1,   // 收集槽分隔板底 y
-            floorY: 788.6,      // 槽底板上沿 y（小球停放基准面）
-            gravity: 600,
-            balls: [],
-            binHeights: [],
-            launched: 0,
-            paused: false,
-            leftProb: 0.5,
-            autoLaunchInterval: null,
-            autoLaunchRate: 3,
-            showTheory: false,
-            showBars: false,
-            showPegs: true,
-            // canvas 覆盖整个 wrapper 后，装置 SVG 在 canvas 中的偏移
-            boardOffsetX: 0,
-            boardOffsetY: 0,
-            svgScale: 1,
-            svgOffsetX: 0,
-            svgOffsetY: 0,
-            cupPhysX: 0,   // 杯口在装置物理坐标系中的位置
-            cupPhysY: 0,
-
-            // 钉子坐标从 SVG 图像中提取（圆心位置，viewBox 坐标系）
-            buildPegs() {
-                this.pegs = [];
-                // 计算各槽实际内宽（已扣除挡板）
-                this.slotWidths = [];
-                for (let i = 0; i < this.binCount; i++) {
-                    this.slotWidths.push(this.slotRights[i] - this.slotLefts[i]);
-                }
-
-                // A组：每行9个钉子（x 与收集槽中心对齐，居中于框内）
-                const groupAX = [38.6, 101.0, 163.4, 225.8, 288.1, 350.5, 412.9, 475.3, 537.7];
-                const groupAY = [154.6, 214.1, 274.1, 334.1, 394.1, 454.1];
-                // B组：每行8个钉子（水平偏移半个槽距，交错排列）
-                const groupBX = [69.8, 132.2, 194.6, 257.0, 319.3, 381.7, 444.1, 506.5];
-                const groupBY = [124.6, 184.6, 244.1, 304.1, 364.1, 424.1];
-
-                // 交错排列：B行, A行, B行, A行, ...
-                for (let i = 0; i < groupBY.length; i++) {
-                    for (const x of groupBX) {
-                        this.pegs.push({ x: x, y: groupBY[i] });
-                    }
-                    if (i < groupAY.length) {
-                        for (const x of groupAX) {
-                            this.pegs.push({ x: x, y: groupAY[i] });
-                        }
-                    }
-                }
-
-                this.binHeights = new Array(this.binCount).fill(0);
-                // 每个收集槽的层占位表：binSlots[槽号][层号] = 布尔数组（该层各球位是否被占）
-                this.binSlots = new Array(this.binCount).fill(null).map(function () { return []; });
-            },
-
-            // 为进入收集槽的小球分配最低的空闲堆叠位（错列密堆：偶数层3球、奇数层2球）
-            claimSlot(binIdx) {
-                const d = this.ballRadius * 2;
-                const rowH = d * Math.sqrt(3) / 2;   // 错列层竖向间距 ≈ 0.866 倍球径
-                const rows = this.binSlots[binIdx];
-                for (let row = 0; ; row++) {
-                    const colCount = row % 2 === 0 ? 3 : 2;
-                    if (!rows[row]) rows[row] = new Array(colCount).fill(false);
-                    const free = [];
-                    for (let i = 0; i < rows[row].length; i++) {
-                        if (!rows[row][i]) free.push(i);
-                    }
-                    if (free.length > 0) {
-                        const i = free[Math.floor(Math.random() * free.length)];
-                        rows[row][i] = true;
-                        const slotW = this.slotWidths[binIdx];
-                        const margin = (slotW - colCount * d) / 2;
-                        return {
-                            row: row,
-                            x: this.slotLefts[binIdx] + margin + d / 2 + i * d,
-                            y: this.floorY - this.ballRadius - row * rowH
-                        };
-                    }
-                }
-            },
-
-            // SVG 已静态嵌入 HTML，此函数仅切换可见性
-            buildSVG() {
-                // 竖直挡板是装置结构，始终显示；钉子可通过 showPegs 控制
-                const pegGroup = dom.svg.querySelector('#peg-group');
-                if (pegGroup) pegGroup.style.display = this.showPegs ? '' : 'none';
-            },
-
-            reset() {
-                this.balls = [];
-                this.launched = 0;
-                this.binHeights = new Array(this.binCount).fill(0);
-                this.binSlots = new Array(this.binCount).fill(null).map(function () { return []; });
-                this.paused = false;
-                if (this.autoLaunchInterval) {
-                    clearInterval(this.autoLaunchInterval);
-                    this.autoLaunchInterval = null;
-                }
-                dom.autoLaunch.checked = false;
-                dom.btnPause.textContent = '⏸ 暂停 / 继续';
-            },
-
-            launchOneBall() {
-                // 从杯口位置开始下落，左右随机偏离 ±6
-                const startX = this.cupPhysX + (Math.random() - 0.5) * 12;
-                const startY = this.cupPhysY;
-                this.balls.push({
-                    x: startX,
-                    y: startY,
-                    vx: (Math.random() - 0.5) * 10,
-                    vy: 0,
-                    radius: this.ballRadius,
-                    settled: false,
-                    binIndex: -1,
-                    slot: null,
-                    color: '#3498db'
-                });
-                this.launched++;
-            },
-
-            update(dt) {
-                if (this.paused) return;
-                const balls = this.balls;
-                const g = this.gravity;
-
-                for (let i = balls.length - 1; i >= 0; i--) {
-                    const b = balls[i];
-                    if (b.settled) continue;
-
-                    b.vy += g * dt;
-                    b.x += b.vx * dt;
-                    b.y += b.vy * dt;
-
-                    // 钉子碰撞检测
-                    for (const peg of this.pegs) {
-                        const dx = b.x - peg.x;
-                        const dy = b.y - peg.y;
-                        const dist = Math.sqrt(dx * dx + dy * dy);
-                        const minDist = b.radius + this.pegRadius;
-                        if (dist < minDist) {
-                            const nx = dist > 0 ? dx / dist : 0;
-                            const ny = dist > 0 ? dy / dist : -1;
-                            const overlap = minDist - dist;
-                            b.x += nx * overlap;
-                            b.y += ny * overlap;
-
-                            const goLeft = Math.random() < this.leftProb;
-                            const bounceStrength = 0.4;
-                            if (goLeft) {
-                                b.vx = -Math.abs(b.vy) * bounceStrength - 20;
-                            } else {
-                                b.vx = Math.abs(b.vy) * bounceStrength + 20;
-                            }
-                            b.vy = Math.min(-Math.abs(b.vy) * 0.2, -30);
-                        }
-                    }
-
-                    // 左右墙（外框内壁）
-                    const wallLeft = this.slotLefts[0] + this.ballRadius;
-                    const wallRight = this.slotRights[this.binCount - 1] - this.ballRadius;
-                    if (b.x < wallLeft) {
-                        b.x = wallLeft;
-                        b.vx = Math.abs(b.vx) * 0.4;
-                    }
-                    if (b.x > wallRight) {
-                        b.x = wallRight;
-                        b.vx = -Math.abs(b.vx) * 0.4;
-                    }
-
-                    // 进入收集槽区域后分配堆叠位并平滑归位
-                    if (b.y > this.binTop && b.slot === null) {
-                        // 根据实际槽边界判定落入哪个槽
-                        let enterBin = -1;
-                        for (let j = 0; j < this.binCount; j++) {
-                            if (b.x >= this.slotLefts[j] && b.x < this.slotRights[j]) {
-                                enterBin = j;
-                                break;
-                            }
-                        }
-                        if (enterBin >= 0 && enterBin < this.binCount) {
-                            b.binIndex = enterBin;
-                            b.slot = this.claimSlot(enterBin);
-                            this.binHeights[enterBin]++;
-                        }
-                    }
-                    if (b.slot !== null) {
-                        const slot = b.slot;
-                        // 限制在所在槽的内壁之间，避免穿过分隔板
-                        const innerL = this.slotLefts[b.binIndex] + b.radius;
-                        const innerR = this.slotRights[b.binIndex] - b.radius;
-                        b.vx *= 0.8;
-                        b.vy = Math.min(b.vy, 200);
-                        // 平滑滑向目标球位
-                        b.x += (slot.x - b.x) * 0.12;
-                        if (b.x < innerL) b.x = innerL;
-                        if (b.x > innerR) b.x = innerR;
-
-                        // 落到该球位高度即锁定
-                        if (b.y >= slot.y) {
-                            b.settled = true;
-                            b.vx = 0;
-                            b.vy = 0;
-                            b.x = slot.x;
-                            b.y = slot.y;
-                        }
-                    }
-
-                    // 掉出底部
-                    if (b.y > this.height + 100) {
-                        balls.splice(i, 1);
-                    }
-                }
-            },
-
-            draw() {
-                // 清空 canvas
-                ctx.clearRect(0, 0, this.viewWidth, this.viewHeight);
-
-                // canvas 覆盖整个 wrapper，装置 SVG 只在 board-inner 区域
-                // 变换：先平移到 board-inner 位置，再平移 SVG 居中偏移，再缩放
-                ctx.save();
-                ctx.translate(this.boardOffsetX + this.svgOffsetX, this.boardOffsetY + this.svgOffsetY);
-                ctx.scale(this.svgScale, this.svgScale);
-
-                // 理论曲线（在 canvas 上绘制，SVG 不适合动态曲线）
-                if (this.showTheory) {
-                    this.drawTheoryCurve();
-                }
-
-                // 柱状图
-                if (this.showBars) {
-                    this.drawHistogram();
-                }
-
-                // 小球
-                for (const b of this.balls) {
-                    ctx.beginPath();
-                    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-                    ctx.fillStyle = b.color;
-                    ctx.fill();
-                    ctx.fillStyle = 'rgba(255,255,255,0.5)';
-                    ctx.beginPath();
-                    ctx.arc(b.x - b.radius * 0.3, b.y - b.radius * 0.3, b.radius * 0.35, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-
-                ctx.restore();
-            },
-
-            // 球数 -> 实际堆叠层数（偶数层3球、奇数层2球，每层对5球）
-            pileLayers(count) {
-                if (count <= 0) return 0;
-                let layers = 2 * Math.floor(count / 5);
-                const r = count % 5;
-                if (r > 0) layers += (r <= 3 ? 1 : 2);
-                return layers;
-            },
-
-            drawHistogram() {
-                const rowH = this.ballRadius * 2 * Math.sqrt(3) / 2;
-                // 柱状图在收集槽区域内绘制，柱高=球堆实际层数高度，衬在球堆后方
-                const histBottom = this.floorY - 2;
-
-                for (let i = 0; i < this.binCount; i++) {
-                    const count = this.binHeights[i];
-                    const h = this.pileLayers(count) * rowH;
-                    const x = this.slotLefts[i] + 1;
-                    const w = this.slotWidths[i] - 2;
-                    const y = histBottom - h;
-
-                    const grad = ctx.createLinearGradient(x, y, x, histBottom);
-                    grad.addColorStop(0, '#8B5A2B');
-                    grad.addColorStop(1, '#a0784a');
-                    ctx.fillStyle = grad;
-                    ctx.fillRect(x, y, w, h);
-
-                    if (count > 0) {
-                        ctx.fillStyle = '#2c3e50';
-                        ctx.font = 'bold 13px sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'bottom';
-                        ctx.fillText(count, x + w / 2, y - 2);
-                    }
-                }
-            },
-
-            drawTheoryCurve() {
-                const n = this.rows;
-                const p = this.leftProb;
-                const histBottom = this.floorY - 2;
-                const rowH = this.ballRadius * 2 * Math.sqrt(3) / 2;
-                const total = this.launched;
-
-                ctx.strokeStyle = 'rgba(231, 76, 60, 0.9)';
-                ctx.lineWidth = 3;
-                ctx.setLineDash([8, 5]);
-                ctx.beginPath();
-
-                // 理论曲线横跨第0槽中心到第8槽中心
-                const firstCx = (this.slotLefts[0] + this.slotRights[0]) / 2;
-                const lastCx = (this.slotLefts[this.binCount - 1] + this.slotRights[this.binCount - 1]) / 2;
-
-                for (let k = 0; k <= n; k++) {
-                    const prob = this.binomialPMF(k, n, p);
-                    // 期望球数 -> 连续层数（平均每层2.5球），与实际球堆同尺度
-                    const h = (total * prob / 2.5) * rowH;
-                    // 将 13 个分布点（k=0..12）线性映射到 9 个收集槽的中心连线上
-                    const cx = firstCx + (k / n) * (lastCx - firstCx);
-                    const cy = histBottom - h;
-                    if (k === 0) ctx.moveTo(cx, cy);
-                    else ctx.lineTo(cx, cy);
-                }
-                ctx.stroke();
-                ctx.setLineDash([]);
-
-                // 图例（放在框内左上，避免溢出边框被裁切）
-                ctx.fillStyle = 'rgba(231, 76, 60, 0.9)';
-                ctx.fillRect(25, 25, 16, 4);
-                ctx.fillStyle = '#2c3e50';
-                ctx.font = '14px sans-serif';
-                ctx.textAlign = 'left';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('理论二项分布 B(n=' + n + ', p=' + p.toFixed(2) + ')', 49, 27);
-            },
-
-            binomialPMF(k, n, p) {
-                if (k < 0 || k > n) return 0;
-                let logComb = 0;
-                for (let i = 1; i <= k; i++) {
-                    logComb += Math.log(n - k + i) - Math.log(i);
-                }
-                const logP = logComb + k * Math.log(p) + (n - k) * Math.log(1 - p);
-                return Math.exp(logP);
-            }
-        };
-
-        // ============ 统计更新 ============
-        function updateStats() {
-            dom.statLaunched.textContent = board.launched;
-            dom.statActive.textContent = board.balls.filter(function (b) { return !b.settled; }).length;
-            dom.statMaxBin.textContent = Math.max.apply(null, [0].concat(board.binHeights));
-
-            if (board.launched > 0) {
-                let sum = 0;
-                let total = 0;
-                for (let i = 0; i < board.binCount; i++) {
-                    sum += i * board.binHeights[i];
-                    total += board.binHeights[i];
-                }
-                dom.statMean.textContent = total > 0 ? (sum / total).toFixed(2) : '—';
-            } else {
-                dom.statMean.textContent = '—';
-            }
-        }
-
-        // ============ 动画循环 ============
-        let animTimer = null;
-
-        function startAnimation() {
-            if (animTimer !== null) return;
-            let lastTime = performance.now();
-            animTimer = setInterval(function () {
-                try {
-                    const now = performance.now();
-                    const dt = Math.min(0.05, (now - lastTime) / 1000);
-                    lastTime = now;
-                    board.update(dt);
-                    board.draw();
-                    updateStats();
-                } catch(e) {
-                    console.error('[GaltonBoard] ANIMATE ERROR:', e);
-                    console.error(e.stack);
-                }
-            }, 16);
-        }
-
-        function stopAnimation() {
-            if (animTimer !== null) {
-                clearInterval(animTimer);
-                animTimer = null;
-            }
-        }
-
-        // ============ 事件绑定 ============
-        function bindEvents() {
-            dom.btnLaunch.addEventListener('click', function () {
-                board.launchOneBall();
-            });
-
-            dom.btnBatch.addEventListener('click', function () {
-                for (let i = 0; i < 100; i++) {
-                    setTimeout(function () { board.launchOneBall(); }, i * 15);
-                }
-            });
-
-            dom.btnPause.addEventListener('click', function () {
-                board.paused = !board.paused;
-                this.textContent = board.paused ? '▶ 继续' : '⏸ 暂停 / 继续';
-            });
-
-            dom.btnReset.addEventListener('click', function () {
-                board.reset();
-            });
-
-            dom.autoLaunch.addEventListener('change', function () {
-                setupAutoLaunch();
-            });
-
-            dom.showTheory.addEventListener('change', function () { board.showTheory = this.checked; });
-            dom.showBars.addEventListener('change', function () { board.showBars = this.checked; });
-        }
-
-        function setupAutoLaunch() {
-            if (board.autoLaunchInterval) {
-                clearInterval(board.autoLaunchInterval);
-                board.autoLaunchInterval = null;
-            }
-            if (dom.autoLaunch.checked) {
-                var interval = 1000 / board.autoLaunchRate;
-                board.autoLaunchInterval = setInterval(function () {
-                    if (!board.paused) board.launchOneBall();
-                }, interval);
-            }
-        }
-
-        // ============ 启动 ============
-        function init() {
-            board.buildPegs();
-            // 根据碰撞钉坐标动态生成 SVG 钉子圆，确保视觉与碰撞完全对齐
-            const pegGroup = dom.svg.querySelector('#peg-group');
-            const SVG_NS = 'http://www.w3.org/2000/svg';
-            for (const p of board.pegs) {
-                const c = document.createElementNS(SVG_NS, 'circle');
-                c.setAttribute('cx', p.x.toFixed(1));
-                c.setAttribute('cy', p.y.toFixed(1));
-                c.setAttribute('r', '8');
-                c.setAttribute('class', 'c');
-                pegGroup.appendChild(c);
-            }
-            // 强制同步复选框初始状态（避免浏览器恢复历史勾选状态）
-            dom.showTheory.checked = board.showTheory;
-            dom.showBars.checked = board.showBars;
-            resizeCanvas();
-            bindEvents();
-            startAnimation();
-        }
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', init);
-        } else {
-            init();
-        }
-
-        window.addEventListener('resize', function () {
-            resizeCanvas();
-        });
-
-    })();
-    </script>
+<header><div class="frame top">
+ <div class="brand"><svg width="38" height="38" viewBox="0 0 46 46" fill="none" stroke="#0b7969" stroke-width="2.2"><ellipse rx="10" ry="22" cx="23" cy="23" transform="rotate(50 23 23)"/><ellipse rx="10" ry="22" cx="23" cy="23" transform="rotate(-50 23 23)"/><circle cx="23" cy="23" r="4.1" fill="#0b7969"/><circle cx="40" cy="34" r="4.2" fill="#ed9653" stroke="#fff" stroke-width="1.3"/></svg>物理实验室</div>
+ <button id="menu" class="soft" data-i="grid" hidden>实验目录</button>
+ <div class="push"></div>
+ <button id="logs" data-i="book" title="查看实验记录">记录表<span id="count" hidden>0</span></button>
+ <button id="wide" data-i="full" title="投屏演示" aria-label="投屏演示">投屏</button>
+</div></header>
+<main class="frame">
+ <section class="heading"><div><div class="titleline"><h1></h1><span id="category"></span></div><p id="question"></p></div>
+ <div class="sequence" hidden><button id="prev" aria-label="上一个实验" data-i="prev"></button><span id="position"></span><button id="next" aria-label="下一个实验" data-i="next"></button></div>
+ </section>
+ <div class="desk">
+ <section class="display">
+  <div class="plot"><canvas id="screen" width="900" height="530" role="img"></canvas></div>
+  <div id="values"></div>
+  <div class="transport"><button id="play" title="播放或暂停（空格键）" aria-label="播放"></button><button class="step" id="begin" data-i="start" title="回到起点" aria-label="回到起点"></button><button class="step" id="frame" data-i="frame" title="向前一帧" aria-label="向前一帧"></button><input type="range" id="time" aria-label="演示进度" min="0" max="1000" step="1" value="0"><output id="clock"></output><button id="rate" title="更改播放倍速" aria-label="更改播放倍速">1×</button></div>
+ </section>
+ <aside>
+  <div class="sidehead"><h2>实验参数</h2><button id="reset" data-i="reset">重置</button></div>
+  <div id="controls"></div>
+  <div id="checks"></div>
+  <div class="cases"><h3>对比情景</h3><div id="presets"></div></div>
+  <button id="record" class="primary" data-i="add">记录本次数据</button>
+ </aside>
+ </div>
+ <section class="notes"><div><h2><span data-i="target"></span>动手试一试</h2><p id="task"></p></div>
+ <div><h2><span data-i="fx"></span>物理关系</h2><div id="formula"></div><details><summary>查看原理与模型假设</summary><p id="model"></p></details></div>
+ </section>
+ <footer><span>物理实验室</span><span id="keyTip">空格键播放或暂停　·　方向键逐帧观察</span><button id="saveLab" data-i="download">保存本实验 HTML</button></footer>
+</main>
+<button id="exit" aria-label="退出投屏" data-i="exit">退出投屏</button>
+<dialog id="chooser"><div class="dhead"><h2>实验目录</h2><button aria-label="关闭目录" data-i="close" data-close></button></div><div id="options"></div></dialog>
+<dialog id="data"><div class="dhead"><h2>实验记录</h2><button aria-label="关闭记录表" data-i="close" data-close></button></div>
+<p id="subject"></p>
+<div class="scroller"><table></table></div><div id="empty">点击“记录本次数据”，保存当前参数和画面读数。</div>
+<div class="dfoot"><button id="clear">清空本实验记录</button><button id="csv" data-i="download" class="primary">导出 CSV</button></div>
+<p class="hint">记录仅保存在当前页面中。关闭或刷新前请导出数据。</p></dialog>
+<div id="toast" role="status"></div>
+<script id="engine">'use strict';
+const INK='#eef6fc',DIM='#a2bdcd',MINT='#57dfc0',SKY='#76bcff',GOLD='#ffc16c',CORAL='#ff897f',LILAC='#b3a0ff',GRID='#284456',BG='#0b2130',TAU=2*Math.PI;
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+const fmt=(x,n=2)=>Math.abs(x)<0.5*Math.pow(10,-n)?(0).toFixed(n):Number(x).toFixed(n);
+const labs=[];function register(l){labs.push(l)}
+function line(g,x1,y1,x2,y2,color=INK,width=2,dash=[]){
+ g.beginPath();g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);
+}
+function arrow(g,x1,y1,x2,y2,color=INK,width=3,tip=12){
+ const a=Math.atan2(y2-y1,x2-x1),d=Math.hypot(y2-y1,x2-x1);if(d<0.6)return;
+ tip=Math.min(tip,d*.8);const dx=tip*Math.cos(a),dy=tip*Math.sin(a);
+ line(g,x1,y1,x2-dx*.64,y2-dy*.64,color,width);
+ g.fillStyle=color;g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-dx+dy*.48,y2-dy-dx*.48);g.lineTo(x2-.76*dx,y2-.76*dy);g.lineTo(x2-dx-dy*.48,y2-dy+dx*.48);g.closePath();g.fill();
+}
+function dot(g,x,y,r,fill,stroke=null,lw=2){
+ g.beginPath();g.arc(x,y,Math.max(0,r),0,TAU);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}
+}
+function txt(g,str,x,y,color=INK,size=20,align='center',weight=500){
+ g.font=weight+' '+size+'px "Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillStyle=color;g.fillText(str,x,y)
+}
+function box(g,x,y,w,h,r,fill,stroke=null,lw=1){
+ g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}
+}
+function path(g,arr,color=INK,lw=2,dash=[]){if(!arr.length)return;g.beginPath();g.strokeStyle=color;g.lineWidth=lw;g.setLineDash(dash);g.moveTo(...arr[0]);for(let i=1;i<arr.length;i++)g.lineTo(...arr[i]);g.stroke();g.setLineDash([])}
+function board(g){
+ const p=g.createLinearGradient(0,0,900,530);p.addColorStop(0,'#102e3e');p.addColorStop(1,'#091e2c');g.fillStyle=p;g.fillRect(0,0,900,530);
+ for(let x=0;x<=900;x+=30)line(g,x,0,x,530,'#739cb612',1);
+ for(let y=0;y<=530;y+=30)line(g,0,y,900,y,'#739cb612',1);
+ g.lineJoin='round';g.lineCap='round';
+}</script>
+<script id="experiments">(()=>{
+ // A separate reproducible random stream for each ball and row.
+ function sample(ball,row){
+  let a=(Math.imul(ball+1,0x7feb352d)+Math.imul(row+3,0x9e3779b1))|0;
+  a=Math.imul(a^(a>>>16),0x21f0aaad);
+  a=Math.imul(a^(a>>>15),0x735a2d97);
+  return ((a^(a>>>15))>>>0)/4294967296;
+ }
+ register({
+  id:'50',title:'伽尔顿板',cat:'热学与统计',
+  question:'小球每次随机偏转，落点会有规律吗？',
+  controls:[['n','钉板行数',4,12,1,10,'行'],['p','向右的概率',0.15,0.85,0.05,0.5,''],['count','投放总数',50,1000,50,400,'颗']],
+  toggles:[['theory','理论概率',true],['trail','首球路径',true]],
+  presets:[['少量投球',{count:50}],['大量投球',{count:1000}],['向右偏置',{p:0.7,count:800}]],
+  formula:'P(K=k) = C(n,k) pᵏ (1−p)ⁿ⁻ᵏ',
+  try:'先投 50 颗，再投 1000 颗，比较各槽频率和理论概率。把向右的概率调到 0.7，峰值会往哪边移？',
+  model:'每颗球在每行独立向右或向左偏转一次。向右次数 K 服从二项分布，均值为 np。球数增加时，各槽频率通常更接近理论概率，回放采用同一组伪随机数。',
+  duration:()=>10, at:0.68, speed:1,
+  draw(g,s,t){
+   const {n,p,count}=s,first=72,last=306,dy=(last-first)/n,step=Math.min(117,764/(n+1));
+   const x=(i,k)=>450+(k-i/2)*step,y=i=>first+i*dy;
+   const left=x(n,0)-step/2,right=x(n,n)+step/2;
+   const bins=Array(n+1).fill(0),prob=[Math.pow(1-p,n)];
+   for(let k=1;k<=n;k++)prob[k]=prob[k-1]*(n+1-k)/k*p/(1-p);
+   const started=clamp(1+Math.floor(t*(count-1)/8+1e-7),0,count);
+   const landed=clamp(1+Math.floor((t-2)*(count-1)/8+1e-7),0,count);
+   let total=0;
+   for(let j=0;j<landed;j++){
+    let k=0;
+    for(let i=0;i<n;i++)k+=+(sample(j,i)<p);
+    bins[k]++;total+=k;
+   }
+   const freq=bins.map(v=>landed?v/landed:0);
+   const max=Math.max(...freq,...prob,0.2)*1.08;
+   const floor=449,top=v=>floor-127*v/max;
+   // Silhouette of the hopper and two guide rails.
+   g.save();
+   const tint=g.createLinearGradient(0,first,0,last);
+   tint.addColorStop(0,'rgba(121,184,223,.17)');tint.addColorStop(1,'rgba(96,146,184,.04)');
+   g.beginPath();g.moveTo(432,first-16);g.lineTo(left,last);g.lineTo(right,last);g.lineTo(468,first-16);g.closePath();g.fillStyle=tint;g.fill();
+   for(const d of [-1,1])path(g,[[450+38*d,24],[450+10*d,43],[450+10*d,54],[d===-1?left:right,last]],'#506f82',2.2);
+   dot(g,450,29,5.5,GOLD);
+   dot(g,450,44,4.5,GOLD);
+   box(g,30,28,19,14,3,MINT);
+   txt(g,'实测频率',60,35,INK,19,'left');
+   if(s.theory){
+    line(g,169,35,200,35,GOLD,2,[5,4]);dot(g,185,35,4.5,GOLD);
+    txt(g,'理论概率',212,35,INK,19,'left');
+   }
+   txt(g,'已入槽  '+landed+' / '+count,870,35,INK,20,'right',600);
+   txt(g,'向左  '+fmt(1-p,2),187,102,DIM,20);
+   txt(g,'向右  '+fmt(p,2),713,102,DIM,20);
+   for(let k=0;k<=n+1;k++){
+    const xx=left+k*step;
+    line(g,xx,last,xx,floor,'#345369',1.5);
+    dot(g,xx,last,2.4,'#52748a');
+   }
+   line(g,left,floor,right,floor,DIM,1.5);
+   const bar=g.createLinearGradient(0,320,0,floor);
+   bar.addColorStop(0,'#74edd1');bar.addColorStop(1,'#26877f');
+   let theory=[];
+   for(let k=0;k<=n;k++){
+    const xx=x(n,k),h=floor-top(freq[k]),w=step*.74;
+    if(h>0)box(g,xx-w/2,floor-h,w,h,Math.min(4,h/2),bar);
+    txt(g,String(k),xx,469,DIM,18);
+    theory.push([xx,top(prob[k])]);
+   }
+   if(s.theory){
+    path(g,theory,GOLD,2.5,[6,5]);
+    for(const [xx,yy] of theory)dot(g,xx,yy,4.8,GOLD,BG,1.5);
+   }
+   txt(g,'向右偏转次数  k',450,501,INK,19);
+   for(let i=0;i<n;i++)for(let k=0;k<=i;k++){
+    dot(g,x(i,k),y(i),4.6,'#86a8bd','#1d394d',1.5);
+    dot(g,x(i,k)-1.2,y(i)-1.4,1.65,'#deeff8');
+   }
+   function falling(j,mark){
+    const z=clamp((t-8*j/(count-1))/2,0,1)*(n+1)-1;
+    let k=0,xx=450,yy=47;
+    const pts=[[450,47]];
+    if(z<0)yy+=((z+1)**2)*(first-55);
+    else{
+     pts.push([450,y(0)-8]);
+     for(let i=0;i<n;i++){
+      const next=k+ +(sample(j,i)<p),u=clamp(z-i,0,1);
+      xx=x(i,k)+(x(i+1,next)-x(i,k))*u;
+      yy=y(i)-8+dy*(.45*u+.55*u*u);
+      pts.push([xx,yy]);
+      if(u<1)break;
+      k=next;
+     }
+    }
+    if(mark){
+     path(g,pts,GOLD,3.1);
+     if(t>=2)return;dot(g,xx,yy,11,'rgba(255,193,108,.19)');
+     dot(g,xx,yy,5.8,GOLD,'#fff2d6',1.4);
+    }else dot(g,xx,yy,3.6,'rgba(93,234,207,.82)');
+   }
+   const focus=0;
+   for(let j=landed;j<started;j++)if(!s.trail||j!==focus)falling(j,false);
+   if(s.trail)falling(focus,true);
+   g.restore();
+   return [['入槽小球',String(landed),'颗',MINT],['实测均值',landed?fmt(total/landed,2):'—','次',SKY],['理论均值',fmt(n*p,2),'次',GOLD]];
+  }
+ });
+})();</script>
+<script id="studio">(()=>{
+ const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+ const art={
+ grid:'<rect x="3" y="3" height="7" width="7" rx="1"/><rect x="14" y="3" height="7" width="7" rx="1"/><rect x="3" y="14" height="7" width="7" rx="1"/><rect x="14" y="14" height="7" width="7" rx="1"/>',
+ full:'<path d="M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6"/>',
+ exit:'<path d="M9 3v6H3M15 3v6h6M3 15h6v6M15 21v-6h6"/>',
+ add:'<path d="M12 4v16M4 12h16"/>',
+ book:'<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M10 8h6M10 12h4"/>',
+ play:'<path d="M6 4L20 12 6 20Z" fill="currentColor"/>',
+ pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+ start:'<path d="M5 5v14M19 5L9 12l10 7Z" fill="currentColor"/>',
+ frame:'<path d="M19 5v14M5 5l10 7L5 19Z" fill="currentColor"/>',
+ prev:'<path d="m15 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>',
+ reset:'<path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/>',
+ download:'<path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M23 12h-4M12 23v-4M1 12h4"/>',
+ fx:'<path d="M5 20q4 1 5-8t5-8M6 10h8M14 13l6 7M20 13l-6 7"/>',
+ close:'<path d="M5 5l14 14M19 5 5 19"/>'
+ };
+ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" width="21" height="21" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9">'+art[k]+'</svg>';
+ const canvas=$('#screen'),g=canvas.getContext('2d'),timeline=$('#time'),dlg=$('#data'),chooser=$('#chooser');
+ const records=new Map(),single=labs.length===1,states={},rates=[1,1.5,2,.25,.5,.75];
+ let previewFrame=true,lab,s,progress,playing=false,request=0,last,index,readouts,rate=0,msgId,taps=0;
+ const defaultS=l=>Object.fromEntries([...l.controls.map(a=>[a[0],a[5]]),...l.toggles.map(a=>[a[0],a[2]])]);
+ const speedUnit=()=>lab.unit||'s';
+ const isDemo=()=>['29','40','50','52','54','55'].includes(lab.id);
+ const timeText=()=>isDemo()?Math.round(progress*100)+'%':lab.id==='28'?fmt(progress*lab.duration(s)*1000,2)+' ms':fmt(progress*lab.duration(s),lab.unit?2:3)+' '+speedUnit();
+ const clockTitle=()=>isDemo()?'演示进度':'物理时间';
+ const number=(n,step)=>Number(n.toFixed((String(step).split('.')[1]||'').length));
+ const paint=el=>el.style.setProperty('--pct',((el.value-el.min)/(el.max-el.min)*100)+'%');
+ function say(msg){const toast=$('#toast');toast.textContent=msg;toast.classList.add('on');clearTimeout(msgId);msgId=setTimeout(()=>toast.classList.remove('on'),2300)}
+ $$('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)));
+ $$('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close());
+ [dlg,chooser].forEach(d=>{d.onclick=e=>{if(e.target===d){let r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}});
+ function render(l,ctx,state,p){
+  ctx.save();ctx.setTransform(ctx.canvas.width/900,0,0,ctx.canvas.height/530,0,0);board(ctx);
+  const r=l.draw(ctx,state,l.duration(state)*p);ctx.restore();return r;
+ }
+ function redraw(){
+  const r=render(lab,g,s,progress);
+  if(!readouts||r.some((a,i)=>a[0]!==readouts[i][0]||a[3]!==readouts[i][3])){
+   $('#values').innerHTML=r.map(([name,v,unit,color])=>`<div class="stat" style="--tone:${color}"><div class="slabel">${name}</div><div class="metric"><span></span><small></small></div></div>`).join('');
+   readouts=null;
+  }
+  const display=$('#values').children;
+  r.forEach(([name,v,u],i)=>{
+   const inner=display[i].lastElementChild;
+   if(!readouts||v!==readouts[i][1])inner.firstElementChild.textContent=v;
+   if(!readouts||u!==readouts[i][2])inner.lastElementChild.textContent=u;
+  });
+  readouts=r;
+  timeline.value=Math.round(progress*1000);paint(timeline);$('#clock').textContent=timeText();timeline.setAttribute('aria-valuetext',timeText());
+ }
+ function size(){
+  const width=canvas.clientWidth;
+  const magnify=Math.min(2,Math.max(1,Math.min(width/900,canvas.clientHeight/530)*(window.devicePixelRatio||1)));
+  canvas.width=Math.round(900*magnify);canvas.height=Math.round(530*magnify);redraw();
+ }
+ function btn(){
+  $('#play').title=previewFrame?'从头播放（空格键）':'播放或暂停（空格键）';$('#play').innerHTML=icon(playing?'pause':progress>=1?'reset':'play');
+  $('#play').setAttribute('aria-label',playing?'暂停':progress>=1?'重播':'播放');
+ }
+ function stop(){playing=false;cancelAnimationFrame(request);btn()}
+ function tick(now){
+  if(!playing)return;
+  const dt=clamp((now-last)/1000,0,.08);last=now;
+  progress+=dt*(lab.speed||1)*rates[rate]/lab.duration(s);
+  if(progress>=1){if(lab.loop)progress%=1;else{progress=1;stop()}}
+  redraw();if(playing)request=requestAnimationFrame(tick);
+ }
+ function play(){
+  if(playing){stop();return}
+  if(progress>=1||previewFrame)progress=0;previewFrame=false;
+  playing=true;last=performance.now();btn();request=requestAnimationFrame(tick)
+ }
+ function seek(p){previewFrame=false;progress=clamp(p,0,1);stop();redraw()}
+ $('#play').onclick=play;$('#begin').onclick=()=>seek(0);$('#frame').onclick=()=>seek(progress+.01);
+ $('#rate').onclick=()=>{rate=(rate+1)%rates.length;$('#rate').textContent=rates[rate]+'×'};
+ timeline.oninput=()=>seek(timeline.value/1000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+ function sync(){
+  for(const [id,name,min,max,step,def,unit,names] of lab.controls){
+   const el=$('#p_'+id);el.value=s[id];paint(el);
+   const show=names?names[s[id]]:number(s[id],step);$('#o_'+id).innerHTML=show+(unit?' <small>'+unit+'</small>':'');el.setAttribute('aria-valuetext',show+' '+unit);
+  }
+  for(const [id] of lab.toggles)$('#p_'+id).checked=s[id];
+  lab.presets.forEach((p,i)=>{
+   const a=Object.assign(defaultS(lab),p[1]);
+   $('#preset'+i).setAttribute('aria-pressed',Object.keys(a).every(k=>a[k]===s[k]));
+  });
+ }
+ function params(){
+  $('#controls').innerHTML=lab.controls.map(([id,name,min,max,step])=>`<label><span class="row">${name}<output id="o_${id}" for="p_${id}"></output></span><input id="p_${id}" aria-label="${name}" type="range" min="${min}" max="${max}" step="${step}"></label>`).join('');
+  $('#checks').innerHTML=lab.toggles.map(([id,name])=>`<label><input id="p_${id}" type="checkbox">${name}</label>`).join('');
+  for(const [id,,, ,step] of lab.controls)$('#p_'+id).oninput=e=>{s[id]=number(+e.target.value,step);sync();redraw()};
+  for(const [id] of lab.toggles)$('#p_'+id).onchange=e=>{s[id]=e.target.checked;sync();redraw()};
+  $('#presets').innerHTML=lab.presets.map(([name],i)=>`<button id="preset${i}">${name}</button>`).join('');
+  lab.presets.forEach(([name,values],i)=>$('#preset'+i).onclick=()=>{s=Object.assign(defaultS(lab),values);sync();seek(lab.at);previewFrame=true;btn()});
+  sync();
+ }
+ $('#reset').onclick=()=>{s=defaultS(lab);rate=0;$('#rate').textContent='1×';sync();seek(0)};
+ function cursor(e){
+  const rect=canvas.getBoundingClientRect(),scale=Math.min(rect.width/900,rect.height/530);
+  let x=(e.clientX-rect.left-rect.width/2)/scale+450;
+  s.cursor=number(clamp((x-203)/30,0,21),.01);sync();redraw();
+ }
+ canvas.onpointerdown=e=>{if(lab.id!=='29')return;canvas.setPointerCapture(e.pointerId);cursor(e)};
+ canvas.onpointermove=e=>{if(lab.id==='29'&&canvas.hasPointerCapture(e.pointerId))cursor(e)};
+ function count(){const n=records.get(lab.id).length;$('#count').hidden=!n;$('#count').textContent=n;$('#record').title='记录本次数据，已记录 '+n+' 组'}
+ function swap(i){
+  if(i<0||i>=labs.length)i=0;
+  if(lab){stop();states[lab.id]={s,progress,rate,previewFrame}}
+  index=i;lab=labs[index];
+  if(!records.has(lab.id))records.set(lab.id,[]);
+  previewFrame=states[lab.id]?.previewFrame??true;s=states[lab.id]?.s||defaultS(lab);progress=states[lab.id]?.progress??lab.at;rate=states[lab.id]?.rate??0;readouts=null;
+  $('h1').textContent=lab.title;$('#question').textContent=lab.question;$('#category').textContent=lab.cat;
+  document.title=lab.title+' · 物理实验室';$('#task').textContent=lab.try;$('#formula').textContent=lab.formula;$('#model').textContent=lab.model;
+  $('#rate').textContent=rates[rate]+'×';$('details').open=false;
+  $('#position').textContent=String(index+1).padStart(2,'0')+' / '+labs.length;
+  $('#menu').hidden=$('.sequence').hidden=single;$('#prev').disabled=index===0;$('#next').disabled=index===labs.length-1;
+  $('#clock').title=clockTitle();canvas.setAttribute('aria-label',lab.title+'，'+lab.question);
+  canvas.classList.toggle('cursor',lab.id==='29');$('#saveLab').hidden=single;
+  params();btn();size();count();
+ }
+ const route=()=>{swap(labs.findIndex(l=>l.id===location.hash.slice(1)));window.scrollTo(0,0)};
+ function openLab(i){if(chooser.open)chooser.close();if(i>=0&&i<labs.length&&i!==index)location.hash=labs[i].id}
+ $('#prev').onclick=()=>openLab(index-1);$('#next').onclick=()=>openLab(index+1);
+ window.addEventListener('hashchange',route);
+ $('#menu').onclick=()=>{
+  stop();
+  const options=$('#options');
+  if(!options.children.length)labs.forEach((l,i)=>{
+   const item=document.createElement('button');item.innerHTML='<canvas width="360" height="212" aria-hidden="true"></canvas><small>'+l.cat+'</small><b>'+l.title+'</b>';
+   render(l,item.firstChild.getContext('2d'),defaultS(l),l.at);item.onclick=()=>openLab(i);
+   options.append(item)
+  });
+  Array.from(options.children).forEach((el,i)=>{el.classList.toggle('active',i===index);el.setAttribute('aria-current',i===index?'true':'false')});
+  chooser.showModal();options.children[index].focus();
+ };
+ $('#record').onclick=()=>{
+  const rows=records.get(lab.id);stop();
+  const row=[[clockTitle(),timeText()]];
+  for(const [id,name,,,step,,unit,names] of lab.controls)row.push([name,names?names[s[id]]:number(s[id],step)+(unit?' '+unit:'')]);
+  for(const [id,name] of lab.toggles)if(['neg','out'].includes(id))row.push([name,s[id]?'是':'否']);
+  for(const [name,n,u] of readouts)if(!row.some(([k])=>k===name))row.push([name,n+(u?' '+u:'')]);
+  if(lab.stats)row.push(...lab.stats(s,lab.duration(s)*progress));
+  rows.push(row);count();say('已记录第 '+rows.length+' 组数据');
+ };
+ function showData(){
+  const list=records.get(lab.id);$('#subject').textContent=lab.title+'　·　'+list.length+' 组数据';
+  $('#empty').hidden=!!list.length;$('#csv').disabled=$('#clear').disabled=!list.length;
+  $('table').innerHTML=list.length?
+   '<thead><tr><th>序号</th>'+list[0].map(x=>'<th>'+x[0]+'</th>').join('')+'</tr></thead><tbody>'+list.map((row,j)=>'<tr><td>'+(j+1)+'</td>'+row.map(x=>'<td>'+x[1]+'</td>').join('')+'</tr>').join('')+'</tbody>':'';
+  taps=0;$('#clear').textContent='清空本实验记录'
+ }
+ $('#logs').onclick=()=>{stop();showData();dlg.showModal()};
+ $('#clear').onclick=()=>{if(!taps){taps=1;$('#clear').textContent='再次点击确认清空';return}records.set(lab.id,[]);count();showData()};
+ function download(body,type,name){
+  const url=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }
+ function csvText(rows){
+  const parts=v=>String(v).trim().replace(/^−/,'-').match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*(.*)$/);
+  const units=rows[0].map((e,k)=>{
+   const p=rows.map(row=>parts(row[k][1])).filter(Boolean);
+   if(p.length&&p.every(pair=>pair[2]===p[0][2]))return p[0][2];
+   return '';
+  });
+  const header=['序号',...rows[0].map((a,i)=>a[0]+(units[i]?' ('+units[i]+')':''))];
+  const lines=[header,...rows.map((row,n)=>[n+1,...row.map((pair,k)=>{
+   const raw=pair[1],v=parts(raw);
+   if(v&&v[2]===units[k])return v[1].replace(/^\+/,'');
+   return raw==='—'?'':String(raw);
+  })])];
+  return '\ufeff'+lines.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ }
+ $('#csv').onclick=()=>download(csvText(records.get(lab.id)),'text/csv;charset=utf-8',lab.title+'-实验记录.csv');
+ function lessonFile(i){
+  const template="\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-CN\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n\u003cmeta name=\"theme-color\" content=\"#f4f7f8\">\n\u003ctitle>\u005f\u005fTITLE\u005f\u005f\u003c/title>\n\u003cstyle id=\"labCSS\">\u005f\u005fCSS\u005f\u005f\u003c/style>\n\u003c/head>\n\u003cbody>\n\u003cheader>\u003cdiv class=\"frame top\">\n \u003cdiv class=\"brand\">\u003csvg width=\"38\" height=\"38\" viewBox=\"0 0 46 46\" fill=\"none\" stroke=\"#0b7969\" stroke-width=\"2.2\">\u003cellipse rx=\"10\" ry=\"22\" cx=\"23\" cy=\"23\" transform=\"rotate(50 23 23)\"/>\u003cellipse rx=\"10\" ry=\"22\" cx=\"23\" cy=\"23\" transform=\"rotate(-50 23 23)\"/>\u003ccircle cx=\"23\" cy=\"23\" r=\"4.1\" fill=\"#0b7969\"/>\u003ccircle cx=\"40\" cy=\"34\" r=\"4.2\" fill=\"#ed9653\" stroke=\"#fff\" stroke-width=\"1.3\"/>\u003c/svg>物理实验室\u003c/div>\n \u003cbutton id=\"menu\" class=\"soft\" data-i=\"grid\" hidden>实验目录\u003c/button>\n \u003cdiv class=\"push\">\u003c/div>\n \u003cbutton id=\"logs\" data-i=\"book\" title=\"查看实验记录\">记录表\u003cspan id=\"count\" hidden>0\u003c/span>\u003c/button>\n \u003cbutton id=\"wide\" data-i=\"full\" title=\"投屏演示\" aria-label=\"投屏演示\">投屏\u003c/button>\n\u003c/div>\u003c/header>\n\u003cmain class=\"frame\">\n \u003csection class=\"heading\">\u003cdiv>\u003cdiv class=\"titleline\">\u003ch1>\u003c/h1>\u003cspan id=\"category\">\u003c/span>\u003c/div>\u003cp id=\"question\">\u003c/p>\u003c/div>\n \u003cdiv class=\"sequence\" hidden>\u003cbutton id=\"prev\" aria-label=\"上一个实验\" data-i=\"prev\">\u003c/button>\u003cspan id=\"position\">\u003c/span>\u003cbutton id=\"next\" aria-label=\"下一个实验\" data-i=\"next\">\u003c/button>\u003c/div>\n \u003c/section>\n \u003cdiv class=\"desk\">\n \u003csection class=\"display\">\n  \u003cdiv class=\"plot\">\u003ccanvas id=\"screen\" width=\"900\" height=\"530\" role=\"img\">\u003c/canvas>\u003c/div>\n  \u003cdiv id=\"values\">\u003c/div>\n  \u003cdiv class=\"transport\">\u003cbutton id=\"play\" title=\"播放或暂停（空格键）\" aria-label=\"播放\">\u003c/button>\u003cbutton class=\"step\" id=\"begin\" data-i=\"start\" title=\"回到起点\" aria-label=\"回到起点\">\u003c/button>\u003cbutton class=\"step\" id=\"frame\" data-i=\"frame\" title=\"向前一帧\" aria-label=\"向前一帧\">\u003c/button>\u003cinput type=\"range\" id=\"time\" aria-label=\"演示进度\" min=\"0\" max=\"1000\" step=\"1\" value=\"0\">\u003coutput id=\"clock\">\u003c/output>\u003cbutton id=\"rate\" title=\"更改播放倍速\" aria-label=\"更改播放倍速\">1×\u003c/button>\u003c/div>\n \u003c/section>\n \u003caside>\n  \u003cdiv class=\"sidehead\">\u003ch2>实验参数\u003c/h2>\u003cbutton id=\"reset\" data-i=\"reset\">重置\u003c/button>\u003c/div>\n  \u003cdiv id=\"controls\">\u003c/div>\n  \u003cdiv id=\"checks\">\u003c/div>\n  \u003cdiv class=\"cases\">\u003ch3>对比情景\u003c/h3>\u003cdiv id=\"presets\">\u003c/div>\u003c/div>\n  \u003cbutton id=\"record\" class=\"primary\" data-i=\"add\">记录本次数据\u003c/button>\n \u003c/aside>\n \u003c/div>\n \u003csection class=\"notes\">\u003cdiv>\u003ch2>\u003cspan data-i=\"target\">\u003c/span>动手试一试\u003c/h2>\u003cp id=\"task\">\u003c/p>\u003c/div>\n \u003cdiv>\u003ch2>\u003cspan data-i=\"fx\">\u003c/span>物理关系\u003c/h2>\u003cdiv id=\"formula\">\u003c/div>\u003cdetails>\u003csummary>查看原理与模型假设\u003c/summary>\u003cp id=\"model\">\u003c/p>\u003c/details>\u003c/div>\n \u003c/section>\n \u003cfooter>\u003cspan>物理实验室\u003c/span>\u003cspan id=\"keyTip\">空格键播放或暂停　·　方向键逐帧观察\u003c/span>\u003cbutton id=\"saveLab\" data-i=\"download\">保存本实验 HTML\u003c/button>\u003c/footer>\n\u003c/main>\n\u003cbutton id=\"exit\" aria-label=\"退出投屏\" data-i=\"exit\">退出投屏\u003c/button>\n\u003cdialog id=\"chooser\">\u003cdiv class=\"dhead\">\u003ch2>实验目录\u003c/h2>\u003cbutton aria-label=\"关闭目录\" data-i=\"close\" data-close>\u003c/button>\u003c/div>\u003cdiv id=\"options\">\u003c/div>\u003c/dialog>\n\u003cdialog id=\"data\">\u003cdiv class=\"dhead\">\u003ch2>实验记录\u003c/h2>\u003cbutton aria-label=\"关闭记录表\" data-i=\"close\" data-close>\u003c/button>\u003c/div>\n\u003cp id=\"subject\">\u003c/p>\n\u003cdiv class=\"scroller\">\u003ctable>\u003c/table>\u003c/div>\u003cdiv id=\"empty\">点击“记录本次数据”，保存当前参数和画面读数。\u003c/div>\n\u003cdiv class=\"dfoot\">\u003cbutton id=\"clear\">清空本实验记录\u003c/button>\u003cbutton id=\"csv\" data-i=\"download\" class=\"primary\">导出 CSV\u003c/button>\u003c/div>\n\u003cp class=\"hint\">记录仅保存在当前页面中。关闭或刷新前请导出数据。\u003c/p>\u003c/dialog>\n\u003cdiv id=\"toast\" role=\"status\">\u003c/div>\n\u003cscript id=\"engine\">\u005f\u005fBASE\u005f\u005f\u003c/script>\n\u003cscript id=\"experiments\">\u005f\u005fLABS\u005f\u005f\u003c/script>\n\u003cscript id=\"studio\">\u005f\u005fSTUDIO\u005f\u005f\u003c/script>\n\u003c/body>\n\u003c/html>";
+  const source=$('#experiments').textContent.split('/* NEXT-LAB */')[i].trim();
+  return template.replace('__TI'+'TLE__',()=>labs[i].title+' · 物理实验室').replace('__C'+'SS__',()=>$('#labCSS').textContent).replace('__BA'+'SE__',()=>$('#engine').textContent).replace('__LA'+'BS__',()=>source).replace('__STU'+'DIO__',()=>$('#studio').textContent);
+ }
+ $('#saveLab').onclick=()=>download(lessonFile(index),'text/html;charset=utf-8',lab.title+'.html');
+ function present(flag){document.body.classList.toggle('present',flag);requestAnimationFrame(size)}
+ $('#wide').onclick=async()=>{
+   present(true);try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch{}
+ };
+ $('#exit').onclick=()=>{present(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)present(false)});
+ document.addEventListener('keydown',e=>{
+  if(chooser.open||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Escape'&&document.body.classList.contains('present')){$('#exit').click();return}
+  if(e.target.closest('input,summary,button'))return;
+  if(e.code==='Space'){e.preventDefault();play()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(progress+(e.key==='ArrowRight'?.01:-.01))}
+ });
+ route();
+ if(window.ResizeObserver)new ResizeObserver(size).observe($('.plot'));else window.addEventListener('resize',size);
+})();</script>
+<script>
+(()=>{
+ if(window.parent===window)return;
+ const q=new URLSearchParams(location.search);
+ if(q.get('embed')!=='1')return;
+ const get=s=>document.querySelector(s);
+ function send(action){return ()=>parent.postMessage('studio:'+action,'*')}
+ function embedded(){
+  const p=Math.max(0,Number(q.get('pos'))||0),n=Math.min(12,Number(q.get('total'))||12);
+  get('.brand').hidden=true;
+  const menu=get('#menu');menu.hidden=false;menu.style.marginLeft='0';menu.onclick=send('list');
+  get('.sequence').hidden=n<2;
+  get('#position').textContent=String(p+1).padStart(2,'0')+' / '+n;
+  get('#prev').disabled=p<=0;get('#next').disabled=p+1>=n;
+  get('#prev').onclick=send('prev');get('#next').onclick=send('next');
+  const save=get('#saveLab');save.hidden=false;save.onclick=send('save');
+ }
+ embedded();
+ window.addEventListener('hashchange',embedded);
+})();
+</script>
 </body>
-
 </html>

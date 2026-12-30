@@ -1,1551 +1,435 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
-<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>弹簧振子演示实验</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            touch-action: none;
-            -webkit-user-select: none;
-            user-select: none;
-            -webkit-touch-callout: none;
-        }
-
-        /* 可自定义尺寸的容器 */
-        .app-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            overflow: hidden;
-            min-width: 160px;
-            min-height: 90px;
-        }
-
-        #app {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 1920px;
-            height: 1080px;
-            transform-origin: 0 0;
-            overflow: hidden;
-            transform: translate(calc(50% - 960px), calc(50% - 540px));
-        }
-
-        /* 主容器 */
-        #main-container {
-            display: flex;
-            width: 100%;
-            height: 100%;
-            padding: 20px;
-            gap: 20px;
-        }
-
-        /* 左侧主区域 */
-        .main-area {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-
-        /* 绘图区域 */
-        .drawing-area {
-            flex: 1;
-            background-color: rgba(255, 255, 255, 0.9);
-            border: 1px solid #ccc;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-        }
-
-        /* 控制面板样式 */
-        .control-panel {
-            width: 400px;
-            background-color: rgba(255, 255, 255, 0.9);
-            border: 1px solid #ccc;
-            border-radius: 8px;
-            padding: 15px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-            font-size: 28px;
-        }
-
-        .control-group {
-            margin-bottom: 15px;
-        }
-
-        .control-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
-        }
-
-        .control-group input[type="range"] {
-            width: 100%;
-            margin-bottom: 5px;
-        }
-
-        .control-group .value-display {
-            font-size: 14px;
-            color: #666;
-        }
-
-        /* 图形区域 */
-        .graph-container {
-            flex: 1;
-            background-color: rgba(255, 255, 255, 0.9);
-            border: 1px solid #ccc;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            grid-template-rows: 1fr 1fr;
-            gap: 10px;
-            padding: 10px;
-        }
-
-        .graph {
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            position: relative;
-            min-height: 0;
-        }
-
-        .graph svg {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-        }
-
-        .graph-title {
-            position: absolute;
-            top: 5px;
-            left: 10px;
-            font-weight: bold;
-            font-size: 24px;
-            z-index: 10;
-            pointer-events: none;
-        }
-
-        .graph-value {
-            position: absolute;
-            top: 5px;
-            right: 10px;
-            font-size: 24px;
-            color: #666;
-            background-color: rgba(255, 255, 255, 0.8);
-            padding: 2px 5px;
-            border-radius: 3px;
-            z-index: 10;
-            pointer-events: none;
-        }
-
-        /* 按钮容器 */
-        .button-container {
-            display: flex;
-            width: 100%;
-            gap: 10px;
-        }
-
-        /* 按钮样式 */
-        .control-button {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 12px 20px;
-            font-size: 28px;
-            font-weight: 500;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            color: white;
-        }
-
-        .control-button svg {
-            width: 40px;
-            height: 40px;
-        }
-
-        /* 重置按钮 */
-        .btn-reset {
-            background: linear-gradient(135deg, #64748b 0%, #475569 100%);
-            box-shadow: 0 2px 8px rgba(71, 85, 105, 0.3);
-        }
-
-        .btn-reset:hover {
-            background: linear-gradient(135deg, #475569 0%, #334155 100%);
-            box-shadow: 0 4px 12px rgba(71, 85, 105, 0.4);
-            transform: translateY(-1px);
-        }
-
-        .btn-reset:active {
-            transform: translateY(1px);
-            box-shadow: 0 2px 4px rgba(71, 85, 105, 0.3);
-        }
-
-        /* 播放/暂停按钮 */
-        .btn-play-pause {
-            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
-            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
-        }
-
-        .btn-play-pause:hover {
-            background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
-            transform: translateY(-1px);
-        }
-
-        .btn-play-pause:active {
-            transform: translateY(1px);
-            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
-        }
-
-        /* 播放/暂停按钮禁用状态 */
-        .btn-play-pause:disabled {
-            background: linear-gradient(135deg, #94a3b8 0%, #cbd5e1 100%);
-            box-shadow: 0 2px 8px rgba(148, 163, 184, 0.3);
-            cursor: not-allowed;
-            opacity: 0.7;
-        }
-
-        .btn-play-pause:disabled:hover {
-            background: linear-gradient(135deg, #94a3b8 0%, #cbd5e1 100%);
-            box-shadow: 0 2px 8px rgba(148, 163, 184, 0.3);
-            transform: none;
-        }
-
-        .btn-play-pause:disabled:active {
-            transform: none;
-            box-shadow: 0 2px 8px rgba(148, 163, 184, 0.3);
-        }
-
-        .hidden {
-            display: none;
-        }
-
-        /* 右下角说明文档图标 */
-        .menu-link {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            width: 60px;
-            height: 60px;
-            background: #005c8b;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-            transition: all 0.3s ease;
-            z-index: 1000;
-            text-decoration: none;
-        }
-
-        .menu-link:hover {
-            background: #0077a8;
-            transform: scale(1.1);
-        }
-
-        .menu-link svg {
-            width: 30px;
-            height: 30px;
-        }
-    </style>
-<script>
-(()=>{let last=0,target;
-document.addEventListener("wheel",e=>{
- const t=e.target;
- if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
- e.preventDefault();
- if(t===target&&performance.now()-last<65)return;
- target=t;last=performance.now();
- const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
- if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
- else if(sign>0)t.stepUp(n);else t.stepDown(n);
- if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
-},{passive:false});
-})();
-</script></head>
-
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f7f8">
+<title>弹簧振子 · 物理实验室</title>
+<style id="labCSS">:root{color-scheme:light;--ink:#102d37;--sub:#506974;--teal:#087365;--ice:#e6f4f0;--hair:#dce5e7;--paper:#fff;--bg:#f3f7f8;--mint:#57dfc0;--sans:system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--roman:"Iowan Old Style",Georgia,"Songti SC","Source Han Serif SC","Noto Serif CJK SC",serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:16px/1.55 var(--sans);color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}button,input{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.5rem .8rem;border-radius:.55rem;background:transparent;border:none;cursor:pointer;white-space:nowrap;font-size:.94rem;font-weight:500;min-height:38px;-webkit-tap-highlight-color:transparent}button:disabled{opacity:.42;cursor:default}button:hover:not(:disabled){background:#e7f1f2}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #f39c55;outline-offset:3px}svg{display:block;flex-shrink:0}button,summary{touch-action:manipulation}button svg{width:19px;height:19px}button.primary{background:var(--teal);color:white;min-height:46px;letter-spacing:.02em}button.primary:hover:not(:disabled){background:#005f53}button.soft{background:var(--ice);color:var(--teal)}button.soft:hover{background:#d7eee9}[hidden]{display:none!important}
+.frame{width:min(93%,1280px);margin-inline:auto}header{border-bottom:1px solid var(--hair);background:white}
+.top,.brand,.heading,.titleline,.sequence,.sidehead,.transport,.dhead,.dfoot,.row,footer,h2{display:flex;align-items:center}
+.top{height:71px;gap:.5rem}.top button{font-size:.94rem}.brand{gap:.7rem;font-family:var(--roman);font-size:1.42rem;letter-spacing:.045em;font-weight:700}.push{flex:1}#menu{margin-left:1.45rem}#count{font-size:.8rem;color:var(--teal);border-radius:5rem;background:var(--ice);padding:0 .4rem}
+.heading,.row,.sidehead,.dhead,footer,.dfoot{justify-content:space-between}.heading{gap:1rem;padding:1.55rem 0 1.3rem}.titleline{gap:.9rem}.titleline span{font-size:.875rem;font-weight:500;padding:.12rem .6rem;border-radius:.36rem;color:var(--teal);border:1px solid #bcded7;background:#edf8f4;white-space:nowrap}h1{font:700 clamp(1.8rem,2.45vw,2.25rem)/1.38 var(--roman);letter-spacing:.02em}#question{color:var(--sub);margin-top:.42rem;font-size:1.045rem}.sequence{gap:.15rem}.sequence button{padding:.25rem;width:36px;background:white;border:1px solid var(--hair)}#position{min-width:5.2rem;font:500 .9rem var(--mono);text-align:center;color:var(--sub)}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,27%,354px);gap:1.35rem;align-items:stretch}
+.display,aside,.notes,dialog{border-radius:1rem;box-shadow:0 3px 10px #18374705}
+.display{background:#0b2130;color:#fff;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.plot{display:grid;align-items:center;justify-items:center;flex:1;min-height:0;position:relative;overflow:hidden}#screen{display:block;width:100%;height:auto;max-height:min(57vh,550px);object-fit:contain;aspect-ratio:90/53}#screen.cursor{touch-action:none;cursor:crosshair}
+#values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 1.65rem;border-top:1px solid #ffffff24;padding:1rem 0}
+.stat{padding-left:clamp(1rem,3.4vw,3.3rem);border-left:1px solid #ffffff24}.stat:first-child{padding-left:.3rem;border:none}.slabel{font-size:.9rem;color:#b0c6d3;display:flex;gap:.5rem;align-items:center}.slabel:before{content:'';width:7px;height:7px;background:var(--tone);border-radius:100%}.metric{display:flex;align-items:baseline;flex-wrap:wrap;color:var(--tone);font:600 clamp(1.32rem,2vw,1.75rem)/1.35 var(--sans);font-variant-numeric:tabular-nums;gap:0 .48rem}.metric small{font:400 .88rem var(--sans);white-space:nowrap;color:#c1d4e1}
+.transport{background:#102c3c;gap:.65rem;padding:.78rem 1.5rem}.transport button{color:#dcf5fa;font-size:1rem;min-height:39px;padding:.42rem;border-radius:50%;width:39px}.transport button:hover:not(:disabled){background:#ffffff16}#play{background:var(--mint);color:#072d2c;height:42px;width:42px;flex:none}#play:hover{background:#8be8d1}#play svg{width:21px;height:21px}#rate{background:#ffffff10;border-radius:.45rem;width:3.8rem;min-height:34px;height:34px;font-size:.91rem}#clock{font:.91rem var(--mono);min-width:5.4rem;text-align:center;white-space:nowrap}
+input[type=range]{display:block;appearance:none;margin:0;width:100%;background:transparent;height:28px;cursor:pointer;--on:var(--teal);--off:#dae6e9;--ring:#fff}
+input[type=range]::-webkit-slider-runnable-track{height:5px;background:linear-gradient(to right,var(--on) var(--pct),var(--off) var(--pct));border-radius:20px}input[type=range]::-webkit-slider-thumb{appearance:none;height:17px;width:17px;border-radius:50%;background:var(--on);box-shadow:0 0 0 2px var(--ring),0 1px 7px #0c2c3d35;margin-top:-6px}
+input[type=range]::-moz-range-track{height:5px;background:linear-gradient(to right,var(--on) var(--pct),var(--off) var(--pct));border-radius:20px}input[type=range]::-moz-range-thumb{height:17px;width:17px;border:none;border-radius:50%;background:var(--on);box-shadow:0 0 0 2px var(--ring)}
+#time{flex:1;min-width:32px;margin:0 .5rem;--on:var(--mint);--off:#375567;--ring:#102c3c}
+aside,.notes,dialog{background:var(--paper);border:1px solid var(--hair)}aside{display:flex;flex-direction:column;padding:1.25rem 1.35rem 1.3rem;gap:1.08rem;min-width:0}h2{font-size:1.12rem;font-weight:650;gap:.55rem}#reset{min-height:34px;padding:.15rem .25rem;font-size:.89rem;color:var(--teal)}#reset svg{width:16px;height:16px}
+#controls{display:flex;flex-direction:column;justify-content:space-around;gap:.95rem;flex:1}#controls label{display:block}#controls input{margin-top:.34rem}.row{font-size:.96rem;gap:.4rem}.row output{font-weight:650;color:var(--teal);font-variant-numeric:tabular-nums}.row small{font-size:.86rem;font-weight:450;margin-left:.2rem}
+#checks{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1.2rem;border-block:1px solid var(--hair);padding:1rem 0}
+#checks label{display:flex;gap:.5rem;align-items:center;font-size:.92rem;cursor:pointer}input[type=checkbox]{margin:0;width:17px;height:17px;accent-color:var(--teal);cursor:pointer}
+h3{font-size:.9rem;font-weight:550;color:var(--sub);margin-bottom:.68rem}#presets{display:flex;flex-wrap:wrap;gap:.42rem}
+#presets button{font-size:.88rem;padding:.36rem .6rem;border:1px solid var(--hair);min-height:36px}#presets button[aria-pressed=true]{color:var(--teal);background:var(--ice);border-color:#acd8d0}
+.notes{display:grid;grid-template-columns:1fr 1fr;margin-top:1.35rem;padding:1.45rem 1.65rem;gap:2rem}.notes h2{font-size:1.05rem;margin-bottom:.55rem}.notes svg{color:var(--teal)}.notes>div+div{padding-left:2rem;border-left:1px solid var(--hair)}.notes p{color:var(--sub);line-height:1.85}#formula{font-family:Georgia,"Times New Roman",var(--sans);font-size:1.13rem;line-height:1.72;color:#145e55}details{margin-top:.38rem}summary{color:var(--teal);font-size:.91rem;cursor:pointer;width:fit-content}details p{margin-top:.5rem}
+footer{padding:1.3rem 0 2rem;gap:1rem;color:var(--sub);font-size:.85rem}footer button{color:var(--teal);font-size:.9rem}
+dialog{width:min(900px,94vw);max-height:90dvh;overflow:auto;padding:1.5rem;color:var(--ink);border:none}dialog::backdrop{background:#02182287;backdrop-filter:blur(3px)}.dhead{margin-bottom:.8rem}.dhead h2{font-size:1.35rem}#options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}#options button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;white-space:normal;text-align:left;padding:.38rem;overflow:hidden;border:1.5px solid transparent}#options button.active{border-color:var(--teal);background:var(--ice)}#options canvas{display:block;width:100%;border-radius:.44rem}#options b,#options small{display:block;margin:.3rem .15rem 0;line-height:1.35}#options small{font-size:.8rem;color:var(--sub);font-weight:400}#options b{font-size:.96rem;font-weight:550}
+#subject{color:var(--sub);font-size:.93rem}.scroller{margin:1rem 0;overflow:auto}table{width:100%;border-collapse:collapse;font-size:.91rem;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:.62rem;border-bottom:1px solid var(--hair)}th{background:var(--ice);color:var(--teal)}#empty{padding:2rem 0 3rem;text-align:center;color:var(--sub)}.dfoot{gap:.6rem}#clear{font-size:.88rem;color:#9b3b24}.hint{color:var(--sub);font-size:.86rem;margin-top:1rem}
+#toast{position:fixed;z-index:9;bottom:2rem;left:50%;transform:translate(-50%,14px);opacity:0;transition:.2s;pointer-events:none;background:#123c41;padding:.77rem 1.18rem;border-radius:.65rem;color:#fff;white-space:nowrap;box-shadow:0 4px 24px #0002}#toast.on{opacity:1;transform:translate(-50%,0)}#exit{display:none}
+@media(max-width:1100px){.frame{width:94%}.desk{gap:1rem;grid-template-columns:minmax(0,1fr) 304px}aside{padding:1rem;gap:.8rem}#controls{gap:.72rem}.transport{gap:.42rem;padding:.68rem 1rem}#values{margin-inline:1rem}.stat{padding-left:1.1rem}.notes{margin-top:1rem}.cases button{font-size:.87rem}#checks{gap:.5rem .85rem}.metric small{font-size:.82rem}}
+@media(max-width:900px){.frame{width:min(94%,760px)}.desk{grid-template-columns:100%}#screen{max-height:none}aside{display:grid;grid-template-columns:1fr 1fr;padding:1.15rem;gap:1rem}.sidehead,#controls,#checks{grid-column:1/-1}#controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.6rem}#record{align-self:center}#checks{gap:1.8rem}#options{grid-template-columns:repeat(3,minmax(0,1fr))}.notes{padding:1rem;gap:1.2rem}.notes>div+div{padding-left:1.2rem}.stat{padding-left:1.5rem}#keyTip{display:none}.heading{padding:1.25rem 0}.top{height:62px}}
+@media(max-width:610px){.frame{width:93%}.brand{font-size:1.05rem;gap:.35rem;letter-spacing:0}.brand svg{width:29px}.top{gap:.05rem;height:56px}.top button{font-size:.86rem;gap:.22rem;padding:0 .35rem}.top button svg{width:16px;height:16px}#menu{margin-left:.55rem}#wide{font-size:0;width:30px;gap:0}#wide svg{width:18px;height:18px}.titleline{gap:.65rem}h1{font-size:1.48rem}.titleline span{font-size:.81rem}.heading{position:relative;display:block;padding:1.1rem 0 .98rem}.sequence{position:absolute;right:0;top:1rem;gap:.24rem}#position{display:none}.sequence button{width:31px;min-height:32px}.sequence button svg{width:16px}.heading:has(.sequence:not([hidden])) .titleline{padding-right:70px}#question{font-size:.95rem;line-height:1.58;margin-top:.48rem}.display,aside,.notes{border-radius:.78rem}.display{margin-inline:-1.5%}#values{padding:.75rem 0;margin:0 .72rem}.stat{padding-inline:.55rem .14rem}.slabel{font-size:.78rem;gap:.3rem}.slabel:before{width:5px;height:5px}.metric{font-size:1.15rem;gap:.15rem;line-height:1.5}.metric small{font-size:.72rem}.transport{gap:.18rem;padding:.54rem .65rem}.transport .step{width:29px;padding:.22rem}.transport button svg{width:17px}#play{width:36px;height:36px;min-height:36px}#time{margin:0 .5rem}#clock{font-size:.77rem;min-width:auto;padding-right:.33rem}#rate{font-size:.79rem;width:2.65rem}aside,#controls{display:flex;gap:.68rem}#record{width:100%;margin-top:.35rem}#checks{padding:.8rem 0}#controls input{margin-top:.15rem}h3{margin-bottom:.4rem}.notes{grid-template-columns:1fr}.notes>div+div{padding:1rem 0 0;border-left:0;border-top:1px solid var(--hair)}#formula{font-size:1.03rem}.notes p{font-size:.95rem}#options{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}dialog{padding:1rem}#options button{padding:.28rem}footer{padding:.7rem 0 1.5rem}}
+@media(max-width:375px){.top #menu svg,.top #logs svg,.slabel:before{display:none}.stat{padding-left:.35rem}.slabel{font-size:.75rem}#checks{gap:.9rem}.titleline span{display:none}.metric{font-size:1.03rem}h1{font-size:1.28rem}}
+body.present{background:#071a27;overflow:hidden}.present header,.present .heading,.present aside,.present .notes,.present footer{display:none}.present .frame{width:100%;margin:0}.present .desk{display:block}.present .display{height:100vh;height:100dvh;border-radius:0;margin:0}.present .plot{min-height:0}.present #screen{position:absolute;inset:0;margin:auto;max-height:100%;width:100%;height:100%;object-fit:contain}.present #exit{position:fixed;display:flex;top:max(.5rem,env(safe-area-inset-top));right:max(.6rem,env(safe-area-inset-right));background:#102c3cf0;color:#fff;border:1px solid #ffffff30;font-size:.85rem}.present .transport{padding-bottom:max(.7rem,env(safe-area-inset-bottom))}
+@media(max-height:560px) and (orientation:landscape){.present #values{position:absolute;z-index:2;right:0;top:50%;margin:0;border:0;display:flex;flex-direction:column;transform:translateY(-50%);gap:.6rem;width:24%}.present .stat{padding:.15rem .5rem;border:0}.present .plot{width:76%}.present #exit{top:.22rem;min-height:28px;padding:.1rem .44rem;font-size:.78rem}.present .slabel{font-size:.76rem}.present .metric{font-size:1rem}.present .metric small{font-size:.7rem}.present .transport{padding:.34rem 1rem}.present .transport button{height:32px!important;min-height:30px!important}.present #play{width:32px}}</style>
+</head>
 <body>
-    <!-- 可自定义尺寸的容器 -->
-    <div class="app-container" id="app-container">
-        <div id="app">
-            <div id="main-container">
-                <!-- 左侧主区域 -->
-                <div class="main-area">
-                    <!-- SVG绘图区域容器 -->
-                    <div class="drawing-area">
-                        <svg width="100%" height="100%" viewBox="0 0 1480 210" xmlns="http://www.w3.org/2000/svg">
-                            <!-- 渐变定义 -->
-                            <defs>
-                                <!-- 左侧咖啡色渐变阴影 -->
-                                <linearGradient id="wallShadowLeft" x1="0%" y1="0%" x2="100%" y2="0%">
-                                    <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
-                                    <stop offset="100%" stop-color="#978461" stop-opacity="1" />
-                                </linearGradient>
-                                <!-- 右侧咖啡色渐变阴影 -->
-                                <linearGradient id="wallShadowRight" x1="0%" y1="0%" x2="100%" y2="0%">
-                                    <stop offset="0%" stop-color="#978461" stop-opacity="1" />
-                                    <stop offset="100%" stop-color="#ffffff" stop-opacity="1" />
-                                </linearGradient>
-                                <!-- 小球放射状阴影 -->
-                                <radialGradient id="ballGradient" cx="50%" cy="50%" r="50%">
-                                    <stop offset="0%" stop-color="#ffffff" />
-                                    <stop offset="100%" stop-color="#3D6FA7" />
-                                </radialGradient>
-                                <!-- 通用箭头标记 -->
-                                <marker id="arrowhead" markerWidth="15" markerHeight="10" refX="10" refY="5"
-                                    orient="auto">
-                                    <polygon points="0 2, 10 5, 0 8" fill="context-stroke" />
-                                </marker>
-                            </defs>
-                            <!-- x 轴 -->
-                            <path d="M150 105 L1450 105" stroke="#333" stroke-width="2" fill="none" />
-                            <polygon points="1440,100 1450,105 1440,110" fill="#333" />
-                            <text x="1440" y="90" font-size="32" font-family="Times New Roman" font-style="italic"
-                                fill="#333">x</text>
-                            <!-- 原点标记 -->
-                            <circle cx="740" cy="105" r="5" fill="#333" />
-                            <line x1="740" y1="200" x2="740" y2="300" stroke="#333" stroke-width="1"
-                                stroke-dasharray="5,5" />
-                            <!-- 墙体矩形 -->
-                            <rect x="75" y="0" width="75" height="210" fill="url(#wallShadowLeft)" />
-                            <rect x="1330" y="0" width="75" height="210" fill="url(#wallShadowRight)" />
-                            <!-- 墙壁 -->
-                            <line x1="150" y1="0" x2="150" y2="210" stroke="#333" stroke-width="4" />
-                            <line x1="1330" y1="0" x2="1330" y2="210" stroke="#333" stroke-width="4" />
-
-                            <!-- 弹簧振子主视图 -->
-                            <g id="oscillator">
-
-                                <!-- 弹簧 -->
-                                <path id="spring" stroke="#666" stroke-width="2" fill="none"
-                                    d="M150,105C151,95,155,85,162,85c14,0,14,40,8,40S164,85,178,85s14,40,8,40S180,85,194,85s14,40,8,40S196,85,210,85s14,40,8,40S212,85,226,85s14,40,8,40S228,85,242,85s14,40,8,40S244,85,258,85s14,40,8,40S260,85,274,85s14,40,8,40S276,85,290,85s14,40,8,40S292,85,306,85s14,40,8,40S308,85,322,85s14,40,8,40S324,85,338,85s14,40,8,40S340,85,354,85s14,40,8,40S356,85,370,85s14,40,8,40S372,85,386,85s14,40,8,40S388,85,402,85s14,40,8,40S404,85,418,85s14,40,8,40S420,85,434,85s14,40,8,40S436,85,450,85s14,40,8,40S452,85,466,85s14,40,8,40S468,85,482,85s14,40,8,40S484,85,498,85s14,40,8,40S500,85,514,85s14,40,8,40S516,85,530,85s14,40,8,40S532,85,546,85s14,40,8,40S548,85,562,85s14,40,8,40S564,85,578,85s14,40,8,40S580,85,594,85s14,40,8,40S596,85,610,85s14,40,8,40S612,85,626,85s14,40,8,40S628,85,642,85s14,40,8,40S644,85,658,85s14,40,8,40S660,85,674,85s14,40,8,40S676,85,690,85c5.95,0,9.38,7.23,10.88,15.55" />
-
-                                <!-- 小球 -->
-                                <circle id="ball" cx="740" cy="105" r="20" fill="url(#ballGradient)" stroke="#333"
-                                    stroke-width="2" cursor="move" />
-
-                                <!-- 位移箭头 -->
-                                <g id="arrowX">
-                                    <line id="arrowXPath" stroke="#FF5722" stroke-width="3" marker-end="url(#arrowhead)"
-                                        y1="105" y2="105" x1="740" />
-                                    <text id="arrowXLabel" y="60" font-size="32" font-weight="bold" fill="#FF5722"
-                                        font-family="Times New Roman" font-style="italic" text-anchor="middle"
-                                        dominant-baseline="middle">x</text>
-                                </g>
-
-                                <!-- 力箭头 -->
-                                <g id="arrowF">
-                                    <line id="arrowFPath" stroke="#2196F3" stroke-width="3" marker-end="url(#arrowhead)"
-                                        y1="105" y2="105" />
-                                    <text id="arrowFLabel" y="150" font-size="32" font-weight="bold" fill="#2196F3"
-                                        font-family="Times New Roman" font-style="italic" text-anchor="middle"
-                                        dominant-baseline="middle">F</text>
-                                </g>
-
-                                <!-- 加速度箭头 -->
-                                <g id="arrowA">
-                                    <line id="arrowAPath" stroke="#9C27B0" stroke-width="3" marker-end="url(#arrowhead)"
-                                        y1="175" y2="175" />
-                                    <text id="arrowALabel" y="215" font-size="32" font-weight="bold" fill="#9C27B0"
-                                        font-family="Times New Roman" font-style="italic" text-anchor="middle"
-                                        dominant-baseline="middle">a</text>
-                                </g>
-
-                                <!-- 速度箭头 -->
-                                <g id="arrowV">
-                                    <line id="arrowVPath" stroke="#FFC107" stroke-width="3" marker-end="url(#arrowhead)"
-                                        y1="35" y2="35" />
-                                    <text id="arrowVLabel" y="5" font-size="32" font-weight="bold" fill="#FFC107"
-                                        font-family="Book Antiqua" font-style="italic" text-anchor="middle"
-                                        dominant-baseline="middle">v</text>
-                                </g>
-
-                                <!-- 动态虚线B和C -->
-                                <g id="dynamicLines">
-                                    <!-- 虚线B -->
-                                    <line id="dynamicLineB" x1="740" y1="200" x2="740" y2="300" stroke="#333"
-                                        stroke-width="1" stroke-dasharray="5,5" style="display: none" />
-                                    <text id="dynamicTextB" x="740" y="330" font-size="32" font-weight="bold"
-                                        font-family="Times New Roman" font-style="italic" fill="#333"
-                                        text-anchor="middle" style="display: none">B</text>
-
-                                    <!-- 虚线C -->
-                                    <line id="dynamicLineC" x1="740" y1="200" x2="740" y2="300" stroke="#333"
-                                        stroke-width="1" stroke-dasharray="5,5" style="display: none" />
-                                    <text id="dynamicTextC" x="740" y="330" font-size="32" font-weight="bold"
-                                        font-family="Times New Roman" font-style="italic" fill="#333"
-                                        text-anchor="middle" style="display: none">C</text>
-
-                                    <!-- 字母O -->
-                                    <text id="dynamicTextO" x="740" y="330" font-size="32" font-weight="bold"
-                                        font-family="Times New Roman" font-style="italic" fill="#333"
-                                        text-anchor="middle">O</text>
-                                </g>
-                            </g>
-                        </svg>
-                    </div>
-
-                    <!-- 时间图像区域 -->
-                    <div class="graph-container">
-                        <div class="graph" id="x-t-graph-container">
-                            <div class="graph-title"><span
-                                    style="font-family: Times New Roman; font-style: italic;">x</span>-<span
-                                    style="font-family: Times New Roman; font-style: italic;">t</span> 图像</div>
-                            <div class="graph-value"><span
-                                    style="font-family: Times New Roman; font-style: italic;">x</span> = <span
-                                    id="x-value">0.0</span> cm</div>
-                            <svg width="100%" height="100%" viewBox="0 0 730 260" preserveAspectRatio="none"
-                                xmlns="http://www.w3.org/2000/svg">
-                                <!-- 横轴（1/2位置） -->
-                                <line x1="0" y1="130" x2="730" y2="130" stroke="#333" stroke-width="1" />
-                                <!-- 辅助横线（1/4, 3/4位置） -->
-                                <line x1="0" y1="65" x2="730" y2="65" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="0" y1="195" x2="730" y2="195" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <!-- 竖直辅助线（0/8, 1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8位置） -->
-                                <line x1="0" y1="0" x2="0" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="91.25" y1="0" x2="91.25" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="182.5" y1="0" x2="182.5" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="273.75" y1="0" x2="273.75" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="365" y1="0" x2="365" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="456.25" y1="0" x2="456.25" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="547.5" y1="0" x2="547.5" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="638.75" y1="0" x2="638.75" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <path id="x-t-graph" fill="none" stroke="#FF5722" stroke-width="3" />
-                            </svg>
-                        </div>
-                        <div class="graph" id="F-t-graph-container">
-                            <div class="graph-title"><span
-                                    style="font-family: Times New Roman; font-style: italic;">F</span>-<span
-                                    style="font-family: Times New Roman; font-style: italic;">t</span> 图像</div>
-                            <div class="graph-value"><span
-                                    style="font-family: Times New Roman; font-style: italic;">F</span> = <span
-                                    id="F-value">0.0</span> N</div>
-                            <svg width="100%" height="100%" viewBox="0 0 730 260" preserveAspectRatio="none"
-                                xmlns="http://www.w3.org/2000/svg">
-                                <!-- 横轴（1/2位置） -->
-                                <line x1="0" y1="130" x2="730" y2="130" stroke="#333" stroke-width="1" />
-                                <!-- 辅助横线（1/4, 3/4位置） -->
-                                <line x1="0" y1="65" x2="730" y2="65" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="0" y1="195" x2="730" y2="195" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <!-- 竖直辅助线（0/8, 1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8位置） -->
-                                <line x1="0" y1="0" x2="0" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="91.25" y1="0" x2="91.25" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="182.5" y1="0" x2="182.5" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="273.75" y1="0" x2="273.75" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="365" y1="0" x2="365" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="456.25" y1="0" x2="456.25" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="547.5" y1="0" x2="547.5" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="638.75" y1="0" x2="638.75" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <path id="F-t-graph" fill="none" stroke="#2196F3" stroke-width="3" />
-                            </svg>
-                        </div>
-                        <div class="graph" id="a-t-graph-container">
-                            <div class="graph-title"><span
-                                    style="font-family: Times New Roman; font-style: italic;">a</span>-<span
-                                    style="font-family: Times New Roman; font-style: italic;">t</span> 图像</div>
-                            <div class="graph-value"><span
-                                    style="font-family: Times New Roman; font-style: italic;">a</span> = <span
-                                    id="a-value">0.0</span> m/s²</div>
-                            <svg width="100%" height="100%" viewBox="0 0 730 260" preserveAspectRatio="none"
-                                xmlns="http://www.w3.org/2000/svg">
-                                <!-- 横轴（1/2位置） -->
-                                <line x1="0" y1="130" x2="730" y2="130" stroke="#333" stroke-width="1" />
-                                <!-- 辅助横线（1/4, 3/4位置） -->
-                                <line x1="0" y1="65" x2="730" y2="65" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="0" y1="195" x2="730" y2="195" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <!-- 竖直辅助线（0/8, 1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8位置） -->
-                                <line x1="0" y1="0" x2="0" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="91.25" y1="0" x2="91.25" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="182.5" y1="0" x2="182.5" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="273.75" y1="0" x2="273.75" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="365" y1="0" x2="365" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="456.25" y1="0" x2="456.25" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="547.5" y1="0" x2="547.5" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="638.75" y1="0" x2="638.75" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <path id="a-t-graph" fill="none" stroke="#9C27B0" stroke-width="3" />
-                            </svg>
-                        </div>
-                        <div class="graph" id="v-t-graph-container">
-                            <div class="graph-title"><span
-                                    style="font-family: Book Antiqua; font-style: italic;">v</span>-<span
-                                    style="font-family: Times New Roman; font-style: italic;">t</span> 图像</div>
-                            <div class="graph-value"><span
-                                    style="font-family: Book Antiqua; font-style: italic;">v</span> = <span
-                                    id="v-value">0.0</span> m/s</div>
-                            <svg width="100%" height="100%" viewBox="0 0 730 260" preserveAspectRatio="none"
-                                xmlns="http://www.w3.org/2000/svg">
-                                <!-- 横轴（1/2位置） -->
-                                <line x1="0" y1="130" x2="730" y2="130" stroke="#333" stroke-width="1" />
-                                <!-- 辅助横线（1/4, 3/4位置） -->
-                                <line x1="0" y1="65" x2="730" y2="65" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="0" y1="195" x2="730" y2="195" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <!-- 竖直辅助线（0/8, 1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8位置） -->
-                                <line x1="0" y1="0" x2="0" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="91.25" y1="0" x2="91.25" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="182.5" y1="0" x2="182.5" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="273.75" y1="0" x2="273.75" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="365" y1="0" x2="365" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="456.25" y1="0" x2="456.25" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="547.5" y1="0" x2="547.5" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <line x1="638.75" y1="0" x2="638.75" y2="260" stroke="#ddd" stroke-width="1"
-                                    stroke-dasharray="3,3" />
-                                <path id="v-t-graph" fill="none" stroke="#FFC107" stroke-width="3" />
-                            </svg>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 控制面板 -->
-                <div class="control-panel">
-                    <div class="control-group">
-                        <label for="m-slider">振子质量 <span
-                                style="font-family: Times New Roman; font-style: italic;">m</span> = <span
-                                id="m-value">1</span> kg</label>
-                        <input type="range" id="m-slider" min="0.5" max="2" value="1" step="0.1">
-                    </div>
-
-                    <div class="control-group">
-                        <label for="k-slider">劲度系数 <span
-                                style="font-family: Times New Roman; font-style: italic;">k</span> = <span
-                                id="k-value">1</span> N/m</label>
-                        <input type="range" id="k-slider" min="0.5" max="2" value="1" step="0.1">
-                    </div>
-
-                    <div class="control-group">
-                        <label>周期 <span style="font-family: Times New Roman; font-style: italic;">T</span> = <span
-                                id="T-value">0.00</span> s</label>
-                    </div>
-
-                    <div class="control-group">
-                        <label>振幅 <span style="font-family: Times New Roman; font-style: italic;">A</span> = <span
-                                id="A-value">0.0</span> cm</label>
-                    </div>
-
-                    <!-- 能量显示控制 -->
-                    <div class="control-group">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <input type="checkbox" id="energy-toggle"
-                                style="width: 24px; height: 24px; transform: translateY(2px);">
-                            <label for="energy-toggle">能量</label>
-                        </div>
-                    </div>
-
-                    <!-- 动能和势能显示 -->
-                    <div class="control-group" id="energy-container">
-                        <div style="display: flex; flex-direction: column; gap: 15px;">
-                            <!-- 动能 -->
-                            <div>
-                                <div style="margin-bottom: 5px;">动能&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                                    <span style="font-family: Times New Roman; font-style: italic;">E</span><span
-                                        style="font-family: Times New Roman;"><sub>k</sub></span> = <span
-                                        id="Ek-value">0.000</span> J
-                                </div>
-                                <div
-                                    style="width: 100%; height: 20px; background-color: #f0f0f0; border-radius: 10px; overflow: hidden;">
-                                    <div id="Ek-bar" style="height: 100%; background-color: #4CAF50; width: 0%;"></div>
-                                </div>
-                            </div>
-                            <!-- 势能 -->
-                            <div>
-                                <div style="margin-bottom: 5px;">弹性势能
-                                    <span style="font-family: Times New Roman; font-style: italic;">E</span><span
-                                        style="font-family: Times New Roman;"><sub>p</sub></span> =
-                                    <span id="Ep-value">0.000</span> J
-                                </div>
-                                <div
-                                    style="width: 100%; height: 20px; background-color: #f0f0f0; border-radius: 10px; overflow: hidden;">
-                                    <div id="Ep-bar" style="height: 100%; background-color: #2196F3; width: 0%;"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="control-group">
-                        <label for="time-slider">时间 <span
-                                style="font-family: Times New Roman; font-style: italic;">t</span> = <span
-                                id="time-value">0.00</span> s</label>
-                        <input type="range" id="time-slider" min="0" max="10" value="0" step="0.01">
-                    </div>
-
-                    <!-- 控制按钮 -->
-                    <div class="button-container">
-                        <button id="btn-play-pause" class="control-button btn-play-pause" disabled>
-                            <svg id="play-icon" class="hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z">
-                                </path>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            <svg id="pause-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            <span id="play-pause-text">暂停</span>
-                        </button>
-                        <button id="btn-reset" class="control-button btn-reset">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
-                                </path>
-                            </svg>
-                            重置
-                        </button>
-                    </div>
-
-                    <div class="control-group" style="margin-top: 30px;">
-                        <hr />
-                        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <input type="checkbox" id="x-t-toggle"
-                                    style="width: 24px; height: 24px; transform: translateY(2px);">
-                                <label for="x-t-toggle"><span
-                                        style="font-family: Times New Roman; font-style: italic;">x</span> 矢量及 <span
-                                        style="font-family: Times New Roman; font-style: italic;">x</span>-<span
-                                        style="font-family: Times New Roman; font-style: italic;">t</span> 图像</label>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <input type="checkbox" id="F-t-toggle"
-                                    style="width: 24px; height: 24px; transform: translateY(2px);">
-                                <label for="F-t-toggle"><span
-                                        style="font-family: Times New Roman; font-style: italic;">F</span> 矢量及 <span
-                                        style="font-family: Times New Roman; font-style: italic;">F</span>-<span
-                                        style="font-family: Times New Roman; font-style: italic;">t</span> 图像</label>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <input type="checkbox" id="a-t-toggle"
-                                    style="width: 24px; height: 24px; transform: translateY(2px);">
-                                <label for="a-t-toggle"><span
-                                        style="font-family: Times New Roman; font-style: italic;">a</span> 矢量及 <span
-                                        style="font-family: Times New Roman; font-style: italic;">a</span>-<span
-                                        style="font-family: Times New Roman; font-style: italic;">t</span> 图像</label>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <input type="checkbox" id="v-t-toggle"
-                                    style="width: 24px; height: 24px; transform: translateY(2px);">
-                                <label for="v-t-toggle"><span
-                                        style="font-family: Book Antiqua; font-style: italic;">v</span> 矢量及 <span
-                                        style="font-family: Book Antiqua; font-style: italic;">v</span>-<span
-                                        style="font-family: Times New Roman; font-style: italic;">t</span> 图像</label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!-- 右下角说明文档图标 -->
-            <a href="https://enjoyphysics.cn/Article3668" class="menu-link" title="查看说明文档">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                    <polyline points="14 2 14 8 20 8"></polyline>
-                    <line x1="8" y1="13" x2="16" y2="13"></line>
-                    <line x1="8" y1="17" x2="16" y2="17"></line>
-                </svg>
-            </a>
-        </div>
-    </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const app = document.getElementById('app');
-            const appContainer = document.getElementById('app-container');
-
-            // 初始缩放
-            updateScale();
-
-            // 监听容器大小变化
-            const resizeObserver = new ResizeObserver(updateScale);
-            resizeObserver.observe(appContainer);
-
-            // 更新缩放比例和位置
-            function updateScale() {
-                const containerWidth = appContainer.clientWidth;
-                const containerHeight = appContainer.clientHeight;
-
-                // 计算缩放比例
-                const scaleX = containerWidth / 1920;
-                const scaleY = containerHeight / 1080;
-                const scale = Math.min(scaleX, scaleY);
-
-                // 计算居中偏移
-                const scaledWidth = 1920 * scale;
-                const scaledHeight = 1080 * scale;
-                const offsetX = (containerWidth - scaledWidth) / 2;
-                const offsetY = (containerHeight - scaledHeight) / 2;
-
-                // 应用变换
-                app.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
-            }
-
-            // 缩放因子定义：500px = 50cm → 1px = 0.1cm = 0.001m
-            const SCALE_FACTOR_CM_PER_PX = 0.1; // 像素到厘米的转换系数
-            const SCALE_FACTOR_M_PER_PX = 0.001; // 像素到米的转换系数
-            const SCALE_FACTOR_PX_PER_M = 1000; // 米到像素的转换系数
-
-            // 弹簧振子状态
-            const state = {
-                x: 0,           // 位移（像素）
-                v: 0,           // 速度（像素/秒）
-                a: 0,           // 加速度（像素/秒²）
-                F: 0,           // 力（牛）
-                k: 1,          // 劲度系数（牛/米）
-                m: 1,           // 质量（千克）
-                T: 2 * Math.PI * Math.sqrt(1 / 1), // 周期（秒）
-                t: 0,           // 时间（秒）
-                isDragging: false, // 是否正在拖动
-                isOscillating: false, // 是否正在振动
-                canDrag: true, // 是否可以拖动（播放后变为false，重置后变为true）
-                A: 0,           // 振幅（像素）
-                phi: 0,         // 初相位（弧度）
-                Ek: 0,          // 动能（焦耳）
-                Ep: 0           // 势能（焦耳）
-            };
-
-            // 元素引用
-            const elements = {
-                ball: document.getElementById('ball'),
-                spring: document.getElementById('spring'),
-                arrowX: document.getElementById('arrowX'),
-                arrowXPath: document.getElementById('arrowXPath'),
-                arrowXLabel: document.getElementById('arrowXLabel'),
-                arrowF: document.getElementById('arrowF'),
-                arrowFPath: document.getElementById('arrowFPath'),
-                arrowFLabel: document.getElementById('arrowFLabel'),
-                arrowA: document.getElementById('arrowA'),
-                arrowAPath: document.getElementById('arrowAPath'),
-                arrowALabel: document.getElementById('arrowALabel'),
-                arrowV: document.getElementById('arrowV'),
-                arrowVPath: document.getElementById('arrowVPath'),
-                arrowVLabel: document.getElementById('arrowVLabel'),
-                kSlider: document.getElementById('k-slider'),
-                kValue: document.getElementById('k-value'),
-                mSlider: document.getElementById('m-slider'),
-                mValue: document.getElementById('m-value'),
-                TValue: document.getElementById('T-value'),
-                playPauseBtn: document.getElementById('btn-play-pause'),
-                resetBtn: document.getElementById('btn-reset'),
-                playIcon: document.getElementById('play-icon'),
-                pauseIcon: document.getElementById('pause-icon'),
-                playPauseText: document.getElementById('play-pause-text'),
-                xToggle: document.getElementById('x-t-toggle'),
-                FToggle: document.getElementById('F-t-toggle'),
-                aToggle: document.getElementById('a-t-toggle'),
-                vToggle: document.getElementById('v-t-toggle'),
-                xGraphContainer: document.getElementById('x-t-graph-container'),
-                FGraphContainer: document.getElementById('F-t-graph-container'),
-                aGraphContainer: document.getElementById('a-t-graph-container'),
-                vGraphContainer: document.getElementById('v-t-graph-container'),
-                xGraph: document.getElementById('x-t-graph'),
-                FGraph: document.getElementById('F-t-graph'),
-                aGraph: document.getElementById('a-t-graph'),
-                vGraph: document.getElementById('v-t-graph'),
-                xValue: document.getElementById('x-value'),
-                FValue: document.getElementById('F-value'),
-                aValue: document.getElementById('a-value'),
-                vValue: document.getElementById('v-value'),
-                EkValue: document.getElementById('Ek-value'),
-                EkBar: document.getElementById('Ek-bar'),
-                EpValue: document.getElementById('Ep-value'),
-                EpBar: document.getElementById('Ep-bar'),
-                energyToggle: document.getElementById('energy-toggle'),
-                energyContainer: document.getElementById('energy-container'),
-                AValue: document.getElementById('A-value'),
-                dynamicLineB: document.getElementById('dynamicLineB'),
-                dynamicTextB: document.getElementById('dynamicTextB'),
-                dynamicLineC: document.getElementById('dynamicLineC'),
-                dynamicTextC: document.getElementById('dynamicTextC'),
-                dynamicTextO: document.getElementById('dynamicTextO'),
-                timeSlider: document.getElementById('time-slider'),
-                timeValue: document.getElementById('time-value')
-            };
-
-            // 初始禁用播放按钮
-            elements.playPauseBtn.disabled = true;
-            // 初始状态：启用k和m滑块，禁用时间滑块
-            elements.kSlider.disabled = false;
-            elements.mSlider.disabled = false;
-            elements.timeSlider.disabled = true;
-
-            // 更新弹簧长度
-            // ballRadius: 小球半径，不传则自动从元素获取
-            function updateSpringLength(ballRadius) {
-                const ballX = 740 + state.x;
-                const radius = ballRadius || parseFloat(elements.ball.getAttribute('r'));
-                const springEndX = ballX - radius;
-                const originalStartX = 150;
-                const originalEndX = 700; // 原始路径的大致终点
-                const originalLength = originalEndX - originalStartX;
-                const newLength = springEndX - originalStartX;
-                const scale = newLength / originalLength;
-                elements.spring.setAttribute('transform-origin', '150 105');
-                elements.spring.setAttribute('transform', `scale(${scale}, 1)`);
-            }
-
-            // 绘制箭头和标签
-            function drawArrows() {
-                const ballX = 740 + state.x;
-                const OPointX = 740; // O点的位置
-
-                // 位移箭头 (x)
-                elements.arrowXPath.setAttribute('x2', ballX);
-                elements.arrowXLabel.setAttribute('x', ballX);
-
-                // 力箭头 (F) - 起始点为小球位置，指向O点
-                const FScale = 0.5;
-                // 计算箭头的长度，与力的大小成正比
-                const FLength = Math.abs(state.F) * SCALE_FACTOR_PX_PER_M * FScale;
-                // 计算箭头的终点，始终指向O点
-                let Fx;
-                if (ballX === OPointX) {
-                    // 当小球在O点时，力为0，箭头长度为0
-                    Fx = ballX;
-                } else {
-                    Fx = ballX + (OPointX - ballX) / Math.abs(OPointX - ballX) * FLength;
-                }
-                elements.arrowFPath.setAttribute('x1', ballX);
-                elements.arrowFPath.setAttribute('x2', Fx);
-                elements.arrowFLabel.setAttribute('x', Fx);
-
-                // 加速度箭头 (a) - 起始点为小球位置，指向O点
-                const aScale = 0.5;
-                // 计算箭头的长度，与加速度的大小成正比
-                const aLength = Math.abs(state.a) * aScale;
-                // 计算箭头的终点，始终指向O点
-                let ax;
-                if (ballX === OPointX) {
-                    // 当小球在O点时，加速度为0，箭头长度为0
-                    ax = ballX;
-                } else {
-                    ax = ballX + (OPointX - ballX) / Math.abs(OPointX - ballX) * aLength;
-                }
-                elements.arrowAPath.setAttribute('x1', ballX);
-                elements.arrowAPath.setAttribute('x2', ax);
-                elements.arrowALabel.setAttribute('x', ax);
-
-                // 速度箭头 (v)
-                const vScale = 0.5;
-                // 将速度转换为m/s显示
-                const vx = ballX + state.v * vScale;
-                elements.arrowVPath.setAttribute('x1', ballX);
-                elements.arrowVPath.setAttribute('x2', vx);
-                elements.arrowVLabel.setAttribute('x', vx);
-            }
-
-            // 数据点数组用于绘图 - 包含时间数组t和各物理量数组
-            const dataPoints = {
-                t: [],  // 时间（秒）
-                x: [],  // 位移（cm）
-                F: [],  // 力（N）
-                a: [],  // 加速度（m/s²）
-                v: []   // 速度（m/s）
-            };
-
-            // 图像绘制配置 - 每个图像有自己的最大值配置
-            const graphConfig = {
-                width: 730,      // 图像宽度
-                height: 260,     // 图像高度
-                timeWindow: 4 * Math.PI,  // 时间窗口：4π秒对应容器宽度
-                x: { maxValue: 50 },     // x最大值50 cm对应顶部
-                F: { maxValue: 1 },     // F最大值1 N对应顶部
-                a: { maxValue: 2 },       // a最大值2 m/s²对应顶部
-                v: { maxValue: 1 }        // v最大值1 m/s对应顶部
-            };
-
-            // 绘制通用图像（基于时间数组t和物理量数据）
-            function drawGraph(graphElement, timeData, valueData, color, maxValue) {
-                if (timeData.length < 1 || valueData.length < 1) return;
-
-                const width = graphConfig.width;
-                const height = graphConfig.height;
-                const centerY = height / 2;
-                const timeWindow = graphConfig.timeWindow;
-
-                // 计算缩放因子：最大值对应到图像顶部（留出一点边距）
-                const yScale = centerY / maxValue;
-
-                // 找到当前显示的时间范围
-                const currentTime = timeData[timeData.length - 1];
-                let startTime = 0;
-
-                // 如果当前时间超过时间窗口，只显示最近的一个时间窗口
-                if (currentTime > timeWindow) {
-                    startTime = currentTime - timeWindow;
-                }
-
-                // 绘制数组中的所有数据点
-                let path = '';
-                for (let i = 0; i < timeData.length; i++) {
-                    // x坐标：时间在时间窗口内的相对位置
-                    const relativeTime = timeData[i] - startTime;
-                    const x = (relativeTime / timeWindow) * width;
-                    // y坐标：物理量值根据maxValue缩放，中心线为0
-                    const y = centerY - valueData[i] * yScale;
-
-                    if (i === 0) {
-                        path = `M ${x} ${y}`;
-                    } else {
-                        path += ` L ${x} ${y}`;
-                    }
-                }
-
-                graphElement.setAttribute('d', path);
-                graphElement.setAttribute('stroke', color);
-            }
-
-            // 动态更新辅助线位置，随波形同步移动
-            function updateGridLines() {
-                const timeWindow = graphConfig.timeWindow;
-                const currentTime = state.t;
-
-                // 计算时间偏移量，当t>4π时，辅助线开始移动
-                let timeOffset = 0;
-                if (currentTime > 4 * Math.PI) {
-                    // 时间超过4π后，计算相对于4π的偏移，用于循环移动
-                    timeOffset = (currentTime - 4 * Math.PI) % timeWindow;
-                }
-
-                // 计算8条竖直辅助线的位置（0/8, 1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8）
-                const verticalLines = [0, 91.25, 182.5, 273.75, 365, 456.25, 547.5, 638.75];
-
-                // 为每个图像更新辅助线位置
-                const graphIds = ['x-t', 'F-t', 'a-t', 'v-t'];
-
-                graphIds.forEach(graphId => {
-                    const svgElement = document.querySelector(`#${graphId}-graph-container svg`);
-                    if (svgElement) {
-                        // 找到所有竖直辅助线
-                        const verticalLineElements = svgElement.querySelectorAll('line[stroke-dasharray="3,3"]');
-                        verticalLineElements.forEach((lineElement, index) => {
-                            // 只处理竖直辅助线（y1=0, y2=260）
-                            if (lineElement.getAttribute('y1') === '0' && lineElement.getAttribute('y2') === '260') {
-                                // 计算移动后的位置，循环移动
-                                let newX = verticalLines[index % verticalLines.length] - (timeOffset / timeWindow) * 730;
-                                if (newX < 0) {
-                                    newX += 730;
-                                }
-                                lineElement.setAttribute('x1', newX);
-                                lineElement.setAttribute('x2', newX);
-                            }
-                        });
-                    }
-                });
-            }
-
-            // 绘制时间图像
-            function drawGraphs() {
-                if (dataPoints.t.length < 1) return;
-
-                // 绘制x-t图像（位移单位：cm）
-                drawGraph(elements.xGraph, dataPoints.t, dataPoints.x, '#FF5722', graphConfig.x.maxValue);
-
-                // 绘制F-t图像（力单位：N）
-                drawGraph(elements.FGraph, dataPoints.t, dataPoints.F, '#2196F3', graphConfig.F.maxValue);
-
-                // 绘制a-t图像（加速度单位：m/s²）
-                drawGraph(elements.aGraph, dataPoints.t, dataPoints.a, '#9C27B0', graphConfig.a.maxValue);
-
-                // 绘制v-t图像（速度单位：m/s）
-                drawGraph(elements.vGraph, dataPoints.t, dataPoints.v, '#FFC107', graphConfig.v.maxValue);
-            }
-
-            // 添加数据点（包含滚动逻辑）
-            function addDataPoint(t, x, F, a, v) {
-                // 添加新数据点
-                dataPoints.t.push(t);
-                dataPoints.x.push(x);
-                dataPoints.F.push(F);
-                dataPoints.a.push(a);
-                dataPoints.v.push(v);
-
-                // 当时间超过时间窗口时，删除最早的数据点，直到最前面的数据点的时间大于等于当前时间减去时间窗口
-                while (dataPoints.t.length > 0 && t - dataPoints.t[0] > graphConfig.timeWindow) {
-                    dataPoints.t.shift();
-                    dataPoints.x.shift();
-                    dataPoints.F.shift();
-                    dataPoints.a.shift();
-                    dataPoints.v.shift();
-                }
-            }
-
-            // 重置所有数据点
-            function resetDataPoints() {
-                dataPoints.t = [];
-                dataPoints.x = [];
-                dataPoints.F = [];
-                dataPoints.a = [];
-                dataPoints.v = [];
-            }
-
-            // 更新物理量
-            function updatePhysics(dt) {
-                if (!state.isOscillating) return;
-
-                // 使用简谐运动的振动方程
-                // x = A * cos(ωt + φ)
-                // v = -A * ω * sin(ωt + φ)
-                // a = -A * ω² * cos(ωt + φ) = -ω² * x
-
-                // 计算角频率 ω = √(k/m)
-                const omega = Math.sqrt(state.k / state.m);
-
-                // 更新时间
-                state.t += dt;
-
-                // 计算相位
-                const phase = omega * state.t + state.phi;
-
-                // 计算位移
-                state.x = state.A * Math.cos(phase);
-
-                // 计算速度
-                state.v = -state.A * omega * Math.sin(phase);
-
-                // 计算加速度
-                state.a = -omega * omega * state.x;
-
-                // 计算力 F = -kx
-                const actualX = state.x * SCALE_FACTOR_M_PER_PX;
-                state.F = -state.k * actualX;
-
-                // 计算动能和势能
-                const vInM = state.v * SCALE_FACTOR_M_PER_PX;  // 转换为米/秒
-                state.Ek = 0.5 * state.m * vInM * vInM;  // 动能
-                state.Ep = 0.5 * state.k * actualX * actualX;  // 势能
-            }
-
-            // 更新显示
-            function updateDisplay() {
-                // 更新小球位置
-                elements.ball.setAttribute('cx', 740 + state.x);
-
-                // 更新弹簧长度
-                updateSpringLength();
-
-                // 绘制箭头
-                drawArrows();
-
-                // 更新图像右上角数值显示
-                const xInCm = state.x * SCALE_FACTOR_CM_PER_PX;
-                
-                elements.xValue.innerHTML = `${xInCm.toFixed(1)}`;
-                elements.FValue.innerHTML = `${state.F.toFixed(2)}`;
-                const actualA = state.a * SCALE_FACTOR_M_PER_PX;
-                elements.aValue.innerHTML = `${actualA.toFixed(2)}`;
-                const actualV = state.v * SCALE_FACTOR_M_PER_PX;
-                elements.vValue.innerHTML = `${actualV.toFixed(2)}`;
-
-                // 计算动能和势能
-                const totalEnergy = state.Ek + state.Ep;  // 总能量
-
-                // 更新动能和势能显示
-                elements.EkValue.textContent = state.Ek.toFixed(3);
-                elements.EpValue.textContent = state.Ep.toFixed(3);
-
-                // 更新能量条形图（基于总能量的百分比）
-                if (totalEnergy > 0) {
-                    const EkPercent = (state.Ek / totalEnergy) * 100;
-                    const EpPercent = (state.Ep / totalEnergy) * 100;
-                    elements.EkBar.style.width = `${Math.min(EkPercent, 100)}%`;
-                    elements.EpBar.style.width = `${Math.min(EpPercent, 100)}%`;
-                } else {
-                    elements.EkBar.style.width = '0%';
-                    elements.EpBar.style.width = '0%';
-                }
-
-                // 只有在播放动画时才更新图像数据点和绘制图像
-                if (state.isOscillating) {
-                    // 转换单位后保存数据点
-                    const xInCm = state.x * SCALE_FACTOR_CM_PER_PX;  // 位移：cm
-                    const aInMs2 = state.a * SCALE_FACTOR_M_PER_PX;  // 加速度：m/s²
-                    const vInMs = state.v * SCALE_FACTOR_M_PER_PX;   // 速度：m/s
-
-                    // 添加绘制函数所需的数据点（包含滚动逻辑）
-                    addDataPoint(state.t, xInCm, state.F, aInMs2, vInMs);
-
-                    // 绘制图像
-                    drawGraphs();
-
-                    // 更新辅助线位置，随波形同步移动
-                    updateGridLines();
-                }
-            }
-
-            // 更新周期显示
-            function updatePeriod() {
-                const T = 2 * Math.PI * Math.sqrt(state.m / state.k);
-                state.T = T; // 存储周期到state中
-                elements.TValue.innerHTML = `${T.toFixed(2)} `;
-
-                // 更新时间滑动条的最大值为当前周期
-                elements.timeSlider.max = T;
-                elements.timeSlider.value = 0;
-                elements.timeValue.textContent = `0.00`;
-            }
-
-            // 动画循环
-            let lastTime = 0;
-            function animate(currentTime) {
-                const dt = (currentTime - lastTime) / 1000; // 转换为秒
-
-                if (dt > 0 && dt < 0.1) { // 防止时间间隔过大
-                    updatePhysics(dt);
-                    updateDisplay();
-
-                    // 更新时间滑动条的位置
-                    if (state.isOscillating) {                        
-                        // 限制时间在一个周期内
-                        const normalizedTime = state.t % state.T;
-                        elements.timeSlider.value = normalizedTime;
-                        elements.timeValue.innerHTML = `${normalizedTime.toFixed(2)}`;
-                    }
-                }
-
-                // 只有在动画播放时才更新lastTime，确保暂停时拖动时间滑动条的设置不会被覆盖
-                if (state.isOscillating) {
-                    lastTime = currentTime;
-                }
-
-                animationId = requestAnimationFrame(animate);
-            }
-
-            // 开始动画
-            let animationId = requestAnimationFrame(animate);
-
-            // 拖动功能
-            let startPageX, startBallX;
-
-            function handleStart(e) {
-                if (state.isOscillating || !state.canDrag) return; // 动画播放时或播放过一次后不允许拖动
-
-                e.preventDefault();
-                // 触摸屏下捕获指针，确保拖动中 pointermove 不丢失
-                if (e.pointerId !== undefined) {
-                    try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
-                }
-                state.isDragging = true;
-                state.isOscillating = false;
-                state.v = 0; // 停止运动
-
-                // 显示动态虚线B和C
-                elements.dynamicLineB.style.display = 'block';
-                elements.dynamicTextB.style.display = 'block';
-                elements.dynamicLineC.style.display = 'block';
-                elements.dynamicTextC.style.display = 'block';
-
-                // 记录起始位置
-                startPageX = e.clientX;
-                // 记录小球在SVG坐标系中的起始中心位置
-                startBallX = parseFloat(elements.ball.getAttribute('cx'));
-            }
-
-            function handleMove(e) {
-                if (!state.isDragging) return;
-
-                e.preventDefault();
-                // 获取app元素的当前缩放比例
-                const scale = app.style.transform.match(/scale\(([0-9.]+)\)/);
-                const currentScale = scale ? parseFloat(scale[1]) : 1;
-
-                // 计算移动的距离，并转换为SVG坐标系中的距离
-                const deltaSVG = (e.clientX - startPageX) / currentScale;
-
-                // 计算小球的新中心位置
-                const newBallX = startBallX + deltaSVG;
-                state.x = newBallX - 740;
-
-                // 限制小球在中点左右500范围内
-                state.x = Math.max(-500, Math.min(500, state.x));
-
-                // 在拖动时手动更新力和加速度的值
-                const actualX = state.x * SCALE_FACTOR_M_PER_PX;
-                state.F = -state.k * actualX;
-                const actualA = state.F / state.m;
-                state.a = actualA * SCALE_FACTOR_PX_PER_M;
-
-                // 在拖动过程中动态更新振幅显示
-                const tempA = Math.abs(state.x);
-                const AInCm = tempA * SCALE_FACTOR_CM_PER_PX;
-                elements.AValue.innerHTML = `${AInCm.toFixed(1)}`;
-
-                // 更新动态虚线B和C的位置
-                // B始终在O点左侧（平衡位置 - 振幅），C始终在O点右侧（平衡位置 + 振幅）
-                const amplitude = Math.abs(state.x);
-                const bX = 740 - amplitude;
-                const cX = 740 + amplitude;
-
-                elements.dynamicLineB.setAttribute('x1', bX);
-                elements.dynamicLineB.setAttribute('x2', bX);
-                elements.dynamicTextB.setAttribute('x', bX);
-
-                elements.dynamicLineC.setAttribute('x1', cX);
-                elements.dynamicLineC.setAttribute('x2', cX);
-                elements.dynamicTextC.setAttribute('x', cX);
-
-                updateDisplay();
-            }
-
-            function handleEnd(e) {
-                if (state.isDragging) {
-                    state.isDragging = false;
-                    state.isOscillating = true;
-                    state.canDrag = false; // 释放后禁止拖动
-
-                    // 记录释放时的位移作为振幅
-                    state.A = Math.abs(state.x);
-
-                    // 更新振幅显示
-                    const AInCm = state.A * SCALE_FACTOR_CM_PER_PX;
-                    elements.AValue.innerHTML = `${AInCm.toFixed(1)}`;
-
-                    // 记录初相位，根据释放位置决定
-                    // 如果在右侧释放（x >= 0），初相位为0
-                    // 如果在左侧释放（x < 0），初相位为π
-                    state.phi = state.x >= 0 ? 0 : Math.PI;
-
-                    // 重置时间
-                    state.t = 0;
-
-                    // 禁用滑块拖动
-                    elements.kSlider.disabled = true;
-                    elements.mSlider.disabled = true;
-                    // 禁用时间滑块
-                    elements.timeSlider.disabled = true;
-
-                    // 动画开始时启用播放按钮
-                    elements.playPauseBtn.disabled = false;
-                }
-            }
-
-            // 添加事件监听器（使用统一的指针事件）
-            elements.ball.addEventListener('pointerdown', handleStart);
-            document.addEventListener('pointermove', handleMove);
-            document.addEventListener('pointerup', handleEnd);
-            document.addEventListener('pointercancel', handleEnd);
-
-            // 滑块事件
-            elements.kSlider.addEventListener('input', function () {
-                if (state.isOscillating || !state.canDrag) return; // 振动过程中或播放过一次后不允许拖动
-
-                state.k = parseFloat(this.value);
-                elements.kValue.innerHTML = `${state.k} `;
-                updatePeriod();
-
-                // 根据劲度系数改变弹簧粗细
-                const minK = 0.5;
-                const maxK = 2;
-                const minStroke = 1;
-                const maxStroke = 3;
-                const strokeWidth = minStroke + (maxStroke - minStroke) * (state.k - minK) / (maxK - minK);
-                elements.spring.setAttribute('stroke-width', strokeWidth);
-            });
-
-            elements.mSlider.addEventListener('input', function () {
-                if (state.isOscillating || !state.canDrag) return; // 振动过程中或播放过一次后不允许拖动
-
-                state.m = parseFloat(this.value);
-                elements.mValue.innerHTML = `${state.m} `;
-                updatePeriod();
-
-                // 根据质量改变小球大小
-                const minM = 0.5;
-                const maxM = 2;
-                const minRadius = 15;
-                const maxRadius = 30;
-                const radius = minRadius + (maxRadius - minRadius) * (state.m - minM) / (maxM - minM);
-                elements.ball.setAttribute('r', radius);
-
-                // 更新弹簧长度
-                updateSpringLength(radius);
-            });
-
-            elements.timeSlider.addEventListener('input', function () {
-                if (state.isOscillating) return; // 只有在暂停时才能使用时间滑动条
-
-                const time = parseFloat(this.value);
-                elements.timeValue.textContent = `${time.toFixed(2)}`;
-
-                // 根据时间计算小球的位置和状态
-                const omega = 2 * Math.PI / state.T;
-
-                // 根据简谐运动公式计算位移
-                // x = A * cos(omega * t)
-                // v = -A * omega * sin(omega * t)
-                // a = -A * omega^2 * cos(omega * t)
-                // F = -k * x
-
-                state.t = time;
-                state.x = state.A * Math.cos(omega * time);
-                state.v = -state.A * omega * Math.sin(omega * time);
-
-                // 计算加速度和力
-                const actualX = state.x * SCALE_FACTOR_M_PER_PX;
-                state.F = -state.k * actualX;
-                const actualA = state.F / state.m;
-                state.a = actualA * SCALE_FACTOR_PX_PER_M;
-
-                // 计算动能和势能
-                const vInM = state.v * SCALE_FACTOR_M_PER_PX;  // 转换为米/秒
-                state.Ek = 0.5 * state.m * vInM * vInM;  // 动能
-                state.Ep = 0.5 * state.k * actualX * actualX;  // 势能
-
-                // 更新lastTime，确保下次动画计算dt时正确
-                lastTime = performance.now() - time * 1000;
-
-                // 更新显示
-                updateDisplay();
-
-                // 在暂停状态拖动时间滑块时，更新dataPoints并绘制对应的波形
-                // 生成从 (time - timeWindow) 到当前时间的数据点，确保覆盖完整的时间窗口
-                // 使用固定的小时间间隔（0.02秒，约50fps），与动画帧率接近
-                const timeStep = 0.02;
-                const timeWindow = graphConfig.timeWindow;
-                
-                dataPoints.t = [];
-                dataPoints.x = [];
-                dataPoints.F = [];
-                dataPoints.a = [];
-                dataPoints.v = [];
-
-                // 计算起始时间，确保覆盖完整的时间窗口
-                const startTime = Math.max(0, time - timeWindow);
-
-                for (let t = startTime; t <= time; t += timeStep) {
-                    // 计算该时刻的物理量
-                    const phase = omega * t + state.phi;
-                    const x = state.A * Math.cos(phase);
-                    const v = -state.A * omega * Math.sin(phase);
-                    const a = -omega * omega * x;
-                    const xInMeters = x * SCALE_FACTOR_M_PER_PX;
-                    const F = -state.k * xInMeters;
-
-                    // 转换为显示单位并添加数据点
-                    dataPoints.t.push(t);
-                    dataPoints.x.push(x * SCALE_FACTOR_CM_PER_PX); // 位移：cm
-                    dataPoints.F.push(F); // 力：N
-                    dataPoints.a.push(a * SCALE_FACTOR_M_PER_PX); // 加速度：m/s²
-                    dataPoints.v.push(v * SCALE_FACTOR_M_PER_PX); // 速度：m/s
-                }
-
-                // 绘制图像
-                drawGraphs();
-                
-                // 更新辅助线位置，确保在暂停拖动时辅助线回到初始位置
-                updateGridLines();
-            });
-
-            // 能量显示开关功能
-            function toggleEnergy() {
-                elements.energyContainer.style.display = elements.energyToggle.checked ? 'block' : 'none';
-            }
-
-            // 播放/暂停功能
-            elements.playPauseBtn.addEventListener('click', function () {
-                state.isOscillating = !state.isOscillating;
-                if (state.isOscillating) {
-                    elements.playIcon.classList.add('hidden');
-                    elements.pauseIcon.classList.remove('hidden');
-                    elements.playPauseText.textContent = '暂停';
-                    state.canDrag = false; // 播放时禁用拖动
-                    // 禁用滑块拖动
-                    elements.kSlider.disabled = true;
-                    elements.mSlider.disabled = true;
-                    // 禁用时间滑块
-                    elements.timeSlider.disabled = true;
-                    // 重置lastTime为当前时间，防止dt过大导致小球高速移动
-                    lastTime = performance.now();
-                } else {
-                    elements.playIcon.classList.remove('hidden');
-                    elements.pauseIcon.classList.add('hidden');
-                    elements.playPauseText.textContent = '播放';
-                    // 保持滑块禁用（只有初始或重置后才能拖动）
-                    elements.kSlider.disabled = true;
-                    elements.mSlider.disabled = true;
-                    // 启用时间滑块
-                    elements.timeSlider.disabled = false;
-                }
-            });
-
-            // 重置功能
-            elements.resetBtn.addEventListener('click', function () {
-                // 重置状态
-                state.x = 0;
-                state.v = 0;
-                state.a = 0;
-                state.F = 0;
-                state.t = 0;
-                state.k = 1;
-                state.m = 1;
-                state.A = 0;
-                state.phi = 0;
-                state.Ek = 0;
-                state.Ep = 0;
-                state.isOscillating = false;
-                state.isDragging = false;
-                state.canDrag = true;
-
-                // 更新滑块和显示值
-                elements.kSlider.value = 1;
-                elements.kValue.innerHTML = `1`;
-                elements.mSlider.value = 1;
-                elements.mValue.innerHTML = `1`;
-                elements.AValue.innerHTML = `0.0`;
-
-                // 重置小球大小（质量为1时的默认大小）
-                elements.ball.setAttribute('r', 22.5); // 中间值
-
-                // 重置弹簧粗细（劲度系数为1时的默认粗细）
-                elements.spring.setAttribute('stroke-width', 2); // 中间值
-
-                // 更新周期显示
-                updatePeriod(); // 这会更新state.T
-
-                // 清除数据点
-                resetDataPoints();
-
-                // 清空图形路径
-                elements.xGraph.setAttribute('d', '');
-                elements.FGraph.setAttribute('d', '');
-                elements.aGraph.setAttribute('d', '');
-                elements.vGraph.setAttribute('d', '');
-
-                // 隐藏动态虚线B和C
-                elements.dynamicLineB.style.display = 'none';
-                elements.dynamicTextB.style.display = 'none';
-                elements.dynamicLineC.style.display = 'none';
-                elements.dynamicTextC.style.display = 'none';
-
-                // 更新显示
-                updateDisplay();
-
-                // 更新按钮状态为暂停状态
-                elements.playIcon.classList.add('hidden');
-                elements.pauseIcon.classList.remove('hidden');
-                elements.playPauseText.textContent = '暂停';
-                elements.playPauseBtn.disabled = true;
-                // 启用k和m滑块拖动（只有初始或重置后才能拖动）
-                elements.kSlider.disabled = false;
-                elements.mSlider.disabled = false;
-                // 禁用时间滑块
-                elements.timeSlider.disabled = true;
-            });
-
-            // 图像显示开关功能
-            function toggleGraph(container, toggle, arrowElement) {
-                container.style.display = toggle.checked ? 'block' : 'none';
-                arrowElement.style.display = toggle.checked ? 'block' : 'none';
-
-                // 重新计算显示的图像数量并调整布局
-                adjustGraphLayout();
-            }
-
-            // 调整图像布局
-            function adjustGraphLayout() {
-                const graphContainer = document.querySelector('.graph-container');
-                const visibleGraphs = Array.from(document.querySelectorAll('.graph')).filter(graph =>
-                    graph.style.display !== 'none'
-                );
-
-                if (visibleGraphs.length === 1) {
-                    // 当只有1个图像时，撑满整个容器
-                    graphContainer.style.gridTemplateColumns = '1fr';
-                    graphContainer.style.gridTemplateRows = '1fr';
-                } else if (visibleGraphs.length === 2) {
-                    // 当只有2个图像时，使用2x1网格，每个图像占据一行（竖直排列）
-                    graphContainer.style.gridTemplateColumns = '1fr';
-                    graphContainer.style.gridTemplateRows = '1fr 1fr';
-                } else {
-                    // 默认使用2x2网格
-                    graphContainer.style.gridTemplateColumns = '1fr 1fr';
-                    graphContainer.style.gridTemplateRows = '1fr 1fr';
-                }
-            }
-
-            // 初始调用，确保图像和箭头显示状态正确
-            toggleGraph(elements.xGraphContainer, elements.xToggle, elements.arrowX);
-            toggleGraph(elements.FGraphContainer, elements.FToggle, elements.arrowF);
-            toggleGraph(elements.aGraphContainer, elements.aToggle, elements.arrowA);
-            toggleGraph(elements.vGraphContainer, elements.vToggle, elements.arrowV);
-
-            elements.xToggle.addEventListener('change', function () {
-                toggleGraph(elements.xGraphContainer, this, elements.arrowX);
-            });
-
-            elements.FToggle.addEventListener('change', function () {
-                toggleGraph(elements.FGraphContainer, this, elements.arrowF);
-            });
-
-            elements.aToggle.addEventListener('change', function () {
-                toggleGraph(elements.aGraphContainer, this, elements.arrowA);
-            });
-
-            elements.vToggle.addEventListener('change', function () {
-                toggleGraph(elements.vGraphContainer, this, elements.arrowV);
-            });
-
-            // 能量显示开关事件
-            elements.energyToggle.addEventListener('change', toggleEnergy);
-
-            // 初始调用，确保能量显示状态正确
-            toggleEnergy();
-
-            // 初始化周期显示
-            updatePeriod();
-
-            // 初始时更新弹簧长度
-            updateSpringLength();
-        });
-    </script>
+<header><div class="frame top">
+ <div class="brand"><svg width="38" height="38" viewBox="0 0 46 46" fill="none" stroke="#0b7969" stroke-width="2.2"><ellipse rx="10" ry="22" cx="23" cy="23" transform="rotate(50 23 23)"/><ellipse rx="10" ry="22" cx="23" cy="23" transform="rotate(-50 23 23)"/><circle cx="23" cy="23" r="4.1" fill="#0b7969"/><circle cx="40" cy="34" r="4.2" fill="#ed9653" stroke="#fff" stroke-width="1.3"/></svg>物理实验室</div>
+ <button id="menu" class="soft" data-i="grid" hidden>实验目录</button>
+ <div class="push"></div>
+ <button id="logs" data-i="book" title="查看实验记录">记录表<span id="count" hidden>0</span></button>
+ <button id="wide" data-i="full" title="投屏演示" aria-label="投屏演示">投屏</button>
+</div></header>
+<main class="frame">
+ <section class="heading"><div><div class="titleline"><h1></h1><span id="category"></span></div><p id="question"></p></div>
+ <div class="sequence" hidden><button id="prev" aria-label="上一个实验" data-i="prev"></button><span id="position"></span><button id="next" aria-label="下一个实验" data-i="next"></button></div>
+ </section>
+ <div class="desk">
+ <section class="display">
+  <div class="plot"><canvas id="screen" width="900" height="530" role="img"></canvas></div>
+  <div id="values"></div>
+  <div class="transport"><button id="play" title="播放或暂停（空格键）" aria-label="播放"></button><button class="step" id="begin" data-i="start" title="回到起点" aria-label="回到起点"></button><button class="step" id="frame" data-i="frame" title="向前一帧" aria-label="向前一帧"></button><input type="range" id="time" aria-label="演示进度" min="0" max="1000" step="1" value="0"><output id="clock"></output><button id="rate" title="更改播放倍速" aria-label="更改播放倍速">1×</button></div>
+ </section>
+ <aside>
+  <div class="sidehead"><h2>实验参数</h2><button id="reset" data-i="reset">重置</button></div>
+  <div id="controls"></div>
+  <div id="checks"></div>
+  <div class="cases"><h3>对比情景</h3><div id="presets"></div></div>
+  <button id="record" class="primary" data-i="add">记录本次数据</button>
+ </aside>
+ </div>
+ <section class="notes"><div><h2><span data-i="target"></span>动手试一试</h2><p id="task"></p></div>
+ <div><h2><span data-i="fx"></span>物理关系</h2><div id="formula"></div><details><summary>查看原理与模型假设</summary><p id="model"></p></details></div>
+ </section>
+ <footer><span>物理实验室</span><span id="keyTip">空格键播放或暂停　·　方向键逐帧观察</span><button id="saveLab" data-i="download">保存本实验 HTML</button></footer>
+</main>
+<button id="exit" aria-label="退出投屏" data-i="exit">退出投屏</button>
+<dialog id="chooser"><div class="dhead"><h2>实验目录</h2><button aria-label="关闭目录" data-i="close" data-close></button></div><div id="options"></div></dialog>
+<dialog id="data"><div class="dhead"><h2>实验记录</h2><button aria-label="关闭记录表" data-i="close" data-close></button></div>
+<p id="subject"></p>
+<div class="scroller"><table></table></div><div id="empty">点击“记录本次数据”，保存当前参数和画面读数。</div>
+<div class="dfoot"><button id="clear">清空本实验记录</button><button id="csv" data-i="download" class="primary">导出 CSV</button></div>
+<p class="hint">记录仅保存在当前页面中。关闭或刷新前请导出数据。</p></dialog>
+<div id="toast" role="status"></div>
+<script id="engine">'use strict';
+const INK='#eef6fc',DIM='#a2bdcd',MINT='#57dfc0',SKY='#76bcff',GOLD='#ffc16c',CORAL='#ff897f',LILAC='#b3a0ff',GRID='#284456',BG='#0b2130',TAU=2*Math.PI;
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+const fmt=(x,n=2)=>Math.abs(x)<0.5*Math.pow(10,-n)?(0).toFixed(n):Number(x).toFixed(n);
+const labs=[];function register(l){labs.push(l)}
+function line(g,x1,y1,x2,y2,color=INK,width=2,dash=[]){
+ g.beginPath();g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);
+}
+function arrow(g,x1,y1,x2,y2,color=INK,width=3,tip=12){
+ const a=Math.atan2(y2-y1,x2-x1),d=Math.hypot(y2-y1,x2-x1);if(d<0.6)return;
+ tip=Math.min(tip,d*.8);const dx=tip*Math.cos(a),dy=tip*Math.sin(a);
+ line(g,x1,y1,x2-dx*.64,y2-dy*.64,color,width);
+ g.fillStyle=color;g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-dx+dy*.48,y2-dy-dx*.48);g.lineTo(x2-.76*dx,y2-.76*dy);g.lineTo(x2-dx-dy*.48,y2-dy+dx*.48);g.closePath();g.fill();
+}
+function dot(g,x,y,r,fill,stroke=null,lw=2){
+ g.beginPath();g.arc(x,y,Math.max(0,r),0,TAU);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}
+}
+function txt(g,str,x,y,color=INK,size=20,align='center',weight=500){
+ g.font=weight+' '+size+'px "Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillStyle=color;g.fillText(str,x,y)
+}
+function box(g,x,y,w,h,r,fill,stroke=null,lw=1){
+ g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}
+}
+function path(g,arr,color=INK,lw=2,dash=[]){if(!arr.length)return;g.beginPath();g.strokeStyle=color;g.lineWidth=lw;g.setLineDash(dash);g.moveTo(...arr[0]);for(let i=1;i<arr.length;i++)g.lineTo(...arr[i]);g.stroke();g.setLineDash([])}
+function board(g){
+ const p=g.createLinearGradient(0,0,900,530);p.addColorStop(0,'#102e3e');p.addColorStop(1,'#091e2c');g.fillStyle=p;g.fillRect(0,0,900,530);
+ for(let x=0;x<=900;x+=30)line(g,x,0,x,530,'#739cb612',1);
+ for(let y=0;y<=530;y+=30)line(g,0,y,900,y,'#739cb612',1);
+ g.lineJoin='round';g.lineCap='round';
+}</script>
+<script id="experiments">register({
+ id:'19',title:'弹簧振子',cat:'振动与波',question:'改变振幅，振动周期和机械能怎样变化？',
+ controls:[['m','振子质量',0.5,3,0.1,1,'kg'],['k','劲度系数',8,32,1,16,'N/m'],['A','振幅',0.05,0.4,0.01,0.3,'m']],
+ toggles:[['vel','速度箭头',true],['force','回复力',true]],
+ presets:[['小振幅',{A:0.15}],['大振幅',{A:0.3}],['弹簧更硬',{k:32}]],
+ formula:'x = A cos(ωt)　　T = 2π√(m/k)　　E = ½kA²',
+ try:'比较小振幅和大振幅两种情形。振幅变为原来的 2 倍时，机械能变成几倍？再把进度拖到平衡位置，观察动能。',
+ model:'理想轻弹簧连接水平无摩擦滑块，从右端点静止释放。周期仅由质量和劲度系数决定，振幅加倍时机械能变为原来的 4 倍。振子经过平衡位置时速度大小和动能都最大，图像的时间轴总是显示两个周期。',
+ duration:s=>2*TAU*Math.sqrt(s.m/s.k),speed:0.48,at:0.31,loop:true,
+ stats:(s,t)=>{
+ const E=.5*s.k*s.A*s.A,w=Math.sqrt(s.k/s.m),U=E*Math.cos(t*w)**2;
+ return [['周期',fmt(TAU/w,4)+' s'],['动能',fmt(E-U,4)+' J'],['弹性势能',fmt(U,4)+' J'],['机械能',fmt(E,4)+' J']]
+},
+ draw(g,s,t){
+  const w=Math.sqrt(s.k/s.m),T=TAU/w,theta=w*t;
+  const x=s.A*Math.cos(theta),v=-w*s.A*Math.sin(theta),F=-s.k*x;
+  const E=.5*s.k*s.A*s.A,U=.5*s.k*x*x,K=.5*s.m*v*v;
+  const X=459,scale=740,B=X+x*scale,cy=148;
+  g.save();
+  txt(g,'T = '+fmt(T,3)+' s',30,32,INK,20,'left',600);
+  txt(g,'ω = '+fmt(w,2)+' rad/s',446,32,DIM,19);
+  txt(g,'平衡位置  x = 0',870,32,DIM,18,'right');
+  line(g,27,54,873,54,GRID,1.3);
+  line(g,X,65,X,200,'#acc7d8ad',1.5,[5,5]);
+  for(const dir of [-1,1]){
+   const end=X+dir*scale*s.A;
+   line(g,end,109,end,199,'#6db39c99',1.5,[5,5]);
+   dot(g,end,197,4,MINT);
+  }
+  const vector=(y,val,dx,c,caption)=>{
+   const start=B+dx*.01;
+   txt(g,caption,30,y,c,18,'left',600);
+   if(Math.abs(dx)>0.6)arrow(g,start,y,B+dx,y,c,3.5,11);
+   dot(g,B,y,3.5,c);txt(g,val,872,y,c,18,'right',600);
+  };
+  if(s.vel)vector(76,fmt(v,2)+' m/s',v*36,SKY,'速度');
+  if(s.force)vector(102,fmt(F,2)+' N',F*8,GOLD,'回复力');
+  // Fixed support and a helical spring with alternating lit and shaded half turns.
+  box(g,33,119,26,62,3,'#3c5668');line(g,59,116,59,181,'#aac3d0',3);
+  for(let y=126;y<=179;y+=11)line(g,36,y,55,y-8,'#748b9b',1.6);
+  const n=14,start=76,end=B-55,pitch=(end-start)/n;
+  line(g,60,cy,start,cy,'#adc8d5',3.4);line(g,end,cy,B-40,cy,'#adc8d5',3.4);
+  for(let j=0;j<n;j++){
+   const x0=start+j*pitch;
+   g.beginPath();g.moveTo(x0,cy);
+   g.bezierCurveTo(x0-pitch*.13,cy+25,x0+pitch*.35,cy+25,x0+pitch*.5,cy);
+   g.lineWidth=Math.min(4,pitch*.37);g.strokeStyle='#588298';g.stroke();
+   g.beginPath();g.moveTo(x0+pitch*.5,cy);
+   g.bezierCurveTo(x0+pitch*.68,cy-25,x0+pitch*1.12,cy-25,x0+pitch,cy);
+   g.strokeStyle='#b6daea';g.stroke();
+  }
+  box(g,30,179,840,7,2,'#345665');line(g,30,179,870,179,'#95b7c5',1.7);
+  const grad=g.createLinearGradient(0,118,0,178);
+  grad.addColorStop(0,'#a0f4e2');grad.addColorStop(.48,MINT);grad.addColorStop(1,'#2f9d90');
+  box(g,B-40,118,80,60,7,grad,'#78e9d1',1.6);
+  line(g,B-33,123,B+33,123,'#f0fffd',1.4);
+  txt(g,'m',B,cy,BG,27,'center',700);
+  line(g,B,179,B,201,MINT,2.6);dot(g,B,197,5,MINT);
+  arrow(g,110,197,813,197,DIM,1.7,9);
+  for(let i=-8;i<=8;i++){
+   const xx=X+i*scale/20;
+   line(g,xx,197,xx,i%4===0?207:202,DIM,1.3);
+   if(i%4===0)txt(g,i===0?'0':fmt(i/20,1),xx,224,i===0?INK:DIM,17);
+  }
+  txt(g,'x / m',848,198,INK,18);
+  // Graph uses fixed vertical scale; the horizontal labels track the actual period.
+  box(g,26,253,539,252,14,'#112c3e','#2d4c5d',1.4);
+  txt(g,'位移图像',47,281,INK,20,'left',600);
+  txt(g,'x / m',181,282,DIM,17);
+  txt(g,'t / s',538,281,DIM,18,'right');
+  const l=97,gw=426,mid=389,amp=72,trace=q=>[l+q*gw,mid-amp*s.A/.4*Math.cos(2*TAU*q)];
+  for(let j=-1;j<=1;j++){
+   const yy=mid-amp*j;
+   line(g,l,yy,l+gw,yy,j===0?'#728d9d':'#2e4d5f',1.2);
+   txt(g,j===0?'0':fmt(.4*j,1),l-14,yy,DIM,17,'right');
+  }
+  for(let i=0;i<=4;i++){
+   const xx=l+gw*i/4;
+   line(g,xx,mid-amp,xx,mid+amp,i===0?'#728d9d':GRID,1.2);
+   txt(g,i===0?'0':fmt(i*T/2,2),xx,483,DIM,17);
+  }
+  const curve=f=>Array.from({length:201},(_,i)=>trace(i/200*f)),q=clamp(t/(2*T),0,1);
+  path(g,curve(1),'#578881',2,[5,5]);
+  path(g,curve(q),MINT,3.3);
+  const [tx,ty]=trace(q);
+  line(g,tx,mid-amp,tx,mid+amp,'#b3efe48f',1.5,[4,4]);
+  dot(g,tx,ty,10,'#66ffde3a');dot(g,tx,ty,5.7,MINT,INK,1.5);
+  box(g,583,253,291,252,14,'#112c3e','#2d4c5d',1.4);
+  txt(g,'能量转换',605,281,INK,20,'left',600);
+  [['动能',K,SKY],['弹性势能',U,GOLD]].forEach(([name,value,c],i)=>{
+   const yy=329+i*65;
+   txt(g,name,605,yy,c,19,'left');txt(g,fmt(value,3)+' J',851,yy,c,19,'right',600);
+   box(g,605,yy+19,246,11,5,'#2b485b');
+   const amount=246*value/E;
+   if(amount>.05)box(g,605,yy+19,amount,11,Math.min(5,amount/2),c);
+  });
+  line(g,605,447,852,447,'#34526a',1.4);
+  txt(g,'机械能',605,473,INK,19,'left');txt(g,fmt(E,3)+' J',851,473,INK,20,'right',600);
+  g.restore();
+  return [['位移',fmt(x,3),'m',MINT],['速度',fmt(v,2),'m/s',SKY],['回复力',fmt(F,2),'N',GOLD]];
+ }
+});</script>
+<script id="studio">(()=>{
+ const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+ const art={
+ grid:'<rect x="3" y="3" height="7" width="7" rx="1"/><rect x="14" y="3" height="7" width="7" rx="1"/><rect x="3" y="14" height="7" width="7" rx="1"/><rect x="14" y="14" height="7" width="7" rx="1"/>',
+ full:'<path d="M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6"/>',
+ exit:'<path d="M9 3v6H3M15 3v6h6M3 15h6v6M15 21v-6h6"/>',
+ add:'<path d="M12 4v16M4 12h16"/>',
+ book:'<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M10 8h6M10 12h4"/>',
+ play:'<path d="M6 4L20 12 6 20Z" fill="currentColor"/>',
+ pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+ start:'<path d="M5 5v14M19 5L9 12l10 7Z" fill="currentColor"/>',
+ frame:'<path d="M19 5v14M5 5l10 7L5 19Z" fill="currentColor"/>',
+ prev:'<path d="m15 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>',
+ reset:'<path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/>',
+ download:'<path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M23 12h-4M12 23v-4M1 12h4"/>',
+ fx:'<path d="M5 20q4 1 5-8t5-8M6 10h8M14 13l6 7M20 13l-6 7"/>',
+ close:'<path d="M5 5l14 14M19 5 5 19"/>'
+ };
+ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" width="21" height="21" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9">'+art[k]+'</svg>';
+ const canvas=$('#screen'),g=canvas.getContext('2d'),timeline=$('#time'),dlg=$('#data'),chooser=$('#chooser');
+ const records=new Map(),single=labs.length===1,states={},rates=[1,1.5,2,.25,.5,.75];
+ let previewFrame=true,lab,s,progress,playing=false,request=0,last,index,readouts,rate=0,msgId,taps=0;
+ const defaultS=l=>Object.fromEntries([...l.controls.map(a=>[a[0],a[5]]),...l.toggles.map(a=>[a[0],a[2]])]);
+ const speedUnit=()=>lab.unit||'s';
+ const isDemo=()=>['29','40','50','52','54','55'].includes(lab.id);
+ const timeText=()=>isDemo()?Math.round(progress*100)+'%':lab.id==='28'?fmt(progress*lab.duration(s)*1000,2)+' ms':fmt(progress*lab.duration(s),lab.unit?2:3)+' '+speedUnit();
+ const clockTitle=()=>isDemo()?'演示进度':'物理时间';
+ const number=(n,step)=>Number(n.toFixed((String(step).split('.')[1]||'').length));
+ const paint=el=>el.style.setProperty('--pct',((el.value-el.min)/(el.max-el.min)*100)+'%');
+ function say(msg){const toast=$('#toast');toast.textContent=msg;toast.classList.add('on');clearTimeout(msgId);msgId=setTimeout(()=>toast.classList.remove('on'),2300)}
+ $$('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)));
+ $$('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close());
+ [dlg,chooser].forEach(d=>{d.onclick=e=>{if(e.target===d){let r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}});
+ function render(l,ctx,state,p){
+  ctx.save();ctx.setTransform(ctx.canvas.width/900,0,0,ctx.canvas.height/530,0,0);board(ctx);
+  const r=l.draw(ctx,state,l.duration(state)*p);ctx.restore();return r;
+ }
+ function redraw(){
+  const r=render(lab,g,s,progress);
+  if(!readouts||r.some((a,i)=>a[0]!==readouts[i][0]||a[3]!==readouts[i][3])){
+   $('#values').innerHTML=r.map(([name,v,unit,color])=>`<div class="stat" style="--tone:${color}"><div class="slabel">${name}</div><div class="metric"><span></span><small></small></div></div>`).join('');
+   readouts=null;
+  }
+  const display=$('#values').children;
+  r.forEach(([name,v,u],i)=>{
+   const inner=display[i].lastElementChild;
+   if(!readouts||v!==readouts[i][1])inner.firstElementChild.textContent=v;
+   if(!readouts||u!==readouts[i][2])inner.lastElementChild.textContent=u;
+  });
+  readouts=r;
+  timeline.value=Math.round(progress*1000);paint(timeline);$('#clock').textContent=timeText();timeline.setAttribute('aria-valuetext',timeText());
+ }
+ function size(){
+  const width=canvas.clientWidth;
+  const magnify=Math.min(2,Math.max(1,Math.min(width/900,canvas.clientHeight/530)*(window.devicePixelRatio||1)));
+  canvas.width=Math.round(900*magnify);canvas.height=Math.round(530*magnify);redraw();
+ }
+ function btn(){
+  $('#play').title=previewFrame?'从头播放（空格键）':'播放或暂停（空格键）';$('#play').innerHTML=icon(playing?'pause':progress>=1?'reset':'play');
+  $('#play').setAttribute('aria-label',playing?'暂停':progress>=1?'重播':'播放');
+ }
+ function stop(){playing=false;cancelAnimationFrame(request);btn()}
+ function tick(now){
+  if(!playing)return;
+  const dt=clamp((now-last)/1000,0,.08);last=now;
+  progress+=dt*(lab.speed||1)*rates[rate]/lab.duration(s);
+  if(progress>=1){if(lab.loop)progress%=1;else{progress=1;stop()}}
+  redraw();if(playing)request=requestAnimationFrame(tick);
+ }
+ function play(){
+  if(playing){stop();return}
+  if(progress>=1||previewFrame)progress=0;previewFrame=false;
+  playing=true;last=performance.now();btn();request=requestAnimationFrame(tick)
+ }
+ function seek(p){previewFrame=false;progress=clamp(p,0,1);stop();redraw()}
+ $('#play').onclick=play;$('#begin').onclick=()=>seek(0);$('#frame').onclick=()=>seek(progress+.01);
+ $('#rate').onclick=()=>{rate=(rate+1)%rates.length;$('#rate').textContent=rates[rate]+'×'};
+ timeline.oninput=()=>seek(timeline.value/1000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+ function sync(){
+  for(const [id,name,min,max,step,def,unit,names] of lab.controls){
+   const el=$('#p_'+id);el.value=s[id];paint(el);
+   const show=names?names[s[id]]:number(s[id],step);$('#o_'+id).innerHTML=show+(unit?' <small>'+unit+'</small>':'');el.setAttribute('aria-valuetext',show+' '+unit);
+  }
+  for(const [id] of lab.toggles)$('#p_'+id).checked=s[id];
+  lab.presets.forEach((p,i)=>{
+   const a=Object.assign(defaultS(lab),p[1]);
+   $('#preset'+i).setAttribute('aria-pressed',Object.keys(a).every(k=>a[k]===s[k]));
+  });
+ }
+ function params(){
+  $('#controls').innerHTML=lab.controls.map(([id,name,min,max,step])=>`<label><span class="row">${name}<output id="o_${id}" for="p_${id}"></output></span><input id="p_${id}" aria-label="${name}" type="range" min="${min}" max="${max}" step="${step}"></label>`).join('');
+  $('#checks').innerHTML=lab.toggles.map(([id,name])=>`<label><input id="p_${id}" type="checkbox">${name}</label>`).join('');
+  for(const [id,,, ,step] of lab.controls)$('#p_'+id).oninput=e=>{s[id]=number(+e.target.value,step);sync();redraw()};
+  for(const [id] of lab.toggles)$('#p_'+id).onchange=e=>{s[id]=e.target.checked;sync();redraw()};
+  $('#presets').innerHTML=lab.presets.map(([name],i)=>`<button id="preset${i}">${name}</button>`).join('');
+  lab.presets.forEach(([name,values],i)=>$('#preset'+i).onclick=()=>{s=Object.assign(defaultS(lab),values);sync();seek(lab.at);previewFrame=true;btn()});
+  sync();
+ }
+ $('#reset').onclick=()=>{s=defaultS(lab);rate=0;$('#rate').textContent='1×';sync();seek(0)};
+ function cursor(e){
+  const rect=canvas.getBoundingClientRect(),scale=Math.min(rect.width/900,rect.height/530);
+  let x=(e.clientX-rect.left-rect.width/2)/scale+450;
+  s.cursor=number(clamp((x-203)/30,0,21),.01);sync();redraw();
+ }
+ canvas.onpointerdown=e=>{if(lab.id!=='29')return;canvas.setPointerCapture(e.pointerId);cursor(e)};
+ canvas.onpointermove=e=>{if(lab.id==='29'&&canvas.hasPointerCapture(e.pointerId))cursor(e)};
+ function count(){const n=records.get(lab.id).length;$('#count').hidden=!n;$('#count').textContent=n;$('#record').title='记录本次数据，已记录 '+n+' 组'}
+ function swap(i){
+  if(i<0||i>=labs.length)i=0;
+  if(lab){stop();states[lab.id]={s,progress,rate,previewFrame}}
+  index=i;lab=labs[index];
+  if(!records.has(lab.id))records.set(lab.id,[]);
+  previewFrame=states[lab.id]?.previewFrame??true;s=states[lab.id]?.s||defaultS(lab);progress=states[lab.id]?.progress??lab.at;rate=states[lab.id]?.rate??0;readouts=null;
+  $('h1').textContent=lab.title;$('#question').textContent=lab.question;$('#category').textContent=lab.cat;
+  document.title=lab.title+' · 物理实验室';$('#task').textContent=lab.try;$('#formula').textContent=lab.formula;$('#model').textContent=lab.model;
+  $('#rate').textContent=rates[rate]+'×';$('details').open=false;
+  $('#position').textContent=String(index+1).padStart(2,'0')+' / '+labs.length;
+  $('#menu').hidden=$('.sequence').hidden=single;$('#prev').disabled=index===0;$('#next').disabled=index===labs.length-1;
+  $('#clock').title=clockTitle();canvas.setAttribute('aria-label',lab.title+'，'+lab.question);
+  canvas.classList.toggle('cursor',lab.id==='29');$('#saveLab').hidden=single;
+  params();btn();size();count();
+ }
+ const route=()=>{swap(labs.findIndex(l=>l.id===location.hash.slice(1)));window.scrollTo(0,0)};
+ function openLab(i){if(chooser.open)chooser.close();if(i>=0&&i<labs.length&&i!==index)location.hash=labs[i].id}
+ $('#prev').onclick=()=>openLab(index-1);$('#next').onclick=()=>openLab(index+1);
+ window.addEventListener('hashchange',route);
+ $('#menu').onclick=()=>{
+  stop();
+  const options=$('#options');
+  if(!options.children.length)labs.forEach((l,i)=>{
+   const item=document.createElement('button');item.innerHTML='<canvas width="360" height="212" aria-hidden="true"></canvas><small>'+l.cat+'</small><b>'+l.title+'</b>';
+   render(l,item.firstChild.getContext('2d'),defaultS(l),l.at);item.onclick=()=>openLab(i);
+   options.append(item)
+  });
+  Array.from(options.children).forEach((el,i)=>{el.classList.toggle('active',i===index);el.setAttribute('aria-current',i===index?'true':'false')});
+  chooser.showModal();options.children[index].focus();
+ };
+ $('#record').onclick=()=>{
+  const rows=records.get(lab.id);stop();
+  const row=[[clockTitle(),timeText()]];
+  for(const [id,name,,,step,,unit,names] of lab.controls)row.push([name,names?names[s[id]]:number(s[id],step)+(unit?' '+unit:'')]);
+  for(const [id,name] of lab.toggles)if(['neg','out'].includes(id))row.push([name,s[id]?'是':'否']);
+  for(const [name,n,u] of readouts)if(!row.some(([k])=>k===name))row.push([name,n+(u?' '+u:'')]);
+  if(lab.stats)row.push(...lab.stats(s,lab.duration(s)*progress));
+  rows.push(row);count();say('已记录第 '+rows.length+' 组数据');
+ };
+ function showData(){
+  const list=records.get(lab.id);$('#subject').textContent=lab.title+'　·　'+list.length+' 组数据';
+  $('#empty').hidden=!!list.length;$('#csv').disabled=$('#clear').disabled=!list.length;
+  $('table').innerHTML=list.length?
+   '<thead><tr><th>序号</th>'+list[0].map(x=>'<th>'+x[0]+'</th>').join('')+'</tr></thead><tbody>'+list.map((row,j)=>'<tr><td>'+(j+1)+'</td>'+row.map(x=>'<td>'+x[1]+'</td>').join('')+'</tr>').join('')+'</tbody>':'';
+  taps=0;$('#clear').textContent='清空本实验记录'
+ }
+ $('#logs').onclick=()=>{stop();showData();dlg.showModal()};
+ $('#clear').onclick=()=>{if(!taps){taps=1;$('#clear').textContent='再次点击确认清空';return}records.set(lab.id,[]);count();showData()};
+ function download(body,type,name){
+  const url=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }
+ function csvText(rows){
+  const parts=v=>String(v).trim().replace(/^−/,'-').match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*(.*)$/);
+  const units=rows[0].map((e,k)=>{
+   const p=rows.map(row=>parts(row[k][1])).filter(Boolean);
+   if(p.length&&p.every(pair=>pair[2]===p[0][2]))return p[0][2];
+   return '';
+  });
+  const header=['序号',...rows[0].map((a,i)=>a[0]+(units[i]?' ('+units[i]+')':''))];
+  const lines=[header,...rows.map((row,n)=>[n+1,...row.map((pair,k)=>{
+   const raw=pair[1],v=parts(raw);
+   if(v&&v[2]===units[k])return v[1].replace(/^\+/,'');
+   return raw==='—'?'':String(raw);
+  })])];
+  return '\ufeff'+lines.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ }
+ $('#csv').onclick=()=>download(csvText(records.get(lab.id)),'text/csv;charset=utf-8',lab.title+'-实验记录.csv');
+ function lessonFile(i){
+  const template="\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-CN\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n\u003cmeta name=\"theme-color\" content=\"#f4f7f8\">\n\u003ctitle>\u005f\u005fTITLE\u005f\u005f\u003c/title>\n\u003cstyle id=\"labCSS\">\u005f\u005fCSS\u005f\u005f\u003c/style>\n\u003c/head>\n\u003cbody>\n\u003cheader>\u003cdiv class=\"frame top\">\n \u003cdiv class=\"brand\">\u003csvg width=\"38\" height=\"38\" viewBox=\"0 0 46 46\" fill=\"none\" stroke=\"#0b7969\" stroke-width=\"2.2\">\u003cellipse rx=\"10\" ry=\"22\" cx=\"23\" cy=\"23\" transform=\"rotate(50 23 23)\"/>\u003cellipse rx=\"10\" ry=\"22\" cx=\"23\" cy=\"23\" transform=\"rotate(-50 23 23)\"/>\u003ccircle cx=\"23\" cy=\"23\" r=\"4.1\" fill=\"#0b7969\"/>\u003ccircle cx=\"40\" cy=\"34\" r=\"4.2\" fill=\"#ed9653\" stroke=\"#fff\" stroke-width=\"1.3\"/>\u003c/svg>物理实验室\u003c/div>\n \u003cbutton id=\"menu\" class=\"soft\" data-i=\"grid\" hidden>实验目录\u003c/button>\n \u003cdiv class=\"push\">\u003c/div>\n \u003cbutton id=\"logs\" data-i=\"book\" title=\"查看实验记录\">记录表\u003cspan id=\"count\" hidden>0\u003c/span>\u003c/button>\n \u003cbutton id=\"wide\" data-i=\"full\" title=\"投屏演示\" aria-label=\"投屏演示\">投屏\u003c/button>\n\u003c/div>\u003c/header>\n\u003cmain class=\"frame\">\n \u003csection class=\"heading\">\u003cdiv>\u003cdiv class=\"titleline\">\u003ch1>\u003c/h1>\u003cspan id=\"category\">\u003c/span>\u003c/div>\u003cp id=\"question\">\u003c/p>\u003c/div>\n \u003cdiv class=\"sequence\" hidden>\u003cbutton id=\"prev\" aria-label=\"上一个实验\" data-i=\"prev\">\u003c/button>\u003cspan id=\"position\">\u003c/span>\u003cbutton id=\"next\" aria-label=\"下一个实验\" data-i=\"next\">\u003c/button>\u003c/div>\n \u003c/section>\n \u003cdiv class=\"desk\">\n \u003csection class=\"display\">\n  \u003cdiv class=\"plot\">\u003ccanvas id=\"screen\" width=\"900\" height=\"530\" role=\"img\">\u003c/canvas>\u003c/div>\n  \u003cdiv id=\"values\">\u003c/div>\n  \u003cdiv class=\"transport\">\u003cbutton id=\"play\" title=\"播放或暂停（空格键）\" aria-label=\"播放\">\u003c/button>\u003cbutton class=\"step\" id=\"begin\" data-i=\"start\" title=\"回到起点\" aria-label=\"回到起点\">\u003c/button>\u003cbutton class=\"step\" id=\"frame\" data-i=\"frame\" title=\"向前一帧\" aria-label=\"向前一帧\">\u003c/button>\u003cinput type=\"range\" id=\"time\" aria-label=\"演示进度\" min=\"0\" max=\"1000\" step=\"1\" value=\"0\">\u003coutput id=\"clock\">\u003c/output>\u003cbutton id=\"rate\" title=\"更改播放倍速\" aria-label=\"更改播放倍速\">1×\u003c/button>\u003c/div>\n \u003c/section>\n \u003caside>\n  \u003cdiv class=\"sidehead\">\u003ch2>实验参数\u003c/h2>\u003cbutton id=\"reset\" data-i=\"reset\">重置\u003c/button>\u003c/div>\n  \u003cdiv id=\"controls\">\u003c/div>\n  \u003cdiv id=\"checks\">\u003c/div>\n  \u003cdiv class=\"cases\">\u003ch3>对比情景\u003c/h3>\u003cdiv id=\"presets\">\u003c/div>\u003c/div>\n  \u003cbutton id=\"record\" class=\"primary\" data-i=\"add\">记录本次数据\u003c/button>\n \u003c/aside>\n \u003c/div>\n \u003csection class=\"notes\">\u003cdiv>\u003ch2>\u003cspan data-i=\"target\">\u003c/span>动手试一试\u003c/h2>\u003cp id=\"task\">\u003c/p>\u003c/div>\n \u003cdiv>\u003ch2>\u003cspan data-i=\"fx\">\u003c/span>物理关系\u003c/h2>\u003cdiv id=\"formula\">\u003c/div>\u003cdetails>\u003csummary>查看原理与模型假设\u003c/summary>\u003cp id=\"model\">\u003c/p>\u003c/details>\u003c/div>\n \u003c/section>\n \u003cfooter>\u003cspan>物理实验室\u003c/span>\u003cspan id=\"keyTip\">空格键播放或暂停　·　方向键逐帧观察\u003c/span>\u003cbutton id=\"saveLab\" data-i=\"download\">保存本实验 HTML\u003c/button>\u003c/footer>\n\u003c/main>\n\u003cbutton id=\"exit\" aria-label=\"退出投屏\" data-i=\"exit\">退出投屏\u003c/button>\n\u003cdialog id=\"chooser\">\u003cdiv class=\"dhead\">\u003ch2>实验目录\u003c/h2>\u003cbutton aria-label=\"关闭目录\" data-i=\"close\" data-close>\u003c/button>\u003c/div>\u003cdiv id=\"options\">\u003c/div>\u003c/dialog>\n\u003cdialog id=\"data\">\u003cdiv class=\"dhead\">\u003ch2>实验记录\u003c/h2>\u003cbutton aria-label=\"关闭记录表\" data-i=\"close\" data-close>\u003c/button>\u003c/div>\n\u003cp id=\"subject\">\u003c/p>\n\u003cdiv class=\"scroller\">\u003ctable>\u003c/table>\u003c/div>\u003cdiv id=\"empty\">点击“记录本次数据”，保存当前参数和画面读数。\u003c/div>\n\u003cdiv class=\"dfoot\">\u003cbutton id=\"clear\">清空本实验记录\u003c/button>\u003cbutton id=\"csv\" data-i=\"download\" class=\"primary\">导出 CSV\u003c/button>\u003c/div>\n\u003cp class=\"hint\">记录仅保存在当前页面中。关闭或刷新前请导出数据。\u003c/p>\u003c/dialog>\n\u003cdiv id=\"toast\" role=\"status\">\u003c/div>\n\u003cscript id=\"engine\">\u005f\u005fBASE\u005f\u005f\u003c/script>\n\u003cscript id=\"experiments\">\u005f\u005fLABS\u005f\u005f\u003c/script>\n\u003cscript id=\"studio\">\u005f\u005fSTUDIO\u005f\u005f\u003c/script>\n\u003c/body>\n\u003c/html>";
+  const source=$('#experiments').textContent.split('/* NEXT-LAB */')[i].trim();
+  return template.replace('__TI'+'TLE__',()=>labs[i].title+' · 物理实验室').replace('__C'+'SS__',()=>$('#labCSS').textContent).replace('__BA'+'SE__',()=>$('#engine').textContent).replace('__LA'+'BS__',()=>source).replace('__STU'+'DIO__',()=>$('#studio').textContent);
+ }
+ $('#saveLab').onclick=()=>download(lessonFile(index),'text/html;charset=utf-8',lab.title+'.html');
+ function present(flag){document.body.classList.toggle('present',flag);requestAnimationFrame(size)}
+ $('#wide').onclick=async()=>{
+   present(true);try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch{}
+ };
+ $('#exit').onclick=()=>{present(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)present(false)});
+ document.addEventListener('keydown',e=>{
+  if(chooser.open||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Escape'&&document.body.classList.contains('present')){$('#exit').click();return}
+  if(e.target.closest('input,summary,button'))return;
+  if(e.code==='Space'){e.preventDefault();play()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(progress+(e.key==='ArrowRight'?.01:-.01))}
+ });
+ route();
+ if(window.ResizeObserver)new ResizeObserver(size).observe($('.plot'));else window.addEventListener('resize',size);
+})();</script>
+<script>
+(()=>{
+ if(window.parent===window)return;
+ const q=new URLSearchParams(location.search);
+ if(q.get('embed')!=='1')return;
+ const get=s=>document.querySelector(s);
+ function send(action){return ()=>parent.postMessage('studio:'+action,'*')}
+ function embedded(){
+  const p=Math.max(0,Number(q.get('pos'))||0),n=Math.min(12,Number(q.get('total'))||12);
+  get('.brand').hidden=true;
+  const menu=get('#menu');menu.hidden=false;menu.style.marginLeft='0';menu.onclick=send('list');
+  get('.sequence').hidden=n<2;
+  get('#position').textContent=String(p+1).padStart(2,'0')+' / '+n;
+  get('#prev').disabled=p<=0;get('#next').disabled=p+1>=n;
+  get('#prev').onclick=send('prev');get('#next').onclick=send('next');
+  const save=get('#saveLab');save.hidden=false;save.onclick=send('save');
+ }
+ embedded();
+ window.addEventListener('hashchange',embedded);
+})();
+</script>
 </body>
-
 </html>

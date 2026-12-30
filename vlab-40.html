@@ -1,2127 +1,420 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>光的折射</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        html, body {
-            touch-action: none;
-            -webkit-user-select: none;
-            user-select: none;
-            overflow: hidden;
-            background: #f0f0f0;
-        }
-
-        #app-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            overflow: hidden;
-            margin: auto;
-            min-width: 160px;
-            min-height: 90px;
-        }
-
-        #app {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 1920px;
-            height: 1080px;
-            transform-origin: 0 0;
-            overflow: hidden;
-            transform: translate(calc(50% - 960px), calc(50% - 540px));
-        }
-
-        #optics-svg {
-            width: 100%;
-            height: 100%;
-            display: block;
-            touch-action: none;
-        }
-
-        #incident-handle { cursor: grab; }
-        #incident-handle:active { cursor: grabbing; }
-
-        /* 激光笔（HTML层，绘制在控制卡片上方，任何位置都可见可抓） */
-        #flashlight-html {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 0;
-            height: 0;
-            z-index: 30;
-            cursor: grab;
-            touch-action: none;
-        }
-        #flashlight-html:active { cursor: grabbing; }
-        #flashlight-html .fl-hit {
-            position: absolute;
-            left: -32px; top: -44px;
-            width: 64px; height: 88px;
-        }
-        #flashlight-html .fl-body {
-            position: absolute;
-            left: -18px; top: -30px;
-            width: 36px; height: 60px;
-            border-radius: 6px;
-            background: linear-gradient(to right, #BBB, #E8E8E8 50%, #999);
-            border: 1.5px solid #555;
-        }
-        #flashlight-html .fl-head {
-            position: absolute;
-            left: -24px; top: -36px;
-            width: 48px; height: 12px;
-            border-radius: 3px;
-            background: #999;
-            border: 1.5px solid #555;
-        }
-
-        /* 光线（HTML层，绘制在控制卡片上方；不拦截指针事件以免影响卡片交互） */
-        .laser-ray {
-            position: absolute;
-            left: 960px;
-            top: 540px;
-            height: 8px;
-            margin-top: -4px;
-            border-radius: 4px;
-            transform-origin: 0 50%;
-            z-index: 25;
-            pointer-events: none;
-        }
-
-        /* 左上角颜色控制卡片 */
-        .color-card {
-            position: absolute;
-            left: 40px;
-            top: 40px;
-            width: 340px;
-            background: #E8E8E8;
-            border: 2px solid #BBB;
-            border-radius: 12px;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.18);
-            padding: 16px 20px;
-            font-family: "Microsoft YaHei", sans-serif;
-            z-index: 10;
-        }
-        .color-card .top-row {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 14px;
-        }
-        .color-card .n-btn {
-            width: 38px;
-            height: 38px;
-            border: 1px solid #999;
-            border-radius: 4px;
-            background: linear-gradient(to bottom, #fff, #ddd);
-            font-size: 26px;
-            font-weight: bold;
-            color: #333;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            line-height: 1;
-        }
-        .color-card .n-btn:hover { background: linear-gradient(to bottom, #f0f0f0, #ccc); }
-        .color-card .n-value {
-            font-size: 26px;
-            font-weight: bold;
-            color: #222;
-            flex: 1;
-            text-align: center;
-            background: #fff;
-            border: 1px solid #999;
-            border-radius: 4px;
-            padding: 4px 0;
-        }
-        .color-card .n-value small { font-size: 18px; font-weight: normal; color: #666; }
-        .color-card .slider-wrap { position: relative; }
-        .color-card input[type="range"] {
-            width: 100% !important;
-            height: 22px !important;
-            border-radius: 11px !important;
-            background: linear-gradient(to right,
-                #FF0000 0%, #FF4500 12%, #FFA500 25%, #FFFF00 37%,
-                #00FF00 50%, #00FFFF 62%, #0000FF 75%, #4B0082 85%, #8B00FF 100%) !important;
-            outline: none;
-            -webkit-appearance: none;
-            appearance: none;
-            border: 1px solid #999;
-            padding: 0;
-        }
-        .color-card input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 30px;
-            height: 30px;
-            border: 2px solid #7A7A7A;
-            border-radius: 0;
-            cursor: pointer;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
-            background-image:
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(#FFFFFF, #FFFFFF);
-            background-size: 2px 16px, 2px 16px, 100% 100%;
-            background-position: 8px 50%, 17px 50%, 0 0;
-            background-repeat: no-repeat;
-        }
-        .color-card input[type="range"]::-moz-range-thumb {
-            width: 30px;
-            height: 30px;
-            border: 2px solid #7A7A7A;
-            border-radius: 0;
-            cursor: pointer;
-            background-image:
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(#FFFFFF, #FFFFFF);
-            background-size: 2px 16px, 2px 16px, 100% 100%;
-            background-position: 8px 50%, 17px 50%, 0 0;
-            background-repeat: no-repeat;
-        }
-
-        /* 右侧控制面板：上栏底边、下栏顶边分别距分界面(y=540) 40px */
-        .control-stack {
-            position: absolute;
-            right: 40px;
-            top: 0;
-            bottom: 0;
-            width: 360px;
-            z-index: 10;
-            pointer-events: none; /* 空白区域不拦截指针事件，避免拖动激光笔时失焦 */
-        }
-        .control-stack .control-card {
-            position: absolute;
-            right: 0;
-            width: 360px;
-            pointer-events: auto;
-        }
-        .control-stack .control-card:nth-child(1) { bottom: 580px; } /* 底边 y=500，距分界面 40px */
-        .control-stack .control-card:nth-child(2) { top: 580px; }    /* 顶边 y=580，距分界面 40px */
-
-        .control-card {
-            background: #E8E8E8;
-            border: 2px solid #BBB;
-            border-radius: 12px;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.18);
-            padding: 18px 36px;
-            font-family: "Microsoft YaHei", sans-serif;
-        }
-
-        .card-row {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-        .card-row:last-child { margin-bottom: 0; }
-
-        .card-label {
-            font-size: 26px;
-            color: #333;
-            font-weight: bold;
-            min-width: 3.5em;
-        }
-
-        /* 介质下拉框 */
-        .medium-select {
-            font-size: 24px;
-            padding: 4px 10px;
-            border: 1px solid #999;
-            border-radius: 6px;
-            background: #fff;
-            flex: 1;
-            cursor: pointer;
-        }
-
-        /* 折射率数值行 */
-        .n-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .n-label {
-            font-size: 24px;
-            color: #333;
-        }
-        .n-btn {
-            width: 34px;
-            height: 34px;
-            border: 1px solid #999;
-            border-radius: 4px;
-            background: linear-gradient(to bottom, #fff, #ddd);
-            font-size: 24px;
-            font-weight: bold;
-            color: #333;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            line-height: 1;
-        }
-        .n-btn:hover { background: linear-gradient(to bottom, #f0f0f0, #ccc); }
-        .n-value {
-            font-size: 26px;
-            font-weight: bold;
-            color: #222;
-            min-width: 2.8em;
-            text-align: center;
-            background: #fff;
-            border: 1px solid #999;
-            border-radius: 4px;
-            padding: 2px 6px;
-        }
-
-        /* 带刻度的滑块 */
-        .slider-wrap {
-            position: relative;
-            padding-top: 6px;
-        }
-        .slider-wrap input[type="range"] {
-            width: 100%;
-            height: 6px;
-            border-radius: 3px;
-            background: #bbb;
-            outline: none;
-            -webkit-appearance: none;
-            appearance: none;
-        }
-        .slider-wrap input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 30px;
-            height: 30px;
-            border-radius: 0;
-            border: 2px solid #7A7A7A;
-            cursor: pointer;
-            background-image:
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(#FFFFFF, #FFFFFF);
-            background-size: 2px 16px, 2px 16px, 100% 100%;
-            background-position: 8px 50%, 17px 50%, 0 0;
-            background-repeat: no-repeat;
-        }
-        .slider-wrap input[type="range"]::-moz-range-thumb {
-            width: 30px;
-            height: 30px;
-            border-radius: 0;
-            border: 2px solid #7A7A7A;
-            cursor: pointer;
-            background-image:
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(#FFFFFF, #FFFFFF);
-            background-size: 2px 16px, 2px 16px, 100% 100%;
-            background-position: 8px 50%, 17px 50%, 0 0;
-            background-repeat: no-repeat;
-        }
-        .ticks {
-            position: relative;
-            height: 24px;
-            margin-top: 14px;
-        }
-        .tick {
-            position: absolute;
-            transform: translateX(-50%);
-            font-size: 18px;
-            color: #555;
-            white-space: nowrap; /* 防止"钻石"等刻度文字换行竖排 */
-        }
-        .tick::before {
-            content: '';
-            position: absolute;
-            top: -8px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 1px;
-            height: 6px;
-            background: #888;
-        }
-
-        /* ============ 界面切换 ============ */
-        .view {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 1920px;
-            height: 1080px;
-        }
-        .view.hidden { display: none; }
-
-        .view-toggle {
-            position: absolute;
-            right: 40px;
-            top: 40px;
-            display: flex;
-            gap: 8px;
-            padding: 7px;
-            background: #E8E8E8;
-            border: 2px solid #BBB;
-            border-radius: 14px;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.18);
-            font-family: "Microsoft YaHei", sans-serif;
-            z-index: 50;
-        }
-        .view-toggle button {
-            font-family: inherit;
-            font-size: 24px;
-            font-weight: bold;
-            color: #333;
-            padding: 10px 26px;
-            border: 1px solid #999;
-            border-radius: 9px;
-            background: linear-gradient(to bottom, #fff, #ddd);
-            cursor: pointer;
-            white-space: nowrap;
-        }
-        .view-toggle button:hover { background: linear-gradient(to bottom, #f2f2f2, #ccc); }
-        .view-toggle button.active {
-            color: #fff;
-            border-color: #1f6690;
-            background: linear-gradient(to bottom, #5BC0EB, #2E86AB);
-        }
-
-        /* ============ 第二界面：形状折射 ============ */
-        #view2 { background: #FFFFFF; }
-
-        #shape-scene {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            display: block;
-            touch-action: none;
-            z-index: 0;
-        }
-
-        .obj-poly {
-            fill: #C7C4E8;
-            fill-opacity: 1;
-            stroke: #8F89C6;
-            stroke-width: 3;
-            stroke-linejoin: round;
-            cursor: move;
-        }
-
-        /* 光线与法线不参与命中测试，避免遮挡物体拖动 */
-        #rays-g { pointer-events: none; }
-        #normals-g { pointer-events: none; }
-        #handles-g line { pointer-events: none; }
-
-        .rect-handle {
-            fill: #FFFFFF;
-            stroke: #2E86AB;
-            stroke-width: 3;
-            cursor: nwse-resize;
-        }
-        .rot-handle {
-            fill: #FFFFFF;
-            stroke: #8F89C6;
-            stroke-width: 3;
-            cursor: grab;
-        }
-        .rot-handle:active { cursor: grabbing; }
-
-        /* 激光笔（与界面1同尺寸；元素原点即出光点，位于激光器最右侧中点） */
-        #flashlight2 {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 0;
-            height: 0;
-            z-index: 30;
-            cursor: grab;
-            touch-action: none;
-        }
-        #flashlight2:active { cursor: grabbing; }
-        #flashlight2 .fl-hit {
-            position: absolute;
-            left: -35px; top: -10px;
-            width: 70px; height: 96px;
-        }
-        #flashlight2 .fl-head {
-            position: absolute;
-            left: -31px; top: 0;
-            width: 62px; height: 12px;
-            border-radius: 3px;
-            background: #999;
-            border: 1.5px solid #555;
-        }
-        #flashlight2 .fl-body {
-            position: absolute;
-            left: -25px; top: 6px;
-            width: 50px; height: 72px;
-            border-radius: 7px;
-            background: linear-gradient(to right, #BBB, #E8E8E8 50%, #999);
-            border: 1.5px solid #555;
-        }
-        /* 尾部：细连接杆 + 与笔身等宽的矩形旋转手柄 */
-        #flashlight2 .fl-rod {
-            position: absolute;
-            left: -5px; top: 78px;
-            width: 10px; height: 24px;
-            background: linear-gradient(to right, #B5B5B5, #E6E6E6 50%, #9A9A9A);
-            border: 1px solid #6E6E6E;
-            border-radius: 2px;
-            z-index: 1;
-        }
-        #flashlight2 .fl-tail {
-            position: absolute;
-            left: -25px; top: 102px;
-            width: 50px; height: 30px;
-            border-radius: 4px;
-            background-image:
-                linear-gradient(to right, #7A7A7A 0 3px, transparent 3px),
-                linear-gradient(to right, #7A7A7A 0 3px, transparent 3px),
-                linear-gradient(to bottom, #F0F0F0, #D2D2D2 55%, #ABABAB);
-            background-size: 3px 18px, 3px 18px, 100% 100%;
-            background-position: 17px 50%, 27px 50%, 0 0;
-            background-repeat: no-repeat;
-            border: 2px solid #7A7A7A;
-            box-shadow: 0 0 0 2px #D8D8D8, 0 2px 6px rgba(0,0,0,0.25);
-            cursor: grab;
-            z-index: 3;
-        }
-        #flashlight2 .fl-tail:active { cursor: grabbing; }
-
-        .shape-bar {
-            position: absolute;
-            left: 80px;
-            right: 80px;
-            bottom: 16px;
-            height: 200px;
-            display: flex;
-            align-items: center;
-            gap: 22px;
-            padding: 0 22px;
-            background: #E8E8E8;
-            border: 2px solid #BBB;
-            border-radius: 16px;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.18);
-            font-family: "Microsoft YaHei", sans-serif;
-            z-index: 10;
-        }
-
-        .shape-tiles {
-            display: flex;
-            gap: 16px;
-            flex: 1;
-            justify-content: center;
-        }
-        .shape-tile {
-            width: 216px;
-            height: 176px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 2px;
-            border: 2px solid transparent;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: background 0.15s, border-color 0.15s;
-        }
-        .shape-tile:hover { background: #F4F4F4; }
-        .shape-tile.active {
-            background: #FFFFFF;
-            border-color: #2E86AB;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-        }
-        .shape-tile svg { width: 150px; height: 122px; }
-        .shape-tile span { font-size: 20px; color: #444; }
-        .shape-tile svg, .shape-tile span { pointer-events: none; }
-
-        .shape-divider {
-            width: 2px;
-            height: 176px;
-            background: #BBB;
-        }
-
-        .shape-panel {
-            width: 470px;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        /* 右上角光束/波长卡片（位于界面切换按钮下方，宽度与其一致） */
-        .beam-card {
-            position: absolute;
-            right: 40px;
-            top: 120px;
-            padding: 10px 7px;
-            display: flex;
-            flex-direction: column;
-            gap: 30px;
-            background: #E8E8E8;
-            border: 2px solid #BBB;
-            border-radius: 14px;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.18);
-            font-family: "Microsoft YaHei", sans-serif;
-            z-index: 50;
-        }
-
-        /* 右上角法线开关卡片（位于光束卡片下方，宽度与其一致） */
-        .normal-card {
-            position: absolute;
-            right: 40px;
-            top: 260px; /* 初始值，JS 会按光束卡片实际位置重排 */
-            padding: 12px 16px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: #E8E8E8;
-            border: 2px solid #BBB;
-            border-radius: 14px;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.18);
-            font-family: "Microsoft YaHei", sans-serif;
-            z-index: 50;
-        }
-        .normal-card > span {
-            font-size: 22px;
-            font-weight: bold;
-            color: #333;
-        }
-        .normal-switch {
-            position: relative;
-            width: 68px;
-            height: 36px;
-            flex: none;
-            cursor: pointer;
-        }
-        .normal-switch input { opacity: 0; width: 0; height: 0; }
-        .normal-switch .track {
-            position: absolute;
-            left: 0; top: 0; right: 0; bottom: 0;
-            background: #C5C5C5;
-            border: 1.5px solid #999;
-            border-radius: 18px;
-            transition: background 0.2s;
-        }
-        .normal-switch .thumb {
-            position: absolute;
-            top: 4px;
-            left: 4px;
-            width: 26px;
-            height: 26px;
-            border-radius: 50%;
-            background: #FFF;
-            border: 1px solid #999;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
-            transition: left 0.2s;
-        }
-        .normal-switch input:checked ~ .track {
-            background: #2E86AB;
-            border-color: #1f6690;
-        }
-        .normal-switch input:checked ~ .thumb { left: 38px; }
-
-        .beam-toggle {
-            display: flex;
-            gap: 8px;
-        }
-        .beam-btn {
-            flex: 1;
-            height: 44px;
-            padding: 0;
-            border: 1.5px solid #999;
-            border-radius: 8px;
-            background: linear-gradient(to bottom, #fff, #ddd);
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .beam-btn svg { width: 72px; height: 34px; display: block; }
-        .beam-btn:hover { background: linear-gradient(to bottom, #f2f2f2, #ccc); }
-        .beam-btn.active {
-            border-color: #2E86AB;
-            border-width: 2.5px;
-            background: #FFF;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.14);
-        }
-
-        .p2-slider { position: relative; padding: 8px 0 2px; }
-        .beam-card .p2-slider { width: 100%; padding: 0; }
-        .beam-card .p2-slider input[type="range"] { height: 22px !important; }
-        .p2-row {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .p2-label {
-            font-size: 23px;
-            font-weight: bold;
-            color: #333;
-            min-width: 3.2em;
-        }
-        .p2-val {
-            font-size: 21px;
-            font-weight: bold;
-            color: #222;
-            background: #fff;
-            border: 1px solid #999;
-            border-radius: 4px;
-            padding: 1px 6px;
-            min-width: 2.7em;
-            text-align: center;
-            margin-left: auto;
-        }
-        .p2-slider input[type="range"] {
-            width: 100%;
-            height: 6px;
-            border-radius: 3px;
-            background: #bbb;
-            outline: none;
-            -webkit-appearance: none;
-            appearance: none;
-        }
-        .p2-slider input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 30px;
-            height: 30px;
-            border-radius: 0;
-            border: 2px solid #7A7A7A;
-            cursor: pointer;
-            background-image:
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(#FFFFFF, #FFFFFF);
-            background-size: 2px 16px, 2px 16px, 100% 100%;
-            background-position: 8px 50%, 17px 50%, 0 0;
-            background-repeat: no-repeat;
-        }
-        .p2-slider input[type="range"]::-moz-range-thumb {
-            width: 30px;
-            height: 30px;
-            border-radius: 0;
-            border: 2px solid #7A7A7A;
-            cursor: pointer;
-            background-image:
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(#FFFFFF, #FFFFFF);
-            background-size: 2px 16px, 2px 16px, 100% 100%;
-            background-position: 8px 50%, 17px 50%, 0 0;
-            background-repeat: no-repeat;
-        }
-        .p2-slider input[type="range"].rainbow {
-            height: 22px !important;
-            border-radius: 11px !important;
-            border: 1px solid #999;
-            padding: 0;
-        }
-        .p2-slider input[type="range"].rainbow::-webkit-slider-thumb {
-            width: 30px;
-            height: 30px;
-            border-radius: 0;
-            border: 2px solid #7A7A7A;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
-            background-image:
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(#FFFFFF, #FFFFFF);
-            background-size: 2px 16px, 2px 16px, 100% 100%;
-            background-position: 8px 50%, 17px 50%, 0 0;
-            background-repeat: no-repeat;
-        }
-        .p2-slider input[type="range"].rainbow::-moz-range-thumb {
-            width: 30px;
-            height: 30px;
-            border-radius: 0;
-            border: 2px solid #7A7A7A;
-            background-image:
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(to right, #6F6F6F 0 2px, transparent 2px),
-                linear-gradient(#FFFFFF, #FFFFFF);
-            background-size: 2px 16px, 2px 16px, 100% 100%;
-            background-position: 8px 50%, 17px 50%, 0 0;
-            background-repeat: no-repeat;
-        }
-
-        /* 右下角说明文档图标 */
-        .menu-link {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            width: 60px;
-            height: 60px;
-            background: #005c8b;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-            transition: all 0.3s ease;
-            z-index: 1000;
-            text-decoration: none;
-        }
-
-        .menu-link:hover {
-            background: #0077a8;
-            transform: scale(1.1);
-        }
-
-        .menu-link svg {
-            width: 30px;
-            height: 30px;
-        }
-    </style>
-<script>
-(()=>{let last=0,target;
-document.addEventListener("wheel",e=>{
- const t=e.target;
- if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
- e.preventDefault();
- if(t===target&&performance.now()-last<65)return;
- target=t;last=performance.now();
- const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
- if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
- else if(sign>0)t.stepUp(n);else t.stepDown(n);
- if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
-},{passive:false});
-})();
-</script></head>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f7f8">
+<title>光的折射 · 物理实验室</title>
+<style id="labCSS">:root{color-scheme:light;--ink:#102d37;--sub:#506974;--teal:#087365;--ice:#e6f4f0;--hair:#dce5e7;--paper:#fff;--bg:#f3f7f8;--mint:#57dfc0;--sans:system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--roman:"Iowan Old Style",Georgia,"Songti SC","Source Han Serif SC","Noto Serif CJK SC",serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:16px/1.55 var(--sans);color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}button,input{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.5rem .8rem;border-radius:.55rem;background:transparent;border:none;cursor:pointer;white-space:nowrap;font-size:.94rem;font-weight:500;min-height:38px;-webkit-tap-highlight-color:transparent}button:disabled{opacity:.42;cursor:default}button:hover:not(:disabled){background:#e7f1f2}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #f39c55;outline-offset:3px}svg{display:block;flex-shrink:0}button,summary{touch-action:manipulation}button svg{width:19px;height:19px}button.primary{background:var(--teal);color:white;min-height:46px;letter-spacing:.02em}button.primary:hover:not(:disabled){background:#005f53}button.soft{background:var(--ice);color:var(--teal)}button.soft:hover{background:#d7eee9}[hidden]{display:none!important}
+.frame{width:min(93%,1280px);margin-inline:auto}header{border-bottom:1px solid var(--hair);background:white}
+.top,.brand,.heading,.titleline,.sequence,.sidehead,.transport,.dhead,.dfoot,.row,footer,h2{display:flex;align-items:center}
+.top{height:71px;gap:.5rem}.top button{font-size:.94rem}.brand{gap:.7rem;font-family:var(--roman);font-size:1.42rem;letter-spacing:.045em;font-weight:700}.push{flex:1}#menu{margin-left:1.45rem}#count{font-size:.8rem;color:var(--teal);border-radius:5rem;background:var(--ice);padding:0 .4rem}
+.heading,.row,.sidehead,.dhead,footer,.dfoot{justify-content:space-between}.heading{gap:1rem;padding:1.55rem 0 1.3rem}.titleline{gap:.9rem}.titleline span{font-size:.875rem;font-weight:500;padding:.12rem .6rem;border-radius:.36rem;color:var(--teal);border:1px solid #bcded7;background:#edf8f4;white-space:nowrap}h1{font:700 clamp(1.8rem,2.45vw,2.25rem)/1.38 var(--roman);letter-spacing:.02em}#question{color:var(--sub);margin-top:.42rem;font-size:1.045rem}.sequence{gap:.15rem}.sequence button{padding:.25rem;width:36px;background:white;border:1px solid var(--hair)}#position{min-width:5.2rem;font:500 .9rem var(--mono);text-align:center;color:var(--sub)}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,27%,354px);gap:1.35rem;align-items:stretch}
+.display,aside,.notes,dialog{border-radius:1rem;box-shadow:0 3px 10px #18374705}
+.display{background:#0b2130;color:#fff;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.plot{display:grid;align-items:center;justify-items:center;flex:1;min-height:0;position:relative;overflow:hidden}#screen{display:block;width:100%;height:auto;max-height:min(57vh,550px);object-fit:contain;aspect-ratio:90/53}#screen.cursor{touch-action:none;cursor:crosshair}
+#values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 1.65rem;border-top:1px solid #ffffff24;padding:1rem 0}
+.stat{padding-left:clamp(1rem,3.4vw,3.3rem);border-left:1px solid #ffffff24}.stat:first-child{padding-left:.3rem;border:none}.slabel{font-size:.9rem;color:#b0c6d3;display:flex;gap:.5rem;align-items:center}.slabel:before{content:'';width:7px;height:7px;background:var(--tone);border-radius:100%}.metric{display:flex;align-items:baseline;flex-wrap:wrap;color:var(--tone);font:600 clamp(1.32rem,2vw,1.75rem)/1.35 var(--sans);font-variant-numeric:tabular-nums;gap:0 .48rem}.metric small{font:400 .88rem var(--sans);white-space:nowrap;color:#c1d4e1}
+.transport{background:#102c3c;gap:.65rem;padding:.78rem 1.5rem}.transport button{color:#dcf5fa;font-size:1rem;min-height:39px;padding:.42rem;border-radius:50%;width:39px}.transport button:hover:not(:disabled){background:#ffffff16}#play{background:var(--mint);color:#072d2c;height:42px;width:42px;flex:none}#play:hover{background:#8be8d1}#play svg{width:21px;height:21px}#rate{background:#ffffff10;border-radius:.45rem;width:3.8rem;min-height:34px;height:34px;font-size:.91rem}#clock{font:.91rem var(--mono);min-width:5.4rem;text-align:center;white-space:nowrap}
+input[type=range]{display:block;appearance:none;margin:0;width:100%;background:transparent;height:28px;cursor:pointer;--on:var(--teal);--off:#dae6e9;--ring:#fff}
+input[type=range]::-webkit-slider-runnable-track{height:5px;background:linear-gradient(to right,var(--on) var(--pct),var(--off) var(--pct));border-radius:20px}input[type=range]::-webkit-slider-thumb{appearance:none;height:17px;width:17px;border-radius:50%;background:var(--on);box-shadow:0 0 0 2px var(--ring),0 1px 7px #0c2c3d35;margin-top:-6px}
+input[type=range]::-moz-range-track{height:5px;background:linear-gradient(to right,var(--on) var(--pct),var(--off) var(--pct));border-radius:20px}input[type=range]::-moz-range-thumb{height:17px;width:17px;border:none;border-radius:50%;background:var(--on);box-shadow:0 0 0 2px var(--ring)}
+#time{flex:1;min-width:32px;margin:0 .5rem;--on:var(--mint);--off:#375567;--ring:#102c3c}
+aside,.notes,dialog{background:var(--paper);border:1px solid var(--hair)}aside{display:flex;flex-direction:column;padding:1.25rem 1.35rem 1.3rem;gap:1.08rem;min-width:0}h2{font-size:1.12rem;font-weight:650;gap:.55rem}#reset{min-height:34px;padding:.15rem .25rem;font-size:.89rem;color:var(--teal)}#reset svg{width:16px;height:16px}
+#controls{display:flex;flex-direction:column;justify-content:space-around;gap:.95rem;flex:1}#controls label{display:block}#controls input{margin-top:.34rem}.row{font-size:.96rem;gap:.4rem}.row output{font-weight:650;color:var(--teal);font-variant-numeric:tabular-nums}.row small{font-size:.86rem;font-weight:450;margin-left:.2rem}
+#checks{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1.2rem;border-block:1px solid var(--hair);padding:1rem 0}
+#checks label{display:flex;gap:.5rem;align-items:center;font-size:.92rem;cursor:pointer}input[type=checkbox]{margin:0;width:17px;height:17px;accent-color:var(--teal);cursor:pointer}
+h3{font-size:.9rem;font-weight:550;color:var(--sub);margin-bottom:.68rem}#presets{display:flex;flex-wrap:wrap;gap:.42rem}
+#presets button{font-size:.88rem;padding:.36rem .6rem;border:1px solid var(--hair);min-height:36px}#presets button[aria-pressed=true]{color:var(--teal);background:var(--ice);border-color:#acd8d0}
+.notes{display:grid;grid-template-columns:1fr 1fr;margin-top:1.35rem;padding:1.45rem 1.65rem;gap:2rem}.notes h2{font-size:1.05rem;margin-bottom:.55rem}.notes svg{color:var(--teal)}.notes>div+div{padding-left:2rem;border-left:1px solid var(--hair)}.notes p{color:var(--sub);line-height:1.85}#formula{font-family:Georgia,"Times New Roman",var(--sans);font-size:1.13rem;line-height:1.72;color:#145e55}details{margin-top:.38rem}summary{color:var(--teal);font-size:.91rem;cursor:pointer;width:fit-content}details p{margin-top:.5rem}
+footer{padding:1.3rem 0 2rem;gap:1rem;color:var(--sub);font-size:.85rem}footer button{color:var(--teal);font-size:.9rem}
+dialog{width:min(900px,94vw);max-height:90dvh;overflow:auto;padding:1.5rem;color:var(--ink);border:none}dialog::backdrop{background:#02182287;backdrop-filter:blur(3px)}.dhead{margin-bottom:.8rem}.dhead h2{font-size:1.35rem}#options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}#options button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;white-space:normal;text-align:left;padding:.38rem;overflow:hidden;border:1.5px solid transparent}#options button.active{border-color:var(--teal);background:var(--ice)}#options canvas{display:block;width:100%;border-radius:.44rem}#options b,#options small{display:block;margin:.3rem .15rem 0;line-height:1.35}#options small{font-size:.8rem;color:var(--sub);font-weight:400}#options b{font-size:.96rem;font-weight:550}
+#subject{color:var(--sub);font-size:.93rem}.scroller{margin:1rem 0;overflow:auto}table{width:100%;border-collapse:collapse;font-size:.91rem;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:.62rem;border-bottom:1px solid var(--hair)}th{background:var(--ice);color:var(--teal)}#empty{padding:2rem 0 3rem;text-align:center;color:var(--sub)}.dfoot{gap:.6rem}#clear{font-size:.88rem;color:#9b3b24}.hint{color:var(--sub);font-size:.86rem;margin-top:1rem}
+#toast{position:fixed;z-index:9;bottom:2rem;left:50%;transform:translate(-50%,14px);opacity:0;transition:.2s;pointer-events:none;background:#123c41;padding:.77rem 1.18rem;border-radius:.65rem;color:#fff;white-space:nowrap;box-shadow:0 4px 24px #0002}#toast.on{opacity:1;transform:translate(-50%,0)}#exit{display:none}
+@media(max-width:1100px){.frame{width:94%}.desk{gap:1rem;grid-template-columns:minmax(0,1fr) 304px}aside{padding:1rem;gap:.8rem}#controls{gap:.72rem}.transport{gap:.42rem;padding:.68rem 1rem}#values{margin-inline:1rem}.stat{padding-left:1.1rem}.notes{margin-top:1rem}.cases button{font-size:.87rem}#checks{gap:.5rem .85rem}.metric small{font-size:.82rem}}
+@media(max-width:900px){.frame{width:min(94%,760px)}.desk{grid-template-columns:100%}#screen{max-height:none}aside{display:grid;grid-template-columns:1fr 1fr;padding:1.15rem;gap:1rem}.sidehead,#controls,#checks{grid-column:1/-1}#controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.6rem}#record{align-self:center}#checks{gap:1.8rem}#options{grid-template-columns:repeat(3,minmax(0,1fr))}.notes{padding:1rem;gap:1.2rem}.notes>div+div{padding-left:1.2rem}.stat{padding-left:1.5rem}#keyTip{display:none}.heading{padding:1.25rem 0}.top{height:62px}}
+@media(max-width:610px){.frame{width:93%}.brand{font-size:1.05rem;gap:.35rem;letter-spacing:0}.brand svg{width:29px}.top{gap:.05rem;height:56px}.top button{font-size:.86rem;gap:.22rem;padding:0 .35rem}.top button svg{width:16px;height:16px}#menu{margin-left:.55rem}#wide{font-size:0;width:30px;gap:0}#wide svg{width:18px;height:18px}.titleline{gap:.65rem}h1{font-size:1.48rem}.titleline span{font-size:.81rem}.heading{position:relative;display:block;padding:1.1rem 0 .98rem}.sequence{position:absolute;right:0;top:1rem;gap:.24rem}#position{display:none}.sequence button{width:31px;min-height:32px}.sequence button svg{width:16px}.heading:has(.sequence:not([hidden])) .titleline{padding-right:70px}#question{font-size:.95rem;line-height:1.58;margin-top:.48rem}.display,aside,.notes{border-radius:.78rem}.display{margin-inline:-1.5%}#values{padding:.75rem 0;margin:0 .72rem}.stat{padding-inline:.55rem .14rem}.slabel{font-size:.78rem;gap:.3rem}.slabel:before{width:5px;height:5px}.metric{font-size:1.15rem;gap:.15rem;line-height:1.5}.metric small{font-size:.72rem}.transport{gap:.18rem;padding:.54rem .65rem}.transport .step{width:29px;padding:.22rem}.transport button svg{width:17px}#play{width:36px;height:36px;min-height:36px}#time{margin:0 .5rem}#clock{font-size:.77rem;min-width:auto;padding-right:.33rem}#rate{font-size:.79rem;width:2.65rem}aside,#controls{display:flex;gap:.68rem}#record{width:100%;margin-top:.35rem}#checks{padding:.8rem 0}#controls input{margin-top:.15rem}h3{margin-bottom:.4rem}.notes{grid-template-columns:1fr}.notes>div+div{padding:1rem 0 0;border-left:0;border-top:1px solid var(--hair)}#formula{font-size:1.03rem}.notes p{font-size:.95rem}#options{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}dialog{padding:1rem}#options button{padding:.28rem}footer{padding:.7rem 0 1.5rem}}
+@media(max-width:375px){.top #menu svg,.top #logs svg,.slabel:before{display:none}.stat{padding-left:.35rem}.slabel{font-size:.75rem}#checks{gap:.9rem}.titleline span{display:none}.metric{font-size:1.03rem}h1{font-size:1.28rem}}
+body.present{background:#071a27;overflow:hidden}.present header,.present .heading,.present aside,.present .notes,.present footer{display:none}.present .frame{width:100%;margin:0}.present .desk{display:block}.present .display{height:100vh;height:100dvh;border-radius:0;margin:0}.present .plot{min-height:0}.present #screen{position:absolute;inset:0;margin:auto;max-height:100%;width:100%;height:100%;object-fit:contain}.present #exit{position:fixed;display:flex;top:max(.5rem,env(safe-area-inset-top));right:max(.6rem,env(safe-area-inset-right));background:#102c3cf0;color:#fff;border:1px solid #ffffff30;font-size:.85rem}.present .transport{padding-bottom:max(.7rem,env(safe-area-inset-bottom))}
+@media(max-height:560px) and (orientation:landscape){.present #values{position:absolute;z-index:2;right:0;top:50%;margin:0;border:0;display:flex;flex-direction:column;transform:translateY(-50%);gap:.6rem;width:24%}.present .stat{padding:.15rem .5rem;border:0}.present .plot{width:76%}.present #exit{top:.22rem;min-height:28px;padding:.1rem .44rem;font-size:.78rem}.present .slabel{font-size:.76rem}.present .metric{font-size:1rem}.present .metric small{font-size:.7rem}.present .transport{padding:.34rem 1rem}.present .transport button{height:32px!important;min-height:30px!important}.present #play{width:32px}}</style>
+</head>
 <body>
-    <div id="app-container">
-        <div id="app">
-            <!-- 右上角界面切换 -->
-            <div class="view-toggle" id="viewToggle">
-                <button data-view="1" class="active">平面折射</button>
-                <button data-view="2">形状折射</button>
-            </div>
-
-            <div class="view" id="view1">
-            <svg id="optics-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid meet">
-                <!-- 介质区域 -->
-                <rect id="medium-fill-1" x="0" y="0" width="1920" height="540" fill="#FFFFFF"/>
-                <rect id="medium-fill-2" x="0" y="540" width="1920" height="540" fill="#C5E0F5"/>
-
-                <!-- 分界面 -->
-                <line x1="0" y1="540" x2="1920" y2="540" stroke="#1A535C" stroke-width="3"/>
-
-                <!-- 法线（虚线） -->
-                <line id="normal-line" x1="960" y1="60" x2="960" y2="1020"
-                      stroke="#555" stroke-width="2" stroke-dasharray="10,8"/>
-
-                <!-- 角度圆弧与标注 -->
-                <g id="angle-arcs"></g>
-
-                <!-- 入射点 -->
-                <circle cx="960" cy="540" r="6" fill="#1A535C"/>
-
-                <!-- 拖拽手柄（透明热区，不绘制） -->
-                <circle id="incident-handle" cx="960" cy="120" r="20"
-                        fill="none" stroke="none" pointer-events="all"/>
-            </svg>
-
-            <!-- 左上角颜色控制 -->
-            <div class="color-card">
-                <div class="top-row">
-                    <button class="n-btn" id="wl-minus">◀</button>
-                    <span class="n-value"><span id="wlValue">650</span><small> 纳米</small></span>
-                    <button class="n-btn" id="wl-plus">▶</button>
-                </div>
-                <div class="slider-wrap">
-                    <input type="range" id="wavelengthSlider" min="380" max="780" step="1" value="510">
-                </div>
-            </div>
-
-            <!-- 右侧控制面板 -->
-            <div class="control-stack">
-                <!-- 上方介质控制 -->
-                <div class="control-card">
-                    <div class="card-row">
-                        <span class="card-label">介质</span>
-                        <select class="medium-select" id="medium1Select">
-                            <option value="1.0">空气</option>
-                            <option value="1.33">水</option>
-                            <option value="1.5">玻璃</option>
-                            <option value="2.42">钻石</option>
-                        </select>
-                    </div>
-                    <div class="card-row n-row">
-                        <span class="n-label">折射率(n)</span>
-                        <button class="n-btn" id="n1-minus">◀</button>
-                        <span class="n-value" id="n1Value">1.00</span>
-                        <button class="n-btn" id="n1-plus">▶</button>
-                    </div>
-                    <div class="card-row">
-                        <div class="slider-wrap" style="flex:1;">
-                            <input type="range" id="medium1Slider" min="1.0" max="2.5" step="0.01" value="1.0">
-                            <div class="ticks">
-                                <span class="tick" style="left:0%">空气</span>
-                                <span class="tick" style="left:33%">水</span>
-                                <span class="tick" style="left:60%">玻璃</span>
-                                <span class="tick" style="left:100%">钻石</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 下方介质控制 -->
-                <div class="control-card">
-                    <div class="card-row">
-                        <span class="card-label">介质</span>
-                        <select class="medium-select" id="medium2Select">
-                            <option value="1.0">空气</option>
-                            <option value="1.33" selected>水</option>
-                            <option value="1.5">玻璃</option>
-                            <option value="2.42">钻石</option>
-                        </select>
-                    </div>
-                    <div class="card-row n-row">
-                        <span class="n-label">折射率(n)</span>
-                        <button class="n-btn" id="n2-minus">◀</button>
-                        <span class="n-value" id="n2Value">1.33</span>
-                        <button class="n-btn" id="n2-plus">▶</button>
-                    </div>
-                    <div class="card-row">
-                        <div class="slider-wrap" style="flex:1;">
-                            <input type="range" id="medium2Slider" min="1.0" max="2.5" step="0.01" value="1.33">
-                            <div class="ticks">
-                                <span class="tick" style="left:0%">空气</span>
-                                <span class="tick" style="left:33%">水</span>
-                                <span class="tick" style="left:60%">玻璃</span>
-                                <span class="tick" style="left:100%">钻石</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 光线（HTML层，位于控制卡片上方） -->
-            <div class="laser-ray" id="ray-incident"></div>
-            <div class="laser-ray" id="ray-reflected"></div>
-            <div class="laser-ray" id="ray-refracted"></div>
-
-            <!-- 激光笔（HTML层，位于控制卡片上方） -->
-            <div id="flashlight-html">
-                <div class="fl-hit"></div>
-                <div class="fl-body"></div>
-                <div class="fl-head"></div>
-            </div>
-            </div><!-- /view1 -->
-
-            <!-- ==================== 第二界面：形状折射 ==================== -->
-            <div class="view hidden" id="view2">
-                <svg id="shape-scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid meet">
-                    <!-- 可拖放的透明介质 -->
-                    <g id="objects-g"></g>
-
-                    <!-- 各折射点处的法线（虚线） -->
-                    <g id="normals-g"></g>
-
-                    <!-- 光线路径（一条或多条） -->
-                    <g id="rays-g"></g>
-
-                    <!-- 选中物体的控制柄 -->
-                    <g id="handles-g"></g>
-                </svg>
-
-                <div class="shape-bar">
-                    <div class="shape-tiles" id="shapeTiles"></div>
-                    <div class="shape-divider"></div>
-                    <div class="shape-panel">
-                        <div class="p2-row">
-                            <span class="p2-label">物体折射率</span>
-                            <span class="p2-val" id="objNValue">1.50</span>
-                        </div>
-                        <div class="p2-slider">
-                            <input type="range" id="objNSlider" min="1.0" max="2.0" step="0.01" value="1.5">
-                        </div>
-                        <div class="p2-row">
-                            <span class="p2-label">外界折射率</span>
-                            <span class="p2-val" id="envNValue">1.00</span>
-                        </div>
-                        <div class="p2-slider">
-                            <input type="range" id="envNSlider" min="1.0" max="2.0" step="0.01" value="1.0">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 右上角：光束模式与波长（位于界面切换按钮下方） -->
-                <div class="beam-card" id="beamCard">
-                    <div class="beam-toggle" id="beamToggle">
-                        <button class="beam-btn active" data-beams="1" title="单根激光">
-                            <svg viewBox="0 0 92 44">
-                                <defs>
-                                    <linearGradient id="bBody1" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0" stop-color="#D2D2D2"/>
-                                        <stop offset="0.45" stop-color="#F3F3F3"/>
-                                        <stop offset="1" stop-color="#8E8E8E"/>
-                                    </linearGradient>
-                                    <linearGradient id="bBarrel1" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0" stop-color="#BFBFBF"/>
-                                        <stop offset="0.5" stop-color="#EFEFEF"/>
-                                        <stop offset="1" stop-color="#7C7C7C"/>
-                                    </linearGradient>
-                                </defs>
-                                <rect x="6" y="7" width="26" height="30" rx="4"
-                                      fill="url(#bBody1)" stroke="#5A5A5A" stroke-width="1.4"/>
-                                <rect x="30" y="14" width="16" height="16" rx="3"
-                                      fill="url(#bBarrel1)" stroke="#5A5A5A" stroke-width="1.4"/>
-                                <path d="M48 22 H88" fill="none" stroke="#F0736B" stroke-width="4"
-                                      stroke-linecap="round"/>
-                            </svg>
-                        </button>
-                        <button class="beam-btn" data-beams="5" title="五根激光">
-                            <svg viewBox="0 0 92 44">
-                                <defs>
-                                    <linearGradient id="bBody5" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0" stop-color="#D2D2D2"/>
-                                        <stop offset="0.45" stop-color="#F3F3F3"/>
-                                        <stop offset="1" stop-color="#8E8E8E"/>
-                                    </linearGradient>
-                                    <linearGradient id="bBarrel5" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0" stop-color="#BFBFBF"/>
-                                        <stop offset="0.5" stop-color="#EFEFEF"/>
-                                        <stop offset="1" stop-color="#7C7C7C"/>
-                                    </linearGradient>
-                                </defs>
-                                <rect x="6" y="7" width="26" height="30" rx="4"
-                                      fill="url(#bBody5)" stroke="#5A5A5A" stroke-width="1.4"/>
-                                <rect x="30" y="14" width="16" height="16" rx="3"
-                                      fill="url(#bBarrel5)" stroke="#5A5A5A" stroke-width="1.4"/>
-                                <path d="M48 8 H88 M48 15 H88 M48 22 H88 M48 29 H88 M48 36 H88"
-                                      fill="none" stroke="#E11B0F" stroke-width="4"
-                                      stroke-linecap="round"/>
-                            </svg>
-                        </button>
-                    </div>
-                    <div class="p2-slider">
-                        <input type="range" class="rainbow" id="wlSlider2" min="380" max="780" step="1" value="510">
-                    </div>
-                </div>
-
-                <!-- 右上角：法线显示开关（位于光束卡片下方） -->
-                <div class="normal-card" id="normalCard">
-                    <span>显示法线</span>
-                    <label class="normal-switch">
-                        <input type="checkbox" id="normalToggle2">
-                        <span class="track"></span>
-                        <span class="thumb"></span>
-                    </label>
-                </div>
-
-                <!-- 激光笔（与界面1同款，尾部连接杆末端的矩形手柄用于旋转） -->
-                <div id="flashlight2">
-                    <div class="fl-hit"></div>
-                    <div class="fl-body"></div>
-                    <div class="fl-head"></div>
-                    <div class="fl-rod"></div>
-                    <div class="fl-tail" id="flash-tail"></div>
-                </div>
-            </div><!-- /view2 -->
-
-            <!-- 右下角说明文档图标 -->
-            <a href="https://enjoyphysics.cn/Article3792" class="menu-link" title="查看说明文档" target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                    <polyline points="14 2 14 8 20 8"></polyline>
-                    <line x1="8" y1="13" x2="16" y2="13"></line>
-                    <line x1="8" y1="17" x2="16" y2="17"></line>
-                </svg>
-            </a>
-        </div>
-    </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const app = document.getElementById('app');
-            const appContainer = document.getElementById('app-container');
-
-            // ============ 缩放 ============
-            function updateScale() {
-                const cw = appContainer.clientWidth;
-                const ch = appContainer.clientHeight;
-                const scale = Math.min(cw / 1920, ch / 1080);
-                app.style.transform = `translate(${(cw - 1920 * scale) / 2}px, ${(ch - 1080 * scale) / 2}px) scale(${scale})`;
-            }
-            updateScale();
-            new ResizeObserver(updateScale).observe(appContainer);
-
-            // ============ 控件 ============
-            const medium1Slider = document.getElementById('medium1Slider');
-            const medium2Slider = document.getElementById('medium2Slider');
-            const medium1Select = document.getElementById('medium1Select');
-            const medium2Select = document.getElementById('medium2Select');
-            const n1Value = document.getElementById('n1Value');
-            const n2Value = document.getElementById('n2Value');
-            const n1Minus = document.getElementById('n1-minus');
-            const n1Plus = document.getElementById('n1-plus');
-            const n2Minus = document.getElementById('n2-minus');
-            const n2Plus = document.getElementById('n2-plus');
-
-            // 颜色（波长）控件
-            const wavelengthSlider = document.getElementById('wavelengthSlider');
-            const wlValue = document.getElementById('wlValue');
-            const wlMinus = document.getElementById('wl-minus');
-            const wlPlus = document.getElementById('wl-plus');
-
-            const mediumFill1 = document.getElementById('medium-fill-1');
-            const mediumFill2 = document.getElementById('medium-fill-2');
-
-            // SVG 元素
-            const svg = document.getElementById('optics-svg');
-            const incidentRay = document.getElementById('ray-incident');
-            const refractedRay = document.getElementById('ray-refracted');
-            const reflectedRay = document.getElementById('ray-reflected');
-            const incidentHandle = document.getElementById('incident-handle');
-            const angleArcs = document.getElementById('angle-arcs');
-            const flashlight = document.getElementById('flashlight-html');
-
-            // ============ 物理参数 ============
-            let n1 = 1.0;
-            let n2 = 1.33;
-
-            // 波长（纳米）→ 光线颜色
-            let wavelength = 650;
-            function wavelengthToColor(wl) {
-                let r, g, b;
-                if (wl >= 380 && wl < 440) {
-                    r = -(wl - 440) / 60; g = 0; b = 1;
-                } else if (wl < 490) {
-                    r = 0; g = (wl - 440) / 50; b = 1;
-                } else if (wl < 510) {
-                    r = 0; g = 1; b = -(wl - 510) / 20;
-                } else if (wl < 580) {
-                    r = (wl - 510) / 70; g = 1; b = 0;
-                } else if (wl < 645) {
-                    r = 1; g = -(wl - 645) / 65; b = 0;
-                } else if (wl <= 780) {
-                    r = 1; g = 0; b = 0;
-                } else {
-                    r = 1; g = 0; b = 0;
-                }
-                // 边缘衰减（380-420 和 700-780 降低亮度）
-                let factor = 1.0;
-                if (wl >= 380 && wl < 420) factor = 0.3 + 0.7 * (wl - 380) / 40;
-                else if (wl > 700 && wl <= 780) factor = 0.3 + 0.7 * (780 - wl) / 80;
-                r = Math.round(r * factor * 255);
-                g = Math.round(g * factor * 255);
-                b = Math.round(b * factor * 255);
-                return `rgb(${r},${g},${b})`;
-            }
-
-            // 柯西色散方程 n(λ) = A + B/λ²，波长 λ 以微米为单位
-            // 使不同波长的光在同一介质中折射率不同（紫光折射率大、红光小）
-            function nDispersed(baseN, wlNm) {
-                const lambda = wlNm / 1000; // 转微米
-                const B = 0.02 * (baseN - 1); // 色散系数随基础折射率增大
-                const A = baseN - B / (0.589 * 0.589); // 以 589nm 为基准
-                return A + B / (lambda * lambda);
-            }
-
-            // 用 wavelengthToColor 生成彩虹渐变背景（ascending=true 时左紫右红）
-            function buildWavelengthGradient(ascending) {
-                const stops = [];
-                if (ascending) {
-                    for (let wl = 380; wl <= 780; wl += 1) {
-                        const pct = ((wl - 380) / (780 - 380) * 100).toFixed(2);
-                        stops.push(`${wavelengthToColor(wl)} ${pct}%`);
-                    }
-                } else {
-                    // 从左到右：红光(780nm) → 紫光(380nm)
-                    for (let wl = 780; wl >= 380; wl -= 1) {
-                        const pct = ((780 - wl) / (780 - 380) * 100).toFixed(2);
-                        stops.push(`${wavelengthToColor(wl)} ${pct}%`);
-                    }
-                }
-                return `linear-gradient(to right, ${stops.join(',')})`;
-            }
-
-            // 折射率 → 介质填充色（白 → 浅蓝）
-            const N_COLOR_MIN = 1.0, N_COLOR_MAX = 2.5;
-            const COLOR_WHITE = [255, 255, 255];
-            const COLOR_LIGHT_BLUE = [120, 160, 200]; // 较深的蓝色
-            function mediumFill(n) {
-                let t = (n - N_COLOR_MIN) / (N_COLOR_MAX - N_COLOR_MIN);
-                t = Math.max(0, Math.min(1, t));
-                const c = COLOR_WHITE.map((v, i) => Math.round(v + (COLOR_LIGHT_BLUE[i] - v) * t));
-                return `rgb(${c[0]},${c[1]},${c[2]})`;
-            }
-
-            const CX = 960, CY = 540;
-            const RAY_LEN = 460; // 仅用于激光器初始位置
-            const ARC_R = 60;
-
-            // 激光器位置（可自由拖动，光线始终指向入射点 CX,CY）
-            let alpha = 330; // 由激光器位置推导的入射方向角
-            let srcX = CX + RAY_LEN * Math.sin(alpha * Math.PI / 180);
-            let srcY = CY - RAY_LEN * Math.cos(alpha * Math.PI / 180);
-
-            // ============ 工具函数 ============
-            function norm360(a) {
-                a = a % 360;
-                if (a < 0) a += 360;
-                return a;
-            }
-
-            function polar(azimuthDeg, r) {
-                const rad = azimuthDeg * Math.PI / 180;
-                return {
-                    x: CX + r * Math.sin(rad),
-                    y: CY - r * Math.cos(rad)
-                };
-            }
-
-            // 光线终点：延伸至 SVG 视口边界
-            function rayToBoundary(azimuthDeg) {
-                const rad = azimuthDeg * Math.PI / 180;
-                const dx = Math.sin(rad);
-                const dy = -Math.cos(rad);
-                let t = Infinity;
-                if (dx > 0.001) t = Math.min(t, (1920 - CX) / dx);
-                else if (dx < -0.001) t = Math.min(t, (0 - CX) / dx);
-                if (dy > 0.001) t = Math.min(t, (1080 - CY) / dy);
-                else if (dy < -0.001) t = Math.min(t, (0 - CY) / dy);
-                return { x: CX + dx * t, y: CY + dy * t };
-            }
-
-            function getIncidentState() {
-                const a = norm360(alpha);
-                const fromAbove = Math.cos(a * Math.PI / 180) > 0;
-                let theta;
-                if (fromAbove) {
-                    theta = a > 180 ? 360 - a : a;
-                } else {
-                    theta = Math.abs(a - 180);
-                }
-                theta = Math.min(theta, 89.9);
-                return { theta, fromAbove };
-            }
-
-            function calcRefraction(thetaDeg, nFrom, nTo) {
-                const sinT = (nFrom / nTo) * Math.sin(thetaDeg * Math.PI / 180);
-                if (Math.abs(sinT) > 1) return null;
-                return Math.asin(sinT) * 180 / Math.PI;
-            }
-
-            // 菲涅尔反射率
-            function fresnelReflectance(theta1Deg, nFrom, nTo) {
-                const t1 = theta1Deg * Math.PI / 180;
-                const sinT2 = (nFrom / nTo) * Math.sin(t1);
-                if (Math.abs(sinT2) > 1) return 1;
-                const t2 = Math.asin(sinT2);
-                const cos1 = Math.cos(t1);
-                const cos2 = Math.cos(t2);
-                const rs = (nFrom * cos1 - nTo * cos2) / (nFrom * cos1 + nTo * cos2);
-                const rp = (nFrom * cos2 - nTo * cos1) / (nFrom * cos2 + nTo * cos1);
-                return (rs * rs + rp * rp) / 2;
-            }
-
-            function arcPath(a1, a2, r) {
-                let delta = a2 - a1;
-                while (delta > 180) delta -= 360;
-                while (delta < -180) delta += 360;
-                const p1 = polar(a1, r);
-                const p2 = polar(a1 + delta, r);
-                const sweep = delta > 0 ? 1 : 0;
-                return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${r} ${r} 0 0 ${sweep} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-            }
-
-            function makeArc(a1, a2, r, color) {
-                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-                path.setAttribute('d', arcPath(a1, a2, r));
-                path.setAttribute('fill', 'none');
-                path.setAttribute('stroke', color);
-                path.setAttribute('stroke-width', '2.5');
-                return path;
-            }
-
-            function makeAngleLabel(azimuth, r, text, color) {
-                const p = polar(azimuth, r);
-                const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                t.setAttribute('x', p.x);
-                t.setAttribute('y', p.y);
-                t.setAttribute('text-anchor', 'middle');
-                t.setAttribute('dominant-baseline', 'central');
-                t.setAttribute('font-size', '30');
-                t.setAttribute('font-weight', 'bold');
-                t.setAttribute('fill', color);
-                t.textContent = text;
-                return t;
-            }
-
-            // ============ 绘制 ============
-            // HTML 层光线：从 (x1,y1) 到 (x2,y2) 的彩色线段
-            function setRay(el, x1, y1, x2, y2, color, opacity, visible) {
-                if (!visible) { el.style.display = 'none'; return; }
-                el.style.display = '';
-                el.style.left = x1 + 'px';
-                el.style.top = y1 + 'px';
-                el.style.width = Math.hypot(x2 - x1, y2 - y1) + 'px';
-                el.style.transform = `rotate(${Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI}deg)`;
-                el.style.background = color;
-                el.style.opacity = opacity;
-            }
-
-            function draw() {
-                const a = norm360(alpha);
-                const { theta, fromAbove } = getIncidentState();
-
-                const nFrom = fromAbove ? n1 : n2;
-                const nTo = fromAbove ? n2 : n1;
-                // 色散：不同波长的光折射率不同
-                const nFromDisp = nDispersed(nFrom, wavelength);
-                const nToDisp = nDispersed(nTo, wavelength);
-                const thetaR = calcRefraction(theta, nFromDisp, nToDisp);
-                const isTIR = thetaR === null;
-                const sameMedium = Math.abs(n1 - n2) < 0.001; // 上下介质相同时无反射
-                const R = sameMedium ? 0 : fresnelReflectance(theta, nFromDisp, nToDisp);
-                const T = 1 - R;
-
-                // 光线颜色（由波长决定）
-                const rc = wavelengthToColor(wavelength);
-
-                // ---- 入射光线（HTML层，光强100%）----
-                const src = { x: srcX, y: srcY };
-                setRay(incidentRay, src.x, src.y, CX, CY, rc, 1, true);
-                incidentHandle.setAttribute('cx', src.x);
-                incidentHandle.setAttribute('cy', src.y);
-
-                // ---- 手电筒光源跟随入射方向（HTML层）----
-                flashlight.style.transform = `translate(${src.x}px, ${src.y}px) rotate(${a}deg)`;
-
-                // ---- 反射光线（HTML层，介质相同时隐藏；透明度=√R 感知映射，弱反射仍可见）----
-                const reflAz = norm360(-a);
-                const reflEnd = rayToBoundary(reflAz);
-                setRay(reflectedRay, CX, CY, reflEnd.x, reflEnd.y, rc, Math.sqrt(R), !sameMedium);
-
-                // ---- 折射光线（HTML层，全反射时隐藏；透明度=√T 感知映射）----
-                if (!isTIR) {
-                    const sTangent = -Math.sign(Math.sin(a * Math.PI / 180)) || 1;
-                    const tRad = thetaR * Math.PI / 180;
-                    const refrAz = norm360(Math.atan2(sTangent * Math.sin(tRad),
-                                                      (fromAbove ? -1 : 1) * Math.cos(tRad)) * 180 / Math.PI);
-                    const refrEnd = rayToBoundary(refrAz);
-                    setRay(refractedRay, CX, CY, refrEnd.x, refrEnd.y, rc, Math.sqrt(T), true);
-                } else {
-                    setRay(refractedRay, 0, 0, 0, 0, rc, 0, false);
-                }
-
-                // ---- 角度弧 ----
-                angleArcs.innerHTML = '';
-                const normalAz = fromAbove ? 0 : 180;
-                const otherNormalAz = fromAbove ? 180 : 0;
-
-                if (theta > 1) {
-                    angleArcs.appendChild(makeArc(normalAz, a, ARC_R, rc));
-                    let delta = a - normalAz;
-                    while (delta > 180) delta -= 360;
-                    while (delta < -180) delta += 360;
-                    angleArcs.appendChild(makeAngleLabel(normalAz + delta / 2, ARC_R + 32,
-                        theta.toFixed(0) + '°', '#333'));
-                }
-
-                if (theta > 1 && !sameMedium) {
-                    angleArcs.appendChild(makeArc(normalAz, reflAz, ARC_R, rc));
-                    let delta = reflAz - normalAz;
-                    while (delta > 180) delta -= 360;
-                    while (delta < -180) delta += 360;
-                    angleArcs.appendChild(makeAngleLabel(normalAz + delta / 2, ARC_R + 32,
-                        theta.toFixed(0) + '°', '#333'));
-                }
-
-                // 折射角弧与标注：上下介质相同时无折射发生，不标注
-                if (!isTIR && thetaR > 1 && !sameMedium) {
-                    const sTangent = -Math.sign(Math.sin(a * Math.PI / 180)) || 1;
-                    const refrAz = norm360(Math.atan2(sTangent * Math.sin(thetaR * Math.PI / 180),
-                                                      (fromAbove ? -1 : 1) * Math.cos(thetaR * Math.PI / 180)) * 180 / Math.PI);
-                    angleArcs.appendChild(makeArc(otherNormalAz, refrAz, ARC_R, rc));
-                    let delta = refrAz - otherNormalAz;
-                    while (delta > 180) delta -= 360;
-                    while (delta < -180) delta += 360;
-                    angleArcs.appendChild(makeAngleLabel(otherNormalAz + delta / 2, ARC_R + 32,
-                        thetaR.toFixed(1) + '°', '#333'));
-                }
-
-                // ---- 介质填充色 ----
-                mediumFill1.setAttribute('fill', mediumFill(n1));
-                mediumFill2.setAttribute('fill', mediumFill(n2));
-
-                // ---- 数值显示 ----
-                n1Value.textContent = n1.toFixed(2);
-                n2Value.textContent = n2.toFixed(2);
-
-                // 波长显示
-                wlValue.textContent = wavelength;
-            }
-
-            // ============ 拖拽旋转（360°）============
-            let isDragging = false;
-
-            function svgPoint(evt) {
-                const pt = svg.createSVGPoint();
-                pt.x = evt.clientX;
-                pt.y = evt.clientY;
-                return pt.matrixTransform(svg.getScreenCTM().inverse());
-            }
-
-            // 拖动激光器：位置随意（可覆盖控制卡片，激光笔绘制在最上层），光线始终指向入射点
-            function setSourceFromEvent(evt) {
-                const p = svgPoint(evt);
-                let nx = Math.max(0, Math.min(1920, p.x));
-                let ny = Math.max(0, Math.min(1080, p.y));
-                const dx = nx - CX, dy = ny - CY;
-                const dist = Math.hypot(dx, dy);
-                if (dist < 0.001) return; // 正好落在入射点，忽略
-                if (dist < 40) {         // 离入射点太近：沿该方向外推到 40px，避免方向不定
-                    const k = 40 / dist;
-                    nx = CX + dx * k;
-                    ny = CY + dy * k;
-                }
-                srcX = nx;
-                srcY = ny;
-                alpha = Math.atan2(srcX - CX, CY - srcY) * 180 / Math.PI;
-                draw();
-            }
-
-            function startDrag(evt) {
-                isDragging = true;
-                // 捕获指针：拖过控制栏等 HTML 覆盖层时仍持续收到 pointermove，避免失焦
-                if (svg.setPointerCapture) svg.setPointerCapture(evt.pointerId);
-                setSourceFromEvent(evt);
-                evt.preventDefault();
-            }
-            function moveDrag(evt) {
-                if (!isDragging) return;
-                setSourceFromEvent(evt);
-                evt.preventDefault();
-            }
-            function endDrag() { isDragging = false; }
-
-            incidentHandle.addEventListener('pointerdown', startDrag);
-            flashlight.addEventListener('pointerdown', startDrag);
-            svg.addEventListener('pointermove', moveDrag);
-            window.addEventListener('pointerup', endDrag);
-            window.addEventListener('pointercancel', endDrag);
-
-            // ============ 控件事件 ============
-            function updateMedium1(val) {
-                n1 = Math.max(1.0, Math.min(2.5, parseFloat(val)));
-                medium1Slider.value = n1;
-                medium1Select.value = pickClosestMedium(n1);
-                draw();
-            }
-            function updateMedium2(val) {
-                n2 = Math.max(1.0, Math.min(2.5, parseFloat(val)));
-                medium2Slider.value = n2;
-                medium2Select.value = pickClosestMedium(n2);
-                draw();
-            }
-            function pickClosestMedium(n) {
-                const options = [1.0, 1.33, 1.5, 2.42];
-                let best = options[0], minD = Infinity;
-                for (const o of options) {
-                    const d = Math.abs(o - n);
-                    if (d < minD) { minD = d; best = o; }
-                }
-                return best.toString();
-            }
-
-            medium1Slider.addEventListener('input', function() { updateMedium1(this.value); });
-            medium2Slider.addEventListener('input', function() { updateMedium2(this.value); });
-            medium1Select.addEventListener('change', function() { updateMedium1(this.value); });
-            medium2Select.addEventListener('change', function() { updateMedium2(this.value); });
-
-            n1Minus.addEventListener('click', function() { updateMedium1(n1 - 0.01); });
-            n1Plus.addEventListener('click', function() { updateMedium1(n1 + 0.01); });
-            n2Minus.addEventListener('click', function() { updateMedium2(n2 - 0.01); });
-            n2Plus.addEventListener('click', function() { updateMedium2(n2 + 0.01); });
-
-            // 波长控件（滑块已反向：左端=780nm红光，右端=380nm紫光）
-            const WL_SUM = 1160; // = 380 + 780，滑块值与波长的反向映射基数
-            function setWavelength(w) {
-                wavelength = Math.max(380, Math.min(780, Math.round(parseFloat(w))));
-                wavelengthSlider.value = WL_SUM - wavelength;
-                draw();
-            }
-            wavelengthSlider.addEventListener('input', function() { setWavelength(WL_SUM - this.value); });
-            wlMinus.addEventListener('click', function() { setWavelength(wavelength + 1); });
-            wlPlus.addEventListener('click', function() { setWavelength(wavelength - 1); });
-
-            // ============ 初始化 ============
-            // 用与光线相同的颜色算法生成滑块彩虹背景（important 确保覆盖 CSS 默认）
-            wavelengthSlider.style.setProperty('background', buildWavelengthGradient(), 'important');
-            wavelengthSlider.value = WL_SUM - wavelength;
-            draw();
-
-            // ==================== 界面切换 ====================
-            const view1 = document.getElementById('view1');
-            const view2 = document.getElementById('view2');
-            const toggleBtns = document.querySelectorAll('#viewToggle button');
-            let currentView = 1;
-
-            toggleBtns.forEach(function(btn) {
-                btn.addEventListener('click', function() {
-                    currentView = parseInt(btn.dataset.view, 10);
-                    toggleBtns.forEach(function(b) { b.classList.toggle('active', b === btn); });
-                    view1.classList.toggle('hidden', currentView !== 1);
-                    view2.classList.toggle('hidden', currentView !== 2);
-                    if (currentView === 1) draw(); else { layoutP2Cards(); drawScene(); }
-                });
-            });
-
-            // ==================== 第二界面：形状折射 ====================
-            const scene = document.getElementById('shape-scene');
-            const objectsG = document.getElementById('objects-g');
-            const handlesG = document.getElementById('handles-g');
-            const raysG = document.getElementById('rays-g');
-            const normalsG = document.getElementById('normals-g');
-            const flashEl = document.getElementById('flashlight2');
-            const tailEl = document.getElementById('flash-tail');
-            const shapeTilesEl = document.getElementById('shapeTiles');
-            const beamToggle = document.getElementById('beamToggle');
-            const objNSlider = document.getElementById('objNSlider');
-            const objNValue = document.getElementById('objNValue');
-            const envNSlider = document.getElementById('envNSlider');
-            const envNValue = document.getElementById('envNValue');
-            const wlSlider2 = document.getElementById('wlSlider2');
-            const beamCard = document.getElementById('beamCard');
-            const normalCard = document.getElementById('normalCard');
-            const normalToggle2 = document.getElementById('normalToggle2');
-            const viewToggleEl = document.getElementById('viewToggle');
-
-            const SVG_NS = 'http://www.w3.org/2000/svg';
-            const SHAPE_R = 190;     // 非矩形形状的特征尺寸（像素）
-            const EPS = 0.08;        // 交点偏移，避免自交
-            const RECT_MIN = 80;     // 矩形最小边长
-            const RECT_MAX = 1200;   // 矩形最大边长
-            const SIZE_MIN = 60;     // 圆形/半圆半径最小值
-            const SIZE_MAX = 700;    // 圆形/半圆半径最大值
-            const WL_SUM2 = 1160;
-
-            // 形状本地坐标（单位圆内），运行时统一放大 SHAPE_R 倍
-            function circlePts(count) {
-                const arr = [];
-                for (let i = 0; i < count; i++) {
-                    const t = i / count * Math.PI * 2;
-                    arr.push([Math.cos(t), Math.sin(t)]);
-                }
-                return arr;
-            }
-            function semiPts(count) {
-                // 半圆：平边在上(y=-0.5)，凸面朝下
-                const arr = [[-1, -0.5]];
-                for (let i = 0; i <= count; i++) {
-                    const t = Math.PI * i / count;
-                    arr.push([Math.cos(t), -0.5 + Math.sin(t)]);
-                }
-                return arr;
-            }
-
-            const SHAPES = {
-                triangle:  { name: '三角形', pts: [[0, -1], [0.9, 0.5], [-0.9, 0.5]] },
-                rect:      { name: '矩形',   pts: [[-0.75, -0.75], [0.75, -0.75], [0.75, 0.75], [-0.75, 0.75]], w: 300, h: 300 },
-                circle:    { name: '圆形',   pts: circlePts(120) },
-                ring:      { name: '圆环',   pts: circlePts(120), inner: 0.55 },
-                semicircle:{ name: '半圆',   pts: semiPts(80) }
-            };
-
-            // 光源与全局参数（srcX/srcY 为出光点，即激光器最右侧中点）
-            const v2 = { n: 1.5, envN: 1.0, wl: 650, beams: 1, srcX: 300, srcY: 150, dir: 0.239, showNormal: false };
-            const objects = [];   // 画布上的透明介质（可多个）
-            let objSeq = 0;
-            let activeId = null;  // 当前显示控制柄的物体
-
-            function getObj(id) {
-                for (let i = 0; i < objects.length; i++) {
-                    if (objects[i].id === id) return objects[i];
-                }
-                return null;
-            }
-
-            function addObject(type, x, y, rot) {
-                const def = SHAPES[type];
-                const o = { id: ++objSeq, type: type, x: x, y: y, rot: rot || 0 };
-                if (type === 'rect') { o.w = def.w; o.h = def.h; }
-                if (type === 'circle' || type === 'semicircle') o.r = SHAPE_R;
-                if (type === 'ring') { o.rOut = SHAPE_R; o.rIn = Math.round(SHAPE_R * 0.55); }
-                if (type === 'triangle') { o.base = Math.round(SHAPE_R * 1.8); o.hgt = Math.round(SHAPE_R * 1.5); }
-                objects.push(o);
-                return o;
-            }
-
-            function removeObject(id) {
-                for (let i = 0; i < objects.length; i++) {
-                    if (objects[i].id === id) { objects.splice(i, 1); break; }
-                }
-                if (activeId === id) activeId = null;
-            }
-
-            // 物体轮廓（世界坐标）；圆环返回两条轮廓：外圆实体 + 内圆孔洞
-            function objectContours(o) {
-                const c = Math.cos(o.rot), s = Math.sin(o.rot);
-                function toWorld(lx, ly) {
-                    return { x: o.x + lx * c - ly * s, y: o.y + lx * s + ly * c };
-                }
-
-                if (o.type === 'rect') {
-                    const hw = o.w / 2, hh = o.h / 2;
-                    return [{ pts: [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(function(p) {
-                        return toWorld(p[0], p[1]);
-                    }), hole: false }];
-                }
-
-                if (o.type === 'triangle') {
-                    const hb = o.base / 2, hh = o.hgt / 2;
-                    return [{ pts: [[0, -hh], [hb, hh], [-hb, hh]].map(function(p) {
-                        return toWorld(p[0], p[1]);
-                    }), hole: false }];
-                }
-
-                if (o.type === 'circle' || o.type === 'ring') {
-                    const rOut = o.type === 'circle' ? o.r : o.rOut;
-                    const outer = circlePts(120).map(function(p) {
-                        return toWorld(p[0] * rOut, p[1] * rOut);
-                    });
-                    if (o.type === 'ring') {
-                        const inner = circlePts(120).map(function(p) {
-                            return toWorld(p[0] * o.rIn, p[1] * o.rIn);
-                        });
-                        return [{ pts: outer, hole: false }, { pts: inner, hole: true }];
-                    }
-                    return [{ pts: outer, hole: false }];
-                }
-
-                // 半圆：凸面朝下，半径 r
-                const outer = semiPts(80).map(function(p) {
-                    return toWorld(p[0] * o.r, p[1] * o.r);
-                });
-                return [{ pts: outer, hole: false }];
-            }
-
-            // 射线与多边形最近交点（含外法线）
-            function nearestHit(p, d, poly) {
-                const n = poly.length;
-                let ax = 0, ay = 0;
-                for (let i = 0; i < n; i++) { ax += poly[i].x; ay += poly[i].y; }
-                ax /= n; ay /= n;
-
-                let best = null;
-                for (let i = 0; i < n; i++) {
-                    const a = poly[i], b = poly[(i + 1) % n];
-                    const ex = b.x - a.x, ey = b.y - a.y;
-                    const len = Math.hypot(ex, ey) || 1;
-                    const denom = ex * d.y - d.x * ey;
-                    if (Math.abs(denom) < 1e-9) continue;
-                    const t = (-(a.x - p.x) * ey + ex * (a.y - p.y)) / denom;
-                    const u = (d.x * (a.y - p.y) - d.y * (a.x - p.x)) / denom;
-                    if (t <= EPS || u < 0 || u > 1) continue;
-                    if (best && t >= best.t) continue;
-                    // 外法线：垂直于该边，并背离多边形内部（形状均为凸多边形）
-                    let nx = ey / len, ny = -ex / len;
-                    const mx = (a.x + b.x) / 2 - ax, my = (a.y + b.y) / 2 - ay;
-                    if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
-                    best = { t: t, x: p.x + d.x * t, y: p.y + d.y * t, nx: nx, ny: ny };
-                }
-                return best;
-            }
-
-            function clipToViewport(p, d) {
-                let t = Infinity;
-                if (d.x > 1e-6) t = Math.min(t, (1920 - p.x) / d.x);
-                else if (d.x < -1e-6) t = Math.min(t, (0 - p.x) / d.x);
-                if (d.y > 1e-6) t = Math.min(t, (1080 - p.y) / d.y);
-                else if (d.y < -1e-6) t = Math.min(t, (0 - p.y) / d.y);
-                if (!isFinite(t) || t < 0) t = 0;
-                return { x: p.x + d.x * t, y: p.y + d.y * t };
-            }
-
-            // 多物体逐面折射追迹：返回折线顶点与各折射点法线（contours 含孔洞轮廓，孔洞内部为外界介质）
-            function traceAll(origin, dir, contours, nObj, envN) {
-                const pts = [{ x: origin.x, y: origin.y }];
-                const hits = [];   // 各折射/反射点及其法线（用于绘制法线）
-                let p = { x: origin.x, y: origin.y };
-                let d = { x: dir.x, y: dir.y };
-
-                for (let step = 0; step < 40; step++) {
-                    let best = null, bestHole = false;
-                    for (let i = 0; i < contours.length; i++) {
-                        const h = nearestHit(p, d, contours[i].pts);
-                        if (h && (!best || h.t < best.t)) {
-                            best = h;
-                            bestHole = contours[i].hole;
-                        }
-                    }
-                    if (!best) { pts.push(clipToViewport(p, d)); break; }
-                    pts.push({ x: best.x, y: best.y });
-
-                    const ndot = d.x * best.nx + d.y * best.ny;
-                    const entering = ndot < 0;              // 由外界射入该轮廓内部
-                    let nx = best.nx, ny = best.ny;
-                    if (!entering) { nx = -nx; ny = -ny; }  // 法线朝向入射光一侧
-                    hits.push({ x: best.x, y: best.y, nx: nx, ny: ny });
-                    const cosI = Math.abs(ndot);
-                    // 实体轮廓：外法线一侧为外界，内部为物体介质；孔洞轮廓：外法线一侧为物体介质，内部为外界
-                    const nNormal = bestHole ? nObj : envN;
-                    const nInner = bestHole ? envN : nObj;
-                    const n1 = entering ? nNormal : nInner;
-                    const n2 = entering ? nInner : nNormal;
-                    const eta = n1 / n2;
-                    const sin2t = eta * eta * (1 - cosI * cosI);
-
-                    if (sin2t > 1) {
-                        // 全反射
-                        const dn = d.x * nx + d.y * ny;
-                        d = { x: d.x - 2 * dn * nx, y: d.y - 2 * dn * ny };
-                    } else {
-                        // 折射
-                        const cosT = Math.sqrt(1 - sin2t);
-                        const tx = eta * d.x + (eta * cosI - cosT) * nx;
-                        const ty = eta * d.y + (eta * cosI - cosT) * ny;
-                        const L = Math.hypot(tx, ty) || 1;
-                        d = { x: tx / L, y: ty / L };
-                    }
-                    p = { x: best.x + d.x * EPS, y: best.y + d.y * EPS };
-                }
-                return { pts: pts, hits: hits };
-            }
-
-            // 选中物体的控制柄（尺寸手柄 + 旋转手柄）
-            function drawHandles() {
-                handlesG.innerHTML = '';
-                const o = getObj(activeId);
-                if (!o) return;
-
-                const c = Math.cos(o.rot), s = Math.sin(o.rot);
-                function toWorld(lx, ly) {
-                    return { x: o.x + lx * c - ly * s, y: o.y + lx * s + ly * c };
-                }
-                function addHandle(lx, ly, mode) {
-                    const q = toWorld(lx, ly);
-                    const el = document.createElementNS(SVG_NS, 'circle');
-                    el.setAttribute('cx', q.x);
-                    el.setAttribute('cy', q.y);
-                    el.setAttribute('r', '12');
-                    el.setAttribute('class', 'rect-handle');
-                    el.setAttribute('data-handle', mode);
-                    handlesG.appendChild(el);
-                }
-
-                // 各形状的尺寸控制柄
-                let half = SHAPE_R;
-                if (o.type === 'rect') {
-                    const hw = o.w / 2, hh = o.h / 2;
-                    half = Math.max(hw, hh);
-                    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function(sc) {
-                        const q = toWorld(sc[0] * hw, sc[1] * hh);
-                        const el = document.createElementNS(SVG_NS, 'circle');
-                        el.setAttribute('cx', q.x);
-                        el.setAttribute('cy', q.y);
-                        el.setAttribute('r', '12');
-                        el.setAttribute('class', 'rect-handle');
-                        el.setAttribute('data-handle', 'corner');
-                        el.setAttribute('data-sx', sc[0]);
-                        el.setAttribute('data-sy', sc[1]);
-                        handlesG.appendChild(el);
-                    });
-                } else if (o.type === 'circle') {
-                    half = o.r;
-                    addHandle(o.r, 0, 'radius');
-                } else if (o.type === 'semicircle') {
-                    half = o.r;
-                    addHandle(0, o.r * 0.5, 'radius');
-                } else if (o.type === 'ring') {
-                    half = o.rOut;
-                    addHandle(o.rOut, 0, 'rout');
-                    addHandle(0, o.rIn, 'rin');
-                } else if (o.type === 'triangle') {
-                    half = Math.max(o.base / 2, o.hgt / 2);
-                    addHandle(o.base / 2, o.hgt / 2, 'base');
-                    addHandle(0, -o.hgt / 2, 'hgt');
-                }
-
-                // 圆形与圆环旋转后外观不变，不显示旋转控制柄
-                if (o.type === 'circle' || o.type === 'ring') return;
-
-                const dist = Math.min(half * 1.3 + 30, 520);
-                const ra = o.rot - Math.PI / 2;
-                const rq = { x: o.x + Math.cos(ra) * dist, y: o.y + Math.sin(ra) * dist };
-
-                const ln = document.createElementNS(SVG_NS, 'line');
-                ln.setAttribute('x1', o.x);
-                ln.setAttribute('y1', o.y);
-                ln.setAttribute('x2', rq.x);
-                ln.setAttribute('y2', rq.y);
-                ln.setAttribute('stroke', '#9A94C8');
-                ln.setAttribute('stroke-width', '2');
-                ln.setAttribute('stroke-dasharray', '7,7');
-                ln.setAttribute('opacity', '0.5');
-                handlesG.appendChild(ln);
-
-                const hc = document.createElementNS(SVG_NS, 'circle');
-                hc.setAttribute('cx', rq.x);
-                hc.setAttribute('cy', rq.y);
-                hc.setAttribute('r', '15');
-                hc.setAttribute('class', 'rot-handle');
-                hc.setAttribute('data-handle', 'rot');
-                handlesG.appendChild(hc);
-            }
-
-            // 按系数压暗 rgb 颜色（factor 越小颜色越深）
-            function shadeRgb(rgbStr, factor) {
-                const m = rgbStr.match(/rgb\((\d+),(\d+),(\d+)\)/);
-                if (!m) return rgbStr;
-                return 'rgb(' + Math.round(m[1] * factor) + ',' +
-                    Math.round(m[2] * factor) + ',' + Math.round(m[3] * factor) + ')';
-            }
-
-            function drawScene() {
-                // 颜色规则与界面1一致（白 → 浅蓝）：同一折射率对应同一颜色
-                const objFill = mediumFill(v2.n);
-                const objStroke = shadeRgb(objFill, 0.72);
-                view2.style.background = mediumFill(v2.envN);
-
-                // 全部轮廓（含圆环孔洞）
-                const contours = [];
-                objects.forEach(function(o) {
-                    objectContours(o).forEach(function(ct) {
-                        ct.id = o.id;
-                        contours.push(ct);
-                    });
-                });
-
-                // 介质
-                objectsG.innerHTML = '';
-                objects.forEach(function(o) {
-                    const cts = objectContours(o);
-                    let el;
-                    if (cts.length > 1) {
-                        // 圆环：多条子路径 + evenodd 形成孔洞
-                        el = document.createElementNS(SVG_NS, 'path');
-                        el.setAttribute('d', cts.map(function(ct) {
-                            return 'M' + ct.pts.map(function(q) {
-                                return q.x.toFixed(1) + ',' + q.y.toFixed(1);
-                            }).join(' L ') + ' Z';
-                        }).join(' '));
-                        el.setAttribute('fill-rule', 'evenodd');
-                    } else {
-                        el = document.createElementNS(SVG_NS, 'polygon');
-                        el.setAttribute('points', cts[0].pts.map(function(q) {
-                            return q.x.toFixed(1) + ',' + q.y.toFixed(1);
-                        }).join(' '));
-                    }
-                    el.setAttribute('class', 'obj-poly');
-                    el.setAttribute('data-id', o.id);
-                    el.style.fill = objFill;
-                    el.style.stroke = objStroke;
-                    objectsG.appendChild(el);
-                });
-
-                // 光线（1 根或 5 根平行光束，均从激光器前端发出）
-                const nObj = nDispersed(v2.n, v2.wl);
-                // 光束颜色只由波长决定（折射率只影响物体与背景颜色）
-                const color = wavelengthToColor(v2.wl);
-                const sw = v2.beams === 1 ? 8 : 5;
-                const ca = Math.cos(v2.dir), sa = Math.sin(v2.dir);
-                const nx = -sa, ny = ca;                       // 垂直于出光方向
-                const offs = v2.beams === 1 ? [0] : [-28, -14, 0, 14, 28];
-
-                raysG.innerHTML = '';
-                normalsG.innerHTML = '';
-                offs.forEach(function(off) {
-                    const org = { x: v2.srcX + nx * off, y: v2.srcY + ny * off };
-                    const res = traceAll(org, { x: ca, y: sa }, contours, nObj, v2.envN);
-                    const pts = res.pts;
-                    const pl = document.createElementNS(SVG_NS, 'polyline');
-                    pl.setAttribute('points', pts.map(function(q) {
-                        return q.x.toFixed(1) + ',' + q.y.toFixed(1);
-                    }).join(' '));
-                    pl.setAttribute('fill', 'none');
-                    pl.setAttribute('stroke', color);
-                    pl.setAttribute('stroke-width', sw);
-                    pl.setAttribute('stroke-linecap', 'round');
-                    pl.setAttribute('stroke-linejoin', 'round');
-                    raysG.appendChild(pl);
-
-                    // 各折射/反射点处的法线（虚线）
-                    if (v2.showNormal) {
-                        res.hits.forEach(function(h) {
-                            const NL = 75;  // 法线半长
-                            const nl = document.createElementNS(SVG_NS, 'line');
-                            nl.setAttribute('x1', (h.x - h.nx * NL).toFixed(1));
-                            nl.setAttribute('y1', (h.y - h.ny * NL).toFixed(1));
-                            nl.setAttribute('x2', (h.x + h.nx * NL).toFixed(1));
-                            nl.setAttribute('y2', (h.y + h.ny * NL).toFixed(1));
-                            nl.setAttribute('stroke', '#555');
-                            nl.setAttribute('stroke-width', '2');
-                            nl.setAttribute('stroke-dasharray', '10,8');
-                            normalsG.appendChild(nl);
-                        });
-                    }
-                });
-
-                // 激光笔（本地 -y 为出光方向，故旋转角 = 入射角 + 90°）
-                flashEl.style.transform = 'translate(' + v2.srcX + 'px, ' + v2.srcY +
-                    'px) rotate(' + (v2.dir * 180 / Math.PI + 90).toFixed(2) + 'deg)';
-
-                drawHandles();
-            }
-
-            // ---------- 缩略图（按住拖到画布中） ----------
-            Object.keys(SHAPES).forEach(function(key) {
-                const def = SHAPES[key];
-                const tile = document.createElement('div');
-                tile.className = 'shape-tile';
-                tile.dataset.type = key;
-                let shapeSvg;
-                if (def.inner) {
-                    // 圆环：两条子路径 + evenodd 形成孔洞
-                    const ringPath = function(k) {
-                        return 'M' + def.pts.map(function(p) {
-                            return (p[0] * k).toFixed(3) + ',' + (p[1] * k).toFixed(3);
-                        }).join(' L ') + ' Z';
-                    };
-                    shapeSvg = '<path d="' + ringPath(1) + ' ' + ringPath(def.inner) +
-                        '" fill-rule="evenodd" fill="#C7C4E8" stroke="#8F89C6" stroke-width="0.06"/>';
-                } else {
-                    shapeSvg = '<polygon points="' + def.pts.map(function(p) {
-                        return p[0].toFixed(3) + ',' + p[1].toFixed(3);
-                    }).join(' ') + '" fill="#C7C4E8" stroke="#8F89C6" stroke-width="0.06"/>';
-                }
-                tile.innerHTML =
-                    '<svg viewBox="-1.25 -1.25 2.5 2.5">' + shapeSvg + '</svg>' +
-                    '<span>' + def.name + '</span>';
-                tile.addEventListener('pointerdown', function(evt) {
-                    const p = scenePoint(evt);
-                    drag = { kind: 'new', type: key, startX: p.x, startY: p.y, created: false, id: 0 };
-                    evt.preventDefault();
-                });
-                shapeTilesEl.appendChild(tile);
-            });
-
-            // ---------- 折射率 / 波长 ----------
-            objNSlider.addEventListener('input', function() {
-                v2.n = parseFloat(this.value);
-                objNValue.textContent = v2.n.toFixed(2);
-                drawScene();
-            });
-
-            envNSlider.addEventListener('input', function() {
-                v2.envN = parseFloat(this.value);
-                envNValue.textContent = v2.envN.toFixed(2);
-                drawScene();
-            });
-
-            // ---------- 单根 / 五根激光 ----------
-            beamToggle.addEventListener('click', function(evt) {
-                const btn = evt.target.closest ? evt.target.closest('.beam-btn') : null;
-                if (!btn) return;
-                v2.beams = parseInt(btn.dataset.beams, 10);
-                beamToggle.querySelectorAll('.beam-btn').forEach(function(b) {
-                    b.classList.toggle('active', b === btn);
-                });
-                drawScene();
-            });
-
-            // 右上角卡片：宽度与界面切换按钮一致，光束卡片紧随其下方，法线开关再紧随光束卡片下方
-            // （界面2 隐藏时光束卡片高度为 0，切换到界面2 时需重新调用本函数重排）
-            function layoutP2Cards() {
-                beamCard.style.width = viewToggleEl.offsetWidth + 'px';
-                beamCard.style.top = (viewToggleEl.offsetTop + viewToggleEl.offsetHeight + 12) + 'px';
-                normalCard.style.width = viewToggleEl.offsetWidth + 'px';
-                normalCard.style.top = (beamCard.offsetTop + beamCard.offsetHeight + 12) + 'px';
-            }
-            layoutP2Cards();
-
-            // 法线显示开关
-            normalToggle2.addEventListener('change', function() {
-                v2.showNormal = this.checked;
-                drawScene();
-            });
-
-            wlSlider2.style.setProperty('background', buildWavelengthGradient(), 'important');
-            wlSlider2.value = WL_SUM2 - v2.wl;
-            wlSlider2.addEventListener('input', function() {
-                v2.wl = Math.round(WL_SUM2 - parseFloat(this.value));
-                drawScene();
-            });
-
-            // ---------- 拖拽交互 ----------
-            let drag = null;
-
-            function scenePoint(evt) {
-                const pt = scene.createSVGPoint();
-                pt.x = evt.clientX;
-                pt.y = evt.clientY;
-                return pt.matrixTransform(scene.getScreenCTM().inverse());
-            }
-
-            // 拖动激光器主体：平移
-            flashEl.addEventListener('pointerdown', function(evt) {
-                const p = scenePoint(evt);
-                drag = { kind: 'laser', dx: v2.srcX - p.x, dy: v2.srcY - p.y };
-                evt.preventDefault();
-            });
-
-            // 拖动尾部转动手柄：以出光点（激光器最右侧中点）为轴旋转
-            tailEl.addEventListener('pointerdown', function(evt) {
-                evt.stopPropagation();
-                drag = { kind: 'tail', pivot: { x: v2.srcX, y: v2.srcY } };
-                evt.preventDefault();
-            });
-
-            // 按下介质：开始拖动并隐藏控制柄；只有未发生移动的单击才在抬起时显示控制柄
-            objectsG.addEventListener('pointerdown', function(evt) {
-                const el = evt.target;
-                if (!el || (el.tagName !== 'polygon' && el.tagName !== 'path')) return;
-                const id = parseInt(el.getAttribute('data-id'), 10);
-                const o = getObj(id);
-                if (!o) return;
-                const p = scenePoint(evt);
-                drag = { kind: 'obj', id: id, dx: o.x - p.x, dy: o.y - p.y,
-                         startX: p.x, startY: p.y, moved: false };
-                if (activeId !== null) { activeId = null; drawScene(); }
-                evt.preventDefault();
-            });
-
-            // 点击画布空白处：隐藏控制柄
-            scene.addEventListener('pointerdown', function(evt) {
-                if (evt.target !== scene) return;
-                activeId = null;
-                drawScene();
-            });
-
-            // 拖动控制柄：旋转 / 尺寸调整
-            handlesG.addEventListener('pointerdown', function(evt) {
-                const el = evt.target;
-                const kind = el && el.getAttribute ? el.getAttribute('data-handle') : null;
-                if (!kind) return;
-                if (kind === 'rot') {
-                    drag = { kind: 'rot', id: activeId };
-                } else if (kind === 'corner') {
-                    drag = {
-                        kind: 'corner',
-                        id: activeId,
-                        sx: parseFloat(el.getAttribute('data-sx')),
-                        sy: parseFloat(el.getAttribute('data-sy'))
-                    };
-                } else {
-                    drag = { kind: 'size', id: activeId, mode: kind };
-                }
-                evt.preventDefault();
-            });
-
-            // 形状尺寸调整（指针在物体本地坐标中的位置）
-            function resizeShape(o, mode, p) {
-                const c = Math.cos(o.rot), s = Math.sin(o.rot);
-                const dx = p.x - o.x, dy = p.y - o.y;
-                const lx = dx * c + dy * s;
-                const ly = -dx * s + dy * c;
-
-                if (mode === 'radius') {
-                    // 圆形：右侧手柄 lx=r；半圆：下侧手柄 ly=r/2
-                    const v = o.type === 'circle' ? Math.abs(lx) : Math.abs(ly) * 2;
-                    o.r = Math.max(SIZE_MIN, Math.min(SIZE_MAX, v));
-                } else if (mode === 'rout') {
-                    o.rOut = Math.max(o.rIn + 20, Math.min(SIZE_MAX, Math.abs(lx)));
-                } else if (mode === 'rin') {
-                    o.rIn = Math.max(20, Math.min(o.rOut - 20, Math.abs(ly)));
-                } else if (mode === 'base') {
-                    o.base = Math.max(RECT_MIN, Math.min(RECT_MAX, Math.abs(lx) * 2));
-                } else if (mode === 'hgt') {
-                    o.hgt = Math.max(RECT_MIN, Math.min(RECT_MAX, Math.abs(ly) * 2));
-                }
-            }
-
-            // 矩形缩放：对角固定，长宽各自独立
-            function resizeRect(o, sx, sy, p) {
-                const c = Math.cos(o.rot), s = Math.sin(o.rot);
-                const hw = o.w / 2, hh = o.h / 2;
-                const fx = o.x + (-sx * hw) * c - (-sy * hh) * s;
-                const fy = o.y + (-sx * hw) * s + (-sy * hh) * c;
-                const rx = p.x - fx, ry = p.y - fy;
-                const lx = rx * c + ry * s;
-                const ly = -rx * s + ry * c;
-                const w = Math.max(RECT_MIN, Math.min(RECT_MAX, Math.abs(lx)));
-                const h = Math.max(RECT_MIN, Math.min(RECT_MAX, Math.abs(ly)));
-                o.w = w;
-                o.h = h;
-                o.x = fx + sx * (w / 2) * c - sy * (h / 2) * s;
-                o.y = fy + sx * (w / 2) * s + sy * (h / 2) * c;
-            }
-
-            window.addEventListener('pointermove', function(evt) {
-                if (!drag) return;
-                const p = scenePoint(evt);
-
-                if (drag.kind === 'laser') {
-                    v2.srcX = Math.max(40, Math.min(1880, p.x + drag.dx));
-                    v2.srcY = Math.max(40, Math.min(980, p.y + drag.dy));
-                } else if (drag.kind === 'tail') {
-                    const dx = drag.pivot.x - p.x, dy = drag.pivot.y - p.y;
-                    if (Math.hypot(dx, dy) > 14) v2.dir = Math.atan2(dy, dx);
-                } else if (drag.kind === 'new') {
-                    if (!drag.created) {
-                        if (Math.hypot(p.x - drag.startX, p.y - drag.startY) < 12) return;
-                        const o = addObject(drag.type, p.x, p.y, 0);
-                        drag.created = true;
-                        drag.id = o.id;
-                    } else {
-                        const o = getObj(drag.id);
-                        if (o) { o.x = p.x; o.y = p.y; }
-                    }
-                } else if (drag.kind === 'obj') {
-                    const o = getObj(drag.id);
-                    if (o) { o.x = p.x + drag.dx; o.y = p.y + drag.dy; }
-                    if (Math.hypot(p.x - drag.startX, p.y - drag.startY) > 6) drag.moved = true;
-                } else if (drag.kind === 'rot') {
-                    const o = getObj(drag.id);
-                    if (o) o.rot = Math.atan2(p.y - o.y, p.x - o.x) + Math.PI / 2;
-                } else if (drag.kind === 'corner') {
-                    const o = getObj(drag.id);
-                    if (o) resizeRect(o, drag.sx, drag.sy, p);
-                } else if (drag.kind === 'size') {
-                    const o = getObj(drag.id);
-                    if (o) resizeShape(o, drag.mode, p);
-                }
-
-                drawScene();
-                evt.preventDefault();
-            });
-
-            window.addEventListener('pointerup', function(evt) {
-                if (!drag) return;
-                if (drag.kind === 'obj' && !drag.moved) {
-                    activeId = drag.id;   // 单击介质（未拖动）→ 显示控制柄
-                } else if ((drag.kind === 'new' && drag.created) || drag.kind === 'obj') {
-                    const o = getObj(drag.id);
-                    const p = scenePoint(evt);
-                    if (o) {
-                        if (p.y > 850) {
-                            removeObject(o.id);   // 拖回底部栏 → 删除
-                        } else {
-                            o.x = Math.max(150, Math.min(1770, o.x));
-                            o.y = Math.max(150, Math.min(660, o.y));
-                        }
-                    }
-                }
-                drag = null;
-                drawScene();
-            });
-            window.addEventListener('pointercancel', function() { drag = null; });
-
-            // 初始安装一个半圆（与参考图一致）
-            addObject('semicircle', 1010, 415, 0);
-            drawScene();
-        });
-    </script>
+<header><div class="frame top">
+ <div class="brand"><svg width="38" height="38" viewBox="0 0 46 46" fill="none" stroke="#0b7969" stroke-width="2.2"><ellipse rx="10" ry="22" cx="23" cy="23" transform="rotate(50 23 23)"/><ellipse rx="10" ry="22" cx="23" cy="23" transform="rotate(-50 23 23)"/><circle cx="23" cy="23" r="4.1" fill="#0b7969"/><circle cx="40" cy="34" r="4.2" fill="#ed9653" stroke="#fff" stroke-width="1.3"/></svg>物理实验室</div>
+ <button id="menu" class="soft" data-i="grid" hidden>实验目录</button>
+ <div class="push"></div>
+ <button id="logs" data-i="book" title="查看实验记录">记录表<span id="count" hidden>0</span></button>
+ <button id="wide" data-i="full" title="投屏演示" aria-label="投屏演示">投屏</button>
+</div></header>
+<main class="frame">
+ <section class="heading"><div><div class="titleline"><h1></h1><span id="category"></span></div><p id="question"></p></div>
+ <div class="sequence" hidden><button id="prev" aria-label="上一个实验" data-i="prev"></button><span id="position"></span><button id="next" aria-label="下一个实验" data-i="next"></button></div>
+ </section>
+ <div class="desk">
+ <section class="display">
+  <div class="plot"><canvas id="screen" width="900" height="530" role="img"></canvas></div>
+  <div id="values"></div>
+  <div class="transport"><button id="play" title="播放或暂停（空格键）" aria-label="播放"></button><button class="step" id="begin" data-i="start" title="回到起点" aria-label="回到起点"></button><button class="step" id="frame" data-i="frame" title="向前一帧" aria-label="向前一帧"></button><input type="range" id="time" aria-label="演示进度" min="0" max="1000" step="1" value="0"><output id="clock"></output><button id="rate" title="更改播放倍速" aria-label="更改播放倍速">1×</button></div>
+ </section>
+ <aside>
+  <div class="sidehead"><h2>实验参数</h2><button id="reset" data-i="reset">重置</button></div>
+  <div id="controls"></div>
+  <div id="checks"></div>
+  <div class="cases"><h3>对比情景</h3><div id="presets"></div></div>
+  <button id="record" class="primary" data-i="add">记录本次数据</button>
+ </aside>
+ </div>
+ <section class="notes"><div><h2><span data-i="target"></span>动手试一试</h2><p id="task"></p></div>
+ <div><h2><span data-i="fx"></span>物理关系</h2><div id="formula"></div><details><summary>查看原理与模型假设</summary><p id="model"></p></details></div>
+ </section>
+ <footer><span>物理实验室</span><span id="keyTip">空格键播放或暂停　·　方向键逐帧观察</span><button id="saveLab" data-i="download">保存本实验 HTML</button></footer>
+</main>
+<button id="exit" aria-label="退出投屏" data-i="exit">退出投屏</button>
+<dialog id="chooser"><div class="dhead"><h2>实验目录</h2><button aria-label="关闭目录" data-i="close" data-close></button></div><div id="options"></div></dialog>
+<dialog id="data"><div class="dhead"><h2>实验记录</h2><button aria-label="关闭记录表" data-i="close" data-close></button></div>
+<p id="subject"></p>
+<div class="scroller"><table></table></div><div id="empty">点击“记录本次数据”，保存当前参数和画面读数。</div>
+<div class="dfoot"><button id="clear">清空本实验记录</button><button id="csv" data-i="download" class="primary">导出 CSV</button></div>
+<p class="hint">记录仅保存在当前页面中。关闭或刷新前请导出数据。</p></dialog>
+<div id="toast" role="status"></div>
+<script id="engine">'use strict';
+const INK='#eef6fc',DIM='#a2bdcd',MINT='#57dfc0',SKY='#76bcff',GOLD='#ffc16c',CORAL='#ff897f',LILAC='#b3a0ff',GRID='#284456',BG='#0b2130',TAU=2*Math.PI;
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+const fmt=(x,n=2)=>Math.abs(x)<0.5*Math.pow(10,-n)?(0).toFixed(n):Number(x).toFixed(n);
+const labs=[];function register(l){labs.push(l)}
+function line(g,x1,y1,x2,y2,color=INK,width=2,dash=[]){
+ g.beginPath();g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);
+}
+function arrow(g,x1,y1,x2,y2,color=INK,width=3,tip=12){
+ const a=Math.atan2(y2-y1,x2-x1),d=Math.hypot(y2-y1,x2-x1);if(d<0.6)return;
+ tip=Math.min(tip,d*.8);const dx=tip*Math.cos(a),dy=tip*Math.sin(a);
+ line(g,x1,y1,x2-dx*.64,y2-dy*.64,color,width);
+ g.fillStyle=color;g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-dx+dy*.48,y2-dy-dx*.48);g.lineTo(x2-.76*dx,y2-.76*dy);g.lineTo(x2-dx-dy*.48,y2-dy+dx*.48);g.closePath();g.fill();
+}
+function dot(g,x,y,r,fill,stroke=null,lw=2){
+ g.beginPath();g.arc(x,y,Math.max(0,r),0,TAU);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}
+}
+function txt(g,str,x,y,color=INK,size=20,align='center',weight=500){
+ g.font=weight+' '+size+'px "Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillStyle=color;g.fillText(str,x,y)
+}
+function box(g,x,y,w,h,r,fill,stroke=null,lw=1){
+ g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}
+}
+function path(g,arr,color=INK,lw=2,dash=[]){if(!arr.length)return;g.beginPath();g.strokeStyle=color;g.lineWidth=lw;g.setLineDash(dash);g.moveTo(...arr[0]);for(let i=1;i<arr.length;i++)g.lineTo(...arr[i]);g.stroke();g.setLineDash([])}
+function board(g){
+ const p=g.createLinearGradient(0,0,900,530);p.addColorStop(0,'#102e3e');p.addColorStop(1,'#091e2c');g.fillStyle=p;g.fillRect(0,0,900,530);
+ for(let x=0;x<=900;x+=30)line(g,x,0,x,530,'#739cb612',1);
+ for(let y=0;y<=530;y+=30)line(g,0,y,900,y,'#739cb612',1);
+ g.lineJoin='round';g.lineCap='round';
+}</script>
+<script id="experiments">register({
+  id:'40',title:'光的折射',cat:'光学',
+  question:'光从玻璃射向空气，折射光何时消失？',
+  controls:[['i','入射角',0,85,1,48,'°'],['a','上层折射率',1,1.8,.01,1,''],['b','下层折射率',1,1.8,.01,1.5,'']],
+  toggles:[['refl','反射光线',true],['scale','量角刻度',true]],
+  presets:[['空气入玻璃',{i:48}],['玻璃入空气',{a:1.5,b:1,i:35}],['全反射',{a:1.5,b:1,i:48}]],
+  formula:'n₁ sin i = n₂ sin r　　sin C = n₂ / n₁',
+  try:'选择“玻璃入空气”，把入射角从 41° 调到 42°。观察折射方向和反射光所占的功率如何变化。',
+  model:'角度均从法线量起。只有 n₁ > n₂ 且入射角大于临界角 C 才会发生全反射。功率按无吸收界面、非偏振光的菲涅耳公式计算，光点仅示意传播方向，速度按折射率的倒数缩放。',
+  duration:()=>6,speed:1,loop:true,at:.46,
+  draw(g,s,t){
+    const {a,b,i}=s,degree=Math.PI/180, inc=i*degree,sinR=a*Math.sin(inc)/b;
+    const total=sinR>1+1e-10, grazing=Math.abs(sinR-1)<1e-10;
+    const ref=Math.asin(Math.min(1,sinR)),ca=Math.cos(inc),cb=Math.cos(ref);
+    const cr=a>b?Math.asin(b/a)/degree:null;
+    const R=total||grazing?1:.5*(((a*ca-b*cb)/(a*ca+b*cb))**2+((b*ca-a*cb)/(b*ca+a*cb))**2);
+    const x=297,y=265, label=total?'全反射':grazing?'临界折射':a===b?'直线传播':i===0?'垂直入射':a<b?'向法线偏折':'远离法线偏折';
+    const rayColor=total?CORAL:MINT;
+    function medium(n,upper){
+      const gradient=g.createLinearGradient(0,y,0,upper?0:530);
+      gradient.addColorStop(0,'rgba(55,151,204,'+(.055+(n-1)*.3)+')');
+      gradient.addColorStop(1,'rgba(45,104,179,'+(.02+(n-1)*.2)+')');
+      g.fillStyle=gradient;g.fillRect(0,upper?0:y,579,265);
+      const lx=30, ly=upper?39:488;
+      txt(g,(upper?'n₁':'n₂')+' = '+fmt(n),lx,ly,INK,22,'left',600);
+    }
+    medium(a,true);medium(b,false);
+    line(g,22,y,566,y,'#8dbacc',2);line(g,x,18,x,510,'#accbddaf',1.6,[5,6]);
+    if(s.scale){
+      dot(g,x,y,185,null,'#90afc651',1.7);
+      for(const lr of [-1,1])for(const ud of [-1,1]){
+        for(let j=5;j<90;j+=5){
+          const rad=j*degree,dx=lr*Math.sin(rad),dy=ud*Math.cos(rad);
+          const r=j%15===0?171:178;
+          line(g,x+r*dx,y+r*dy,x+185*dx,y+185*dy,j%15===0?DIM:'#698697',j%15===0?2:1.2);
+          if(j%30!==0)continue;
+          const overlap=ud===-1?(lr===-1||s.refl&&R>0)&&Math.abs(i-j)<8:lr===1&&!total&&Math.abs(ref/degree-j)<8;
+          if(!overlap)txt(g,j+'°',x+152*dx,y+152*dy,DIM,16);
+        }
+      }
+    }
+    function wedge(start,end,color){
+      g.beginPath();g.moveTo(x,y);g.arc(x,y,72,start,end);g.closePath();g.fillStyle=color+'24';g.fill();
+      g.beginPath();g.arc(x,y,72,start,end);g.lineWidth=2;g.strokeStyle=color;g.stroke();
+    }
+    if(i)wedge(-Math.PI/2-inc,-Math.PI/2,GOLD);
+    if(!total&&ref)wedge(Math.PI/2-ref,Math.PI/2,MINT);
+    function beam(dx,dy,len,color,n,incoming){
+      g.save();g.translate(x,y);g.rotate(Math.atan2(dy,dx));
+      g.shadowBlur=13;g.shadowColor=color;
+      line(g,0,0,len,0,color,2.7);g.shadowBlur=0;
+      const period=54/n, offset=((incoming?-t:t)*2%1+1)%1;
+      for(let h=offset*period;h<len-2;h+=period)if(h>5)dot(g,h,0,2.9,'#edffff',color,1);
+      if(incoming)arrow(g,118,0,90,0,color,3,14);
+      else arrow(g,117,0,139,0,color,3,14);
+      if(incoming){
+        box(g,len,-9,37,18,4,'#476276','#a1b8c2',1.5);
+        box(g,len-3,-6,8,12,2,GOLD);
+        line(g,len+28,-6,len+28,6,'#223a4a',3);
+      }
+      g.restore();
+    }
+    if(s.refl&&R>1e-12)beam(Math.sin(inc),-ca,229,CORAL,a,false);
+    if(!total&&!grazing)beam(Math.sin(ref),cb,229,MINT,b,false);
+    if(grazing)line(g,x,y,x+232,y,MINT,3,[6,5]);
+    beam(-Math.sin(inc),-ca,201,GOLD,a,true);
+    if(i===0&&s.refl&&R>0)arrow(g,x,y-115,x,y-143,CORAL,3,15);
+    dot(g,x,y,5,INK);
+    box(g,595,24,280,482,16,'#0a1d2de8',GRID,1.5);
+    box(g,614,43,242,55,10,rayColor+'16');
+    txt(g,label,735,71,rayColor,22,'center',650);
+    const reading=(yy,name,value,color)=>{
+      dot(g,625,yy,4,color);txt(g,name,640,yy,INK,19,'left');
+      txt(g,value,850,yy,color,21,'right',600);
+    };
+    reading(139,'入射角 i',i+'°',GOLD);
+    reading(190,'折射角 r',total?'—':fmt(ref/degree,1)+'°',MINT);
+    reading(241,'临界角 C',cr===null?'无':fmt(cr,2)+'°',LILAC);
+    line(g,618,278,852,278,GRID,1.5);
+    txt(g,'界面功率分配',620,316,INK,20,'left',600);
+    box(g,620,349,230,15,5,MINT);
+    if(R>0)box(g,620,349,230*R,15,Math.min(5,R*115),CORAL);
+    reading(408,'反射',fmt(R*100,1)+'%',CORAL);
+    reading(461,'透射',fmt((1-R)*100,1)+'%',MINT);
+    return [['入射角',fmt(i,0),'°',GOLD],['折射角',total?'—':fmt(ref/degree,1),total?'':'°',MINT],['反射率',fmt(R*100,1),'%',CORAL]];
+  }
+});</script>
+<script id="studio">(()=>{
+ const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+ const art={
+ grid:'<rect x="3" y="3" height="7" width="7" rx="1"/><rect x="14" y="3" height="7" width="7" rx="1"/><rect x="3" y="14" height="7" width="7" rx="1"/><rect x="14" y="14" height="7" width="7" rx="1"/>',
+ full:'<path d="M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6"/>',
+ exit:'<path d="M9 3v6H3M15 3v6h6M3 15h6v6M15 21v-6h6"/>',
+ add:'<path d="M12 4v16M4 12h16"/>',
+ book:'<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M10 8h6M10 12h4"/>',
+ play:'<path d="M6 4L20 12 6 20Z" fill="currentColor"/>',
+ pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+ start:'<path d="M5 5v14M19 5L9 12l10 7Z" fill="currentColor"/>',
+ frame:'<path d="M19 5v14M5 5l10 7L5 19Z" fill="currentColor"/>',
+ prev:'<path d="m15 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>',
+ reset:'<path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/>',
+ download:'<path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M23 12h-4M12 23v-4M1 12h4"/>',
+ fx:'<path d="M5 20q4 1 5-8t5-8M6 10h8M14 13l6 7M20 13l-6 7"/>',
+ close:'<path d="M5 5l14 14M19 5 5 19"/>'
+ };
+ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" width="21" height="21" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9">'+art[k]+'</svg>';
+ const canvas=$('#screen'),g=canvas.getContext('2d'),timeline=$('#time'),dlg=$('#data'),chooser=$('#chooser');
+ const records=new Map(),single=labs.length===1,states={},rates=[1,1.5,2,.25,.5,.75];
+ let previewFrame=true,lab,s,progress,playing=false,request=0,last,index,readouts,rate=0,msgId,taps=0;
+ const defaultS=l=>Object.fromEntries([...l.controls.map(a=>[a[0],a[5]]),...l.toggles.map(a=>[a[0],a[2]])]);
+ const speedUnit=()=>lab.unit||'s';
+ const isDemo=()=>['29','40','50','52','54','55'].includes(lab.id);
+ const timeText=()=>isDemo()?Math.round(progress*100)+'%':lab.id==='28'?fmt(progress*lab.duration(s)*1000,2)+' ms':fmt(progress*lab.duration(s),lab.unit?2:3)+' '+speedUnit();
+ const clockTitle=()=>isDemo()?'演示进度':'物理时间';
+ const number=(n,step)=>Number(n.toFixed((String(step).split('.')[1]||'').length));
+ const paint=el=>el.style.setProperty('--pct',((el.value-el.min)/(el.max-el.min)*100)+'%');
+ function say(msg){const toast=$('#toast');toast.textContent=msg;toast.classList.add('on');clearTimeout(msgId);msgId=setTimeout(()=>toast.classList.remove('on'),2300)}
+ $$('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.i)));
+ $$('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close());
+ [dlg,chooser].forEach(d=>{d.onclick=e=>{if(e.target===d){let r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}});
+ function render(l,ctx,state,p){
+  ctx.save();ctx.setTransform(ctx.canvas.width/900,0,0,ctx.canvas.height/530,0,0);board(ctx);
+  const r=l.draw(ctx,state,l.duration(state)*p);ctx.restore();return r;
+ }
+ function redraw(){
+  const r=render(lab,g,s,progress);
+  if(!readouts||r.some((a,i)=>a[0]!==readouts[i][0]||a[3]!==readouts[i][3])){
+   $('#values').innerHTML=r.map(([name,v,unit,color])=>`<div class="stat" style="--tone:${color}"><div class="slabel">${name}</div><div class="metric"><span></span><small></small></div></div>`).join('');
+   readouts=null;
+  }
+  const display=$('#values').children;
+  r.forEach(([name,v,u],i)=>{
+   const inner=display[i].lastElementChild;
+   if(!readouts||v!==readouts[i][1])inner.firstElementChild.textContent=v;
+   if(!readouts||u!==readouts[i][2])inner.lastElementChild.textContent=u;
+  });
+  readouts=r;
+  timeline.value=Math.round(progress*1000);paint(timeline);$('#clock').textContent=timeText();timeline.setAttribute('aria-valuetext',timeText());
+ }
+ function size(){
+  const width=canvas.clientWidth;
+  const magnify=Math.min(2,Math.max(1,Math.min(width/900,canvas.clientHeight/530)*(window.devicePixelRatio||1)));
+  canvas.width=Math.round(900*magnify);canvas.height=Math.round(530*magnify);redraw();
+ }
+ function btn(){
+  $('#play').title=previewFrame?'从头播放（空格键）':'播放或暂停（空格键）';$('#play').innerHTML=icon(playing?'pause':progress>=1?'reset':'play');
+  $('#play').setAttribute('aria-label',playing?'暂停':progress>=1?'重播':'播放');
+ }
+ function stop(){playing=false;cancelAnimationFrame(request);btn()}
+ function tick(now){
+  if(!playing)return;
+  const dt=clamp((now-last)/1000,0,.08);last=now;
+  progress+=dt*(lab.speed||1)*rates[rate]/lab.duration(s);
+  if(progress>=1){if(lab.loop)progress%=1;else{progress=1;stop()}}
+  redraw();if(playing)request=requestAnimationFrame(tick);
+ }
+ function play(){
+  if(playing){stop();return}
+  if(progress>=1||previewFrame)progress=0;previewFrame=false;
+  playing=true;last=performance.now();btn();request=requestAnimationFrame(tick)
+ }
+ function seek(p){previewFrame=false;progress=clamp(p,0,1);stop();redraw()}
+ $('#play').onclick=play;$('#begin').onclick=()=>seek(0);$('#frame').onclick=()=>seek(progress+.01);
+ $('#rate').onclick=()=>{rate=(rate+1)%rates.length;$('#rate').textContent=rates[rate]+'×'};
+ timeline.oninput=()=>seek(timeline.value/1000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+ function sync(){
+  for(const [id,name,min,max,step,def,unit,names] of lab.controls){
+   const el=$('#p_'+id);el.value=s[id];paint(el);
+   const show=names?names[s[id]]:number(s[id],step);$('#o_'+id).innerHTML=show+(unit?' <small>'+unit+'</small>':'');el.setAttribute('aria-valuetext',show+' '+unit);
+  }
+  for(const [id] of lab.toggles)$('#p_'+id).checked=s[id];
+  lab.presets.forEach((p,i)=>{
+   const a=Object.assign(defaultS(lab),p[1]);
+   $('#preset'+i).setAttribute('aria-pressed',Object.keys(a).every(k=>a[k]===s[k]));
+  });
+ }
+ function params(){
+  $('#controls').innerHTML=lab.controls.map(([id,name,min,max,step])=>`<label><span class="row">${name}<output id="o_${id}" for="p_${id}"></output></span><input id="p_${id}" aria-label="${name}" type="range" min="${min}" max="${max}" step="${step}"></label>`).join('');
+  $('#checks').innerHTML=lab.toggles.map(([id,name])=>`<label><input id="p_${id}" type="checkbox">${name}</label>`).join('');
+  for(const [id,,, ,step] of lab.controls)$('#p_'+id).oninput=e=>{s[id]=number(+e.target.value,step);sync();redraw()};
+  for(const [id] of lab.toggles)$('#p_'+id).onchange=e=>{s[id]=e.target.checked;sync();redraw()};
+  $('#presets').innerHTML=lab.presets.map(([name],i)=>`<button id="preset${i}">${name}</button>`).join('');
+  lab.presets.forEach(([name,values],i)=>$('#preset'+i).onclick=()=>{s=Object.assign(defaultS(lab),values);sync();seek(lab.at);previewFrame=true;btn()});
+  sync();
+ }
+ $('#reset').onclick=()=>{s=defaultS(lab);rate=0;$('#rate').textContent='1×';sync();seek(0)};
+ function cursor(e){
+  const rect=canvas.getBoundingClientRect(),scale=Math.min(rect.width/900,rect.height/530);
+  let x=(e.clientX-rect.left-rect.width/2)/scale+450;
+  s.cursor=number(clamp((x-203)/30,0,21),.01);sync();redraw();
+ }
+ canvas.onpointerdown=e=>{if(lab.id!=='29')return;canvas.setPointerCapture(e.pointerId);cursor(e)};
+ canvas.onpointermove=e=>{if(lab.id==='29'&&canvas.hasPointerCapture(e.pointerId))cursor(e)};
+ function count(){const n=records.get(lab.id).length;$('#count').hidden=!n;$('#count').textContent=n;$('#record').title='记录本次数据，已记录 '+n+' 组'}
+ function swap(i){
+  if(i<0||i>=labs.length)i=0;
+  if(lab){stop();states[lab.id]={s,progress,rate,previewFrame}}
+  index=i;lab=labs[index];
+  if(!records.has(lab.id))records.set(lab.id,[]);
+  previewFrame=states[lab.id]?.previewFrame??true;s=states[lab.id]?.s||defaultS(lab);progress=states[lab.id]?.progress??lab.at;rate=states[lab.id]?.rate??0;readouts=null;
+  $('h1').textContent=lab.title;$('#question').textContent=lab.question;$('#category').textContent=lab.cat;
+  document.title=lab.title+' · 物理实验室';$('#task').textContent=lab.try;$('#formula').textContent=lab.formula;$('#model').textContent=lab.model;
+  $('#rate').textContent=rates[rate]+'×';$('details').open=false;
+  $('#position').textContent=String(index+1).padStart(2,'0')+' / '+labs.length;
+  $('#menu').hidden=$('.sequence').hidden=single;$('#prev').disabled=index===0;$('#next').disabled=index===labs.length-1;
+  $('#clock').title=clockTitle();canvas.setAttribute('aria-label',lab.title+'，'+lab.question);
+  canvas.classList.toggle('cursor',lab.id==='29');$('#saveLab').hidden=single;
+  params();btn();size();count();
+ }
+ const route=()=>{swap(labs.findIndex(l=>l.id===location.hash.slice(1)));window.scrollTo(0,0)};
+ function openLab(i){if(chooser.open)chooser.close();if(i>=0&&i<labs.length&&i!==index)location.hash=labs[i].id}
+ $('#prev').onclick=()=>openLab(index-1);$('#next').onclick=()=>openLab(index+1);
+ window.addEventListener('hashchange',route);
+ $('#menu').onclick=()=>{
+  stop();
+  const options=$('#options');
+  if(!options.children.length)labs.forEach((l,i)=>{
+   const item=document.createElement('button');item.innerHTML='<canvas width="360" height="212" aria-hidden="true"></canvas><small>'+l.cat+'</small><b>'+l.title+'</b>';
+   render(l,item.firstChild.getContext('2d'),defaultS(l),l.at);item.onclick=()=>openLab(i);
+   options.append(item)
+  });
+  Array.from(options.children).forEach((el,i)=>{el.classList.toggle('active',i===index);el.setAttribute('aria-current',i===index?'true':'false')});
+  chooser.showModal();options.children[index].focus();
+ };
+ $('#record').onclick=()=>{
+  const rows=records.get(lab.id);stop();
+  const row=[[clockTitle(),timeText()]];
+  for(const [id,name,,,step,,unit,names] of lab.controls)row.push([name,names?names[s[id]]:number(s[id],step)+(unit?' '+unit:'')]);
+  for(const [id,name] of lab.toggles)if(['neg','out'].includes(id))row.push([name,s[id]?'是':'否']);
+  for(const [name,n,u] of readouts)if(!row.some(([k])=>k===name))row.push([name,n+(u?' '+u:'')]);
+  if(lab.stats)row.push(...lab.stats(s,lab.duration(s)*progress));
+  rows.push(row);count();say('已记录第 '+rows.length+' 组数据');
+ };
+ function showData(){
+  const list=records.get(lab.id);$('#subject').textContent=lab.title+'　·　'+list.length+' 组数据';
+  $('#empty').hidden=!!list.length;$('#csv').disabled=$('#clear').disabled=!list.length;
+  $('table').innerHTML=list.length?
+   '<thead><tr><th>序号</th>'+list[0].map(x=>'<th>'+x[0]+'</th>').join('')+'</tr></thead><tbody>'+list.map((row,j)=>'<tr><td>'+(j+1)+'</td>'+row.map(x=>'<td>'+x[1]+'</td>').join('')+'</tr>').join('')+'</tbody>':'';
+  taps=0;$('#clear').textContent='清空本实验记录'
+ }
+ $('#logs').onclick=()=>{stop();showData();dlg.showModal()};
+ $('#clear').onclick=()=>{if(!taps){taps=1;$('#clear').textContent='再次点击确认清空';return}records.set(lab.id,[]);count();showData()};
+ function download(body,type,name){
+  const url=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }
+ function csvText(rows){
+  const parts=v=>String(v).trim().replace(/^−/,'-').match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*(.*)$/);
+  const units=rows[0].map((e,k)=>{
+   const p=rows.map(row=>parts(row[k][1])).filter(Boolean);
+   if(p.length&&p.every(pair=>pair[2]===p[0][2]))return p[0][2];
+   return '';
+  });
+  const header=['序号',...rows[0].map((a,i)=>a[0]+(units[i]?' ('+units[i]+')':''))];
+  const lines=[header,...rows.map((row,n)=>[n+1,...row.map((pair,k)=>{
+   const raw=pair[1],v=parts(raw);
+   if(v&&v[2]===units[k])return v[1].replace(/^\+/,'');
+   return raw==='—'?'':String(raw);
+  })])];
+  return '\ufeff'+lines.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ }
+ $('#csv').onclick=()=>download(csvText(records.get(lab.id)),'text/csv;charset=utf-8',lab.title+'-实验记录.csv');
+ function lessonFile(i){
+  const template="\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-CN\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n\u003cmeta name=\"theme-color\" content=\"#f4f7f8\">\n\u003ctitle>\u005f\u005fTITLE\u005f\u005f\u003c/title>\n\u003cstyle id=\"labCSS\">\u005f\u005fCSS\u005f\u005f\u003c/style>\n\u003c/head>\n\u003cbody>\n\u003cheader>\u003cdiv class=\"frame top\">\n \u003cdiv class=\"brand\">\u003csvg width=\"38\" height=\"38\" viewBox=\"0 0 46 46\" fill=\"none\" stroke=\"#0b7969\" stroke-width=\"2.2\">\u003cellipse rx=\"10\" ry=\"22\" cx=\"23\" cy=\"23\" transform=\"rotate(50 23 23)\"/>\u003cellipse rx=\"10\" ry=\"22\" cx=\"23\" cy=\"23\" transform=\"rotate(-50 23 23)\"/>\u003ccircle cx=\"23\" cy=\"23\" r=\"4.1\" fill=\"#0b7969\"/>\u003ccircle cx=\"40\" cy=\"34\" r=\"4.2\" fill=\"#ed9653\" stroke=\"#fff\" stroke-width=\"1.3\"/>\u003c/svg>物理实验室\u003c/div>\n \u003cbutton id=\"menu\" class=\"soft\" data-i=\"grid\" hidden>实验目录\u003c/button>\n \u003cdiv class=\"push\">\u003c/div>\n \u003cbutton id=\"logs\" data-i=\"book\" title=\"查看实验记录\">记录表\u003cspan id=\"count\" hidden>0\u003c/span>\u003c/button>\n \u003cbutton id=\"wide\" data-i=\"full\" title=\"投屏演示\" aria-label=\"投屏演示\">投屏\u003c/button>\n\u003c/div>\u003c/header>\n\u003cmain class=\"frame\">\n \u003csection class=\"heading\">\u003cdiv>\u003cdiv class=\"titleline\">\u003ch1>\u003c/h1>\u003cspan id=\"category\">\u003c/span>\u003c/div>\u003cp id=\"question\">\u003c/p>\u003c/div>\n \u003cdiv class=\"sequence\" hidden>\u003cbutton id=\"prev\" aria-label=\"上一个实验\" data-i=\"prev\">\u003c/button>\u003cspan id=\"position\">\u003c/span>\u003cbutton id=\"next\" aria-label=\"下一个实验\" data-i=\"next\">\u003c/button>\u003c/div>\n \u003c/section>\n \u003cdiv class=\"desk\">\n \u003csection class=\"display\">\n  \u003cdiv class=\"plot\">\u003ccanvas id=\"screen\" width=\"900\" height=\"530\" role=\"img\">\u003c/canvas>\u003c/div>\n  \u003cdiv id=\"values\">\u003c/div>\n  \u003cdiv class=\"transport\">\u003cbutton id=\"play\" title=\"播放或暂停（空格键）\" aria-label=\"播放\">\u003c/button>\u003cbutton class=\"step\" id=\"begin\" data-i=\"start\" title=\"回到起点\" aria-label=\"回到起点\">\u003c/button>\u003cbutton class=\"step\" id=\"frame\" data-i=\"frame\" title=\"向前一帧\" aria-label=\"向前一帧\">\u003c/button>\u003cinput type=\"range\" id=\"time\" aria-label=\"演示进度\" min=\"0\" max=\"1000\" step=\"1\" value=\"0\">\u003coutput id=\"clock\">\u003c/output>\u003cbutton id=\"rate\" title=\"更改播放倍速\" aria-label=\"更改播放倍速\">1×\u003c/button>\u003c/div>\n \u003c/section>\n \u003caside>\n  \u003cdiv class=\"sidehead\">\u003ch2>实验参数\u003c/h2>\u003cbutton id=\"reset\" data-i=\"reset\">重置\u003c/button>\u003c/div>\n  \u003cdiv id=\"controls\">\u003c/div>\n  \u003cdiv id=\"checks\">\u003c/div>\n  \u003cdiv class=\"cases\">\u003ch3>对比情景\u003c/h3>\u003cdiv id=\"presets\">\u003c/div>\u003c/div>\n  \u003cbutton id=\"record\" class=\"primary\" data-i=\"add\">记录本次数据\u003c/button>\n \u003c/aside>\n \u003c/div>\n \u003csection class=\"notes\">\u003cdiv>\u003ch2>\u003cspan data-i=\"target\">\u003c/span>动手试一试\u003c/h2>\u003cp id=\"task\">\u003c/p>\u003c/div>\n \u003cdiv>\u003ch2>\u003cspan data-i=\"fx\">\u003c/span>物理关系\u003c/h2>\u003cdiv id=\"formula\">\u003c/div>\u003cdetails>\u003csummary>查看原理与模型假设\u003c/summary>\u003cp id=\"model\">\u003c/p>\u003c/details>\u003c/div>\n \u003c/section>\n \u003cfooter>\u003cspan>物理实验室\u003c/span>\u003cspan id=\"keyTip\">空格键播放或暂停　·　方向键逐帧观察\u003c/span>\u003cbutton id=\"saveLab\" data-i=\"download\">保存本实验 HTML\u003c/button>\u003c/footer>\n\u003c/main>\n\u003cbutton id=\"exit\" aria-label=\"退出投屏\" data-i=\"exit\">退出投屏\u003c/button>\n\u003cdialog id=\"chooser\">\u003cdiv class=\"dhead\">\u003ch2>实验目录\u003c/h2>\u003cbutton aria-label=\"关闭目录\" data-i=\"close\" data-close>\u003c/button>\u003c/div>\u003cdiv id=\"options\">\u003c/div>\u003c/dialog>\n\u003cdialog id=\"data\">\u003cdiv class=\"dhead\">\u003ch2>实验记录\u003c/h2>\u003cbutton aria-label=\"关闭记录表\" data-i=\"close\" data-close>\u003c/button>\u003c/div>\n\u003cp id=\"subject\">\u003c/p>\n\u003cdiv class=\"scroller\">\u003ctable>\u003c/table>\u003c/div>\u003cdiv id=\"empty\">点击“记录本次数据”，保存当前参数和画面读数。\u003c/div>\n\u003cdiv class=\"dfoot\">\u003cbutton id=\"clear\">清空本实验记录\u003c/button>\u003cbutton id=\"csv\" data-i=\"download\" class=\"primary\">导出 CSV\u003c/button>\u003c/div>\n\u003cp class=\"hint\">记录仅保存在当前页面中。关闭或刷新前请导出数据。\u003c/p>\u003c/dialog>\n\u003cdiv id=\"toast\" role=\"status\">\u003c/div>\n\u003cscript id=\"engine\">\u005f\u005fBASE\u005f\u005f\u003c/script>\n\u003cscript id=\"experiments\">\u005f\u005fLABS\u005f\u005f\u003c/script>\n\u003cscript id=\"studio\">\u005f\u005fSTUDIO\u005f\u005f\u003c/script>\n\u003c/body>\n\u003c/html>";
+  const source=$('#experiments').textContent.split('/* NEXT-LAB */')[i].trim();
+  return template.replace('__TI'+'TLE__',()=>labs[i].title+' · 物理实验室').replace('__C'+'SS__',()=>$('#labCSS').textContent).replace('__BA'+'SE__',()=>$('#engine').textContent).replace('__LA'+'BS__',()=>source).replace('__STU'+'DIO__',()=>$('#studio').textContent);
+ }
+ $('#saveLab').onclick=()=>download(lessonFile(index),'text/html;charset=utf-8',lab.title+'.html');
+ function present(flag){document.body.classList.toggle('present',flag);requestAnimationFrame(size)}
+ $('#wide').onclick=async()=>{
+   present(true);try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch{}
+ };
+ $('#exit').onclick=()=>{present(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)present(false)});
+ document.addEventListener('keydown',e=>{
+  if(chooser.open||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Escape'&&document.body.classList.contains('present')){$('#exit').click();return}
+  if(e.target.closest('input,summary,button'))return;
+  if(e.code==='Space'){e.preventDefault();play()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(progress+(e.key==='ArrowRight'?.01:-.01))}
+ });
+ route();
+ if(window.ResizeObserver)new ResizeObserver(size).observe($('.plot'));else window.addEventListener('resize',size);
+})();</script>
+<script>
+(()=>{
+ if(window.parent===window)return;
+ const q=new URLSearchParams(location.search);
+ if(q.get('embed')!=='1')return;
+ const get=s=>document.querySelector(s);
+ function send(action){return ()=>parent.postMessage('studio:'+action,'*')}
+ function embedded(){
+  const p=Math.max(0,Number(q.get('pos'))||0),n=Math.min(12,Number(q.get('total'))||12);
+  get('.brand').hidden=true;
+  const menu=get('#menu');menu.hidden=false;menu.style.marginLeft='0';menu.onclick=send('list');
+  get('.sequence').hidden=n<2;
+  get('#position').textContent=String(p+1).padStart(2,'0')+' / '+n;
+  get('#prev').disabled=p<=0;get('#next').disabled=p+1>=n;
+  get('#prev').onclick=send('prev');get('#next').onclick=send('next');
+  const save=get('#saveLab');save.hidden=false;save.onclick=send('save');
+ }
+ embedded();
+ window.addEventListener('hashchange',embedded);
+})();
+</script>
 </body>
 </html>
