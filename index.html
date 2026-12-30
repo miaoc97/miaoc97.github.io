@@ -1435,6 +1435,23 @@ body:has(.q-player) #header,body:has(.q-player)>footer{display:none}
 @media(max-width:890px){.head .hamburger{margin-right:0}}
 @media(min-width:891px) and (max-width:1200px){.head:lang(en) .hamburger{margin-right:0}}
 
+.wp .wp-entries button.wp-respond{font-size:.88rem;color:var(--teal);display:inline-flex;gap:.32rem;align-items:center;font-weight:500;padding:.18rem 0;min-height:30px}
+.wp .wp-entries button.wp-respond::before{content:"";width:14px;height:14px;background:currentColor;mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='M9 5l-6 6 6 6M3 11h11c4 0 7 3 7 8'/%3E%3C/svg%3E")}
+.wp .wp-entries article>.wp-respond{grid-column:1/-1;justify-self:start}
+.wp .wp-target{display:flex;align-items:center;gap:.45rem;color:var(--deep);font-size:.92rem;padding-bottom:.65rem}
+.wp .wp-target span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--teal);padding-left:.65rem}
+.wp .wp-target button{font-size:.87rem}
+.wp .wp-badge{display:inline-block;vertical-align:middle;font-size:.72rem;line-height:1.5;font-weight:500;color:#fff;background:#146668;padding:0 .38rem;border-radius:.29rem;margin-left:.48rem}
+.wp .wp-reply:not(.wp-official){border-left-color:#b9d0cd}
+.wp .wp-entries strong{overflow-wrap:anywhere;min-width:0;unicode-bidi:plaintext}
+.wp .wp-entries p{unicode-bidi:plaintext}
+.wp .wp-reply p{margin-bottom:0}
+.wp .wp-more{font-size:.95rem}
+.wp .wp-head h2{font-weight:650}
+.wp .wp-result:not(:empty){overflow-wrap:anywhere}
+.hp-body .hp-well .wp-entries .wp-respond{font-size:.83rem;min-height:27px}
+.hp-body .hp-well .wp-send p{font-size:.83rem;line-height:1.5}
+.wp .wp-target[hidden]{display:none}
 .wp .wp-nick input::placeholder{font-size:.93rem}
 .wp .wp-nick input:lang(en){max-width:25rem}
 @media(max-width:440px){.wp .wp-nick{gap:.55rem}.wp .wp-nick input{padding-inline:.55rem}.wp .wp-nick input::placeholder{font-size:clamp(12px,3.45vw,14px)}}
@@ -3490,22 +3507,22 @@ function mountHomeBilliards(root){
 
 function homeWishesHTML(){
  const parts=document.createElement('template');
- parts.innerHTML=poolHTML(en,poolBase);
+ parts.innerHTML=poolHTML(en);
  const block=parts.content.querySelector('.wp');
  const form=block.querySelector('.wp-form');
  form.querySelector('textarea').rows=2;
  form.querySelector('input[name=nickname]').placeholder=t('选填，留空即匿名，不能冒充苗老师','Optional. Do not impersonate Mr. Miao.');
- form.querySelector('.wp-send p').textContent=t('留言精选后才会公开，请勿填写隐私信息。','Only selected wishes go public. Please omit private details.');
+ form.querySelector('.wp-send p').textContent=t('免登录，留言和回复直接公开。请勿填写隐私信息。','Posts and replies are public. Omit personal details.');
  const take=s=>block.querySelector(s).outerHTML;
  return `<div class="wp hp-well">
-   <div class="hp-well-head"><h3 id="hp-featured">${t('精选留言','Featured wishes')}</h3>${take('.wp-refresh')}</div>
+   <div class="hp-well-head"><h3 id="hp-featured">${t('最新留言','Latest messages')}</h3>${take('.wp-refresh')}</div>
    <div class="hp-list" tabindex="0" role="region" aria-labelledby="hp-featured">
      ${take('.wp-entries')}${take('.wp-status')}${take('.wp-more')}
    </div>
    ${form.outerHTML}
   </div>`;
 }
-function mountHomeWell(root){mountPool(root,poolBase,en)}
+function mountHomeWell(root){mountPool(root,en)}
 // All drawings use the same 230 by 180 coordinate system as the home pendulum.
 function homeLabModels(){
  const {PI,sin,cos,asin,tan,hypot,sqrt}=Math,tau=2*PI,rad=PI/180;
@@ -4062,7 +4079,7 @@ function papers(){
  <details><summary>${t('模型与适用范围','Model and scope')}</summary>
  <p>${t('模型保留一个实张量谐波，在内部径向区间施加狄利克雷边界条件。手稿分析了变换坐标下区间长度与激发间隙之间的关系，也讨论了近端点处二次近似可能失效的情形。这一分析限于正则化的辐射子系统，完整量子时钟的定义域问题仍然开放。','The model retains one real tensor harmonic and imposes Dirichlet conditions on an interior radial interval. It examines how the excitation gap depends on the transformed interval length and where the quadratic approximation may fail near the endpoint. The analysis is limited to a regulated radiative subsystem. The domain of the full quantum clock remains open.')}</p></details>`,icon('paper',19)+t('研究手稿 · 苗乘','Research manuscript · Cheng Miao'))}</div>`);
 }
-function poolHTML(english=false,base=''){
+function poolHTML(english=false){
  const l=(zh,en)=>english?en:zh;
  return `<section class="wp" aria-labelledby="pool-heading">
   <div class="wp-intro">
@@ -4121,117 +4138,177 @@ function poolHTML(english=false,base=''){
 </svg>
   </div>
   <form class="wp-form" method="post">
+   <div class="wp-target" role="status" hidden><span></span><button class="wp-cancel" type="button">${l('取消回复','Cancel reply')}</button></div>
    <label class="wp-nick">${l('昵称','Name')}<input type="text" name="nickname" maxlength="20" autocomplete="off" placeholder="${l('选填，留空即匿名，不能冒充苗老师','Optional. Do not impersonate Mr. Miao.')}"></label>
    <div class="wp-caption"><label for="wp-note">${l('留言','Message')}</label><span class="wp-counter">0 / 500</span></div>
    <textarea id="wp-note" rows="4" maxlength="500" required name="message" placeholder="${l('写下你的心愿……','Write your wish…')}"></textarea>
    <input type="text" name="website" tabindex="-1" autocomplete="off" hidden>
-   <div class="wp-send"><p>${l('留言先由我阅读，精选后才会公开。请勿填写联系方式等隐私信息。','Only messages I select will be published. Please leave out contact details and other private information.')}</p>
-    <button type="submit">${l('投入许愿池','Make a wish')}</button>
+   <div class="wp-send"><p>${l('无需登录，昵称可留空。留言和回复将直接公开，请勿填写联系方式等隐私信息。','No sign-in needed. Leave your name blank to post anonymously. Messages and replies are public. Do not share personal details.')}</p>
+    <button type="submit" disabled>${l('投入许愿池','Make a wish')}</button>
    </div>
    <div role="status" aria-live="polite" class="wp-result"></div>
   </form>
-  <div class="wp-head"><h2>${l('精选留言','Featured messages')}</h2><button type="button" class="wp-refresh">${l('刷新','Refresh')}</button></div>
+  <div class="wp-head"><h2>${l('最新留言','Latest messages')}</h2><button type="button" class="wp-refresh">${l('刷新','Refresh')}</button></div>
   <div class="wp-entries"></div>
   <div class="wp-status" role="status">${l('正在读取留言…','Loading messages…')}</div>
   <button type="button" class="wp-more" hidden>${l('更多留言','Show more')}</button>
-  <div class="wp-foot"><a href="${base}/admin" rel="noopener" target="_blank">${l('站主管理','Owner sign-in')}</a></div>
+  <div class="wp-foot"><a href="./wishes-admin.html" rel="noopener noreferrer" target="_blank">${l('站主管理','Owner sign-in')}</a></div>
  </section>`;
 }
-function mountPool(root,base='',english=false){
- if(!root?.querySelector)return;
- const l=(zh,en)=>english?en:zh;
- const get=s=>root.querySelector(s),form=get('form'),msg=get('textarea'),name=form.elements.nickname;
+function mountPool(root,english=false){
+ const L=(zh,eng)=>english?eng:zh;
+ const get=s=>root.querySelector(s),form=get('.wp-form'),msg=form.elements.message,name=form.elements.nickname;
  const count=get('.wp-counter'),status=get('.wp-status'),result=get('.wp-result'),list=get('.wp-entries');
- const more=get('.wp-more'),refresh=get('.wp-refresh'),submit=get('[type=submit]');
- const service=base+'/api/wishes';
- const reservedName=s=>['苗乘','苗老师','mls'].includes(s.normalize('NFKC').replace(/[\u0001-\u0020\u007f-\u00a0\u00ad\u034f\u061c\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200f\u2028-\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e0fff}]/gu,'').toLowerCase());
- const nameError=l('这个昵称仅限站主使用，不能冒充苗老师。请换个昵称或留空。','This name is reserved for the site owner. Choose another name or leave it blank.');
- name.oninput=()=>{result.textContent='';result.classList.remove('wp-error')};
- function fallback(el){
-  if(!base)return;
-  const a=document.createElement('a');
-  a.href=base+'/';a.target='_blank';a.rel='noopener';a.textContent=l('打开独立留言页','Open standalone board');
-  el.append(' ',a);
+ const more=get('.wp-more'),refresh=get('.wp-refresh'),submit=form.querySelector('[type=submit]');
+ const target=get('.wp-target'),cancel=get('.wp-cancel'),heading=get('.wp-caption label');
+ const container=root.querySelector('.hp-list');
+ const stamp=new Intl.DateTimeFormat(english?'en-GB':'zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'short',day:'numeric'});
+ const uid=s=>typeof s==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(s);
+ let config=null,waiting=false,sending=false,parentID=null,prefix="",hold=null,cursor=0,seen=new Set();
+ const element=(tag,cl='',content='')=>{
+  const e=document.createElement(tag);if(cl)e.className=cl;e.textContent=content;return e;
+ };
+ const author=entry=>entry.owner===true?(entry.nickname==='mls'?'mls':entry.nickname==='苗老师'?L('苗老师','Mr. Miao'):L('苗乘','Cheng Miao')):(entry.nickname||L('匿名访客','Anonymous'));
+ function time(ms){
+  const e=element('time','',stamp.format(ms));e.dateTime=new Date(ms).toISOString();return e
  }
- async function call(url,opts={}){
-  const control=new AbortController(),timer=setTimeout(()=>control.abort(),15000);
+ function writer(entry){
+  const el=element('strong','',author(entry));
+  if(entry.owner===true)el.append(element('span','wp-badge',L('站主','Owner')));
+  return el;
+ }
+ function feedback(s,err=false){result.classList.toggle('wp-error',err);result.textContent=s}
+ function update(){
+  count.textContent=msg.value.length+' / 500';msg.setCustomValidity('');
+ }
+ function address(entry,thread){
+  if(sending)return;
+  if(!parentID&&entry){hold=msg.value;msg.value=''}
+  if(!entry&&hold!==null){msg.value=hold;hold=null}
+  parentID=entry?thread:null;
+  target.hidden=!entry;
+  target.querySelector('span').textContent=entry?L('回复 ','Reply to ')+author(entry)+' · '+entry.message:'';
+  const replying=L('回复','Reply'),posting=L('留言','Message');
+  heading.textContent=entry?replying:posting;
+  msg.placeholder=entry?L('写下你的回复……','Write a reply…'):L('写下你的心愿……','Write your wish…');
+  submit.textContent=entry?L('公开回复','Post reply'):L('投入许愿池','Make a wish');
+  update();feedback('');
+ }
+ function reply(entry,thread){
+  const b=element('button','wp-respond',L('回复','Reply'));b.type='button';
+  b.setAttribute('aria-label',L('回复 ','Reply to ')+author(entry));
+  b.onclick=()=>{
+   if(sending||waiting)return;
+   if(parentID&&msg.value.trim()&&!confirm(L('改为回复这条留言？当前回复草稿会保留。','Change the recipient and keep this draft?')))return;
+   if(parentID&&prefix&&msg.value.startsWith(prefix))msg.value=msg.value.slice(prefix.length);
+   address(entry,thread);
+   prefix=entry.id!==thread?'@'+author(entry)+' ':'';
+   if(prefix)msg.value=prefix+msg.value;
+   update();msg.focus({preventScroll:true});form.scrollIntoView({block:'center',behavior:'instant'});
+  };
+  return b
+ }
+ cancel.onclick=()=>{address(null);msg.focus({preventScroll:true})};
+ function entryNode(entry){
+  const article=element('article');article.dataset.note=entry.id;
+  article.append(writer(entry),time(entry.created),element('p','',entry.message));
+  article.append(reply(entry,entry.id));
+  for(const res of entry.replies){
+   const block=element('div','wp-reply'+(res.owner===true?' wp-official':''));
+   block.dataset.note=res.id;
+   const line=element('div');line.append(writer(res),time(res.created));
+   block.append(line,element('p','',res.message),reply(res,entry.id));
+   article.append(block)
+  }
+  return article;
+ }
+ async function request(url,opts={}){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
   try{
-   const response=await fetch(url,{cache:'no-store',credentials:'omit',signal:control.signal,...opts});
-   const data=await response.json();
-   if(!response.ok)throw Error(data.error||'unavailable');
-   return data;
+   const r=await fetch(url,{...opts,cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,credentials:'omit'});
+   if(!r.ok)throw Error(r.status===429?'slow_down':'unavailable');
+   const data=await r.json();if(!data||data.error)throw Error(data?.error||'unavailable');return data
   }finally{clearTimeout(timer)}
  }
+ const rpc=(fn,args)=>request(config.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:config.key},body:JSON.stringify(args)});
+ function valid(x){
+  return uid(x?.id)&&typeof x.message==='string'&&(typeof x.nickname==='string'||x.nickname===null)&&Number.isSafeInteger(x.created)&&x.created>0&&x.created<8640000000000000;
+ }
+ function lock(){
+  refresh.disabled=more.disabled=waiting||sending;
+  name.readOnly=msg.readOnly=cancel.disabled=sending;
+  submit.disabled=waiting||sending||!config;
+ }
  async function show(reset=true){
-  more.disabled=refresh.disabled=true;
-  status.textContent=l('正在读取留言…','Loading messages…');
+  if(waiting||sending)return;
+  waiting=true;lock();
+  status.textContent=L('正在读取留言…','Loading messages…');
   try{
-   const data=await call(service+'?offset='+(reset?0:list.childElementCount));
-   if(!Array.isArray(data.items))throw Error('unavailable');
-   if(reset)list.replaceChildren();
-   for(const entry of data.items){
-    const article=document.createElement('article'),title=document.createElement('strong'),content=document.createElement('p'),date=document.createElement('time');
-    title.textContent=entry.nickname||l('匿名访客','Anonymous');
-    content.textContent=entry.message;
-    date.textContent=new Date(entry.featured).toLocaleDateString(english?'en-GB':'zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'short',day:'numeric'});
-    article.append(title,date,content);
-    if(typeof entry.reply==='string' && entry.reply.trim()){
-     const block=document.createElement('div'),line=document.createElement('div');
-     const author=document.createElement('strong'),text=document.createElement('p');
-     block.className='wp-reply';
-     author.textContent=l('苗乘回复','Cheng Miao replied');
-     line.append(author);
-     if(Number.isFinite(entry.repliedAt)){
-      const when=document.createElement('time'),sent=new Date(entry.repliedAt);
-      when.dateTime=sent.toISOString();
-      when.textContent=sent.toLocaleDateString(english?'en-GB':'zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'short',day:'numeric'});
-      line.append(when);
-     }
-     text.textContent=entry.reply;
-     block.append(line,text);
-     article.append(block);
+   if(!config){
+    const file=await request('./wishes.json',{mode:'same-origin'});
+    if(file.preview===true){
+     status.textContent=L('本地预览不显示真实留言，请在左侧「许愿池」中查看。','Open the Wishing Well panel to view live messages.');return
     }
-    list.append(article);
+    const c=file?.inbox;
+    if(file.schema!==1||!c||!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(c.url)||!/^sb_publishable_[A-Za-z0-9_-]{20,128}$/.test(c.key))throw Error('unavailable');
+    config=c
    }
-   more.hidden=!data.more;
-   status.textContent=list.childElementCount?'':l('池面还很安静，暂时没有精选留言。','No messages have been featured yet.');
+   const data=await rpc('wish_feed',{p_offset:reset?0:cursor});
+   if(!Array.isArray(data.items)||!data.items.every(row=>valid(row)&&Array.isArray(row.replies)&&row.replies.every(valid)))throw Error('unavailable');
+   if(reset){list.replaceChildren();cursor=0;seen.clear();if(container)container.scrollTop=0}
+   for(const row of data.items){if(!seen.has(row.id)){list.append(entryNode(row));seen.add(row.id)}}
+   cursor+=data.items.length;
+   more.hidden=!data.more||!data.items.length;
+   status.textContent=list.childElementCount?'':L('还没有留言，来许下第一个愿望吧。','No messages yet. Make the first wish.');
   }catch{
-   status.textContent=l('暂时无法读取留言，请稍后刷新。','Could not load messages. Please refresh in a moment.');
-   fallback(status);
-  }finally{more.disabled=refresh.disabled=false}
+   status.textContent=L('暂时无法读取最新留言，请点「刷新」重试。','Could not load messages. Select Refresh to try again.');
+  }finally{waiting=false;lock()}
+ }
+ const reservedName=s=>['苗乘','苗老师','mls'].includes(s.normalize('NFKC').replace(/[\u0001-\u0020\u007f-\u00a0\u00ad\u034f\u061c\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200f\u2028-\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e0fff}]/gu,'').toLowerCase());
+ function messageError(code){
+  return ({
+   reserved_name:L('这个昵称仅限站主使用，不能冒充苗老师。请换个昵称或留空。','This name is reserved for the site owner. Choose another name or leave it blank.'),
+   invalid:L('请检查昵称和留言长度。','Please check the name and message length.'),
+   slow_down:L('留言重复或提交太快，请稍后再试。','Duplicate or too many messages. Please try again later.'),
+   not_found:L('这条留言已不可用。请取消回复并刷新。','This message is no longer available. Cancel and refresh.'),
+   thread_full:L('这条留言的回复已满，请另发一条。','This thread is full. Please post a new message.')
+  })[code]||L('暂时无法确认是否发布成功，请先刷新查看。已为你保留文字。','Could not confirm publication. Refresh before retrying. Your draft is saved here.');
  }
  refresh.onclick=()=>show();
  more.onclick=()=>show(false);
- msg.oninput=()=>{count.textContent=msg.value.length+' / 500';msg.setCustomValidity('');result.textContent=''};
- form.onsubmit=async event=>{
-  event.preventDefault();
-  if(submit.disabled)return;
-  if(reservedName(name.value)){
-   result.classList.add('wp-error');result.textContent=nameError;name.focus();return
-  }
-  const message=msg.value.trim();
-  if(!message){msg.setCustomValidity(l('请先写下留言。','Please write a message.'));msg.reportValidity();return}
-  msg.readOnly=name.readOnly=submit.disabled=true;
-  result.classList.remove('wp-error');
-  result.textContent=l('正在投递…','Sending…');
+ msg.oninput=name.oninput=()=>{update();feedback('')};
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  if(waiting||sending||!config)return;
+  const content=msg.value.trim(),nickname=name.value.trim(),website=form.elements.website.value;
+  if(reservedName(nickname)){feedback(messageError('reserved_name'),true);name.focus();return}
+  if(!content||(parentID&&prefix&&content===prefix.trim())){msg.setCustomValidity(L('请先写下内容。','Please write a message.'));msg.reportValidity();return}
+  if(website||content.length>500||nickname.length>20){feedback(messageError('invalid'),true);return}
+  const thread=parentID;
+  sending=true;lock();feedback(L('正在发布…','Posting…'));
   try{
-   const data=await call(service,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({nickname:name.value.trim(),message,website:form.elements.website.value})});
-   if(data.received!==true)throw Error('unavailable');
-   form.reset();count.textContent='0 / 500';
-   result.textContent=l('心愿已收到。留言经我阅读并精选后，会出现在「精选留言」里。','Received. Your message will appear below only if selected.');
-  }catch(error){
-   result.classList.add('wp-error');
-   if(error.message==='reserved_name')result.textContent=nameError;
-   else if(error.message==='slow_down')result.textContent=l('留言重复或提交过于频繁，请稍后再试。','Duplicate or too many messages. Please try again later.');
-   else if(error.message==='invalid')result.textContent=l('请检查昵称和留言内容。','Please check your name and message.');
-   else{result.textContent=l('暂时无法确认投递结果，已为你保留输入内容。','Could not confirm delivery. Your text is still here.');fallback(result)}
-  }finally{msg.readOnly=name.readOnly=submit.disabled=false}
+   const data=await rpc('wish_submit',{p_nickname:nickname,p_message:content,p_website:website,p_parent:thread});
+   if(data.received!==true||!uid(data.id))throw Error('unavailable');
+   sending=false;
+   if(thread){
+    const article=list.querySelector('[data-note="'+thread+'"]');
+    if(article){
+     const block=element('div','wp-reply'),line=element('div'),now=Date.now();
+     line.append(writer({nickname}),time(now));block.dataset.note=data.id;
+     block.append(line,element('p','',content),reply({id:data.id,nickname,message:content},thread));article.append(block);
+     if(container)container.scrollTop+=block.getBoundingClientRect().bottom-container.getBoundingClientRect().bottom+12
+    }
+    address(null);feedback(L('回复已公开。','Your reply is public.'));
+    if(!article)await show();
+   }else{
+    msg.value='';update();feedback(L('留言已公开。','Your message is public.'));await show();
+   }
+  }catch(err){feedback(messageError(err.message),true)}
+  finally{sending=false;lock()}
  };
  show();
 }
-
-const poolBase='https://miao-wishing-pool.rubyember64.chatgpt.site';
-function wishes(){return '<div class="wrap">'+poolHTML(en,poolBase)+'</div>'}
+function wishes(){return '<div class="wrap">'+poolHTML(en)+'</div>'}
 function blog(){
  return `<article class="wrap subpage article"><div class="eyebrow">${t('随笔','Essay')}</div>
  <h1>${t('在黑板上多画一条线','One more line on the blackboard')}</h1>
@@ -5122,7 +5199,7 @@ function render(mode='route'){
  document.getElementById('language').onclick=()=>{en=!en;try{localStorage.setItem('miao-lang',en?'en':'zh')}catch{}render('language')};
  if(gr)loadGr(gr,at);
  else if(inGR)bindCarroll();
- if(name==='wishes')mountPool(document.getElementById('main'),poolBase,en);
+ if(name==='wishes')mountPool(document.getElementById('main'),en);
  if(name==='home'){
   mountContact();
   if(!key.startsWith('custom-'))mountHomePreviews();

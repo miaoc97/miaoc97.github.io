@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src 'self' https://zufwebuufnufmmdcixyu.supabase.co;style-src 'unsafe-inline';script-src 'sha256-5JwGLKybq/VTfhEqPtMFYaH4pc4N8cWmnaFZUiyDq5Q=';img-src data:;base-uri 'none';form-action 'none';object-src 'none'">
+<title>留言管理 · 许愿池</title>
+<style>
+:root{color-scheme:light;--text:#153c3d;--muted:#546f70;--main:#11686a;--line:#d9e6e3;--back:#f3f8f7;--paper:#fff;--err:#a84125}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--text:#e3f3f1;--muted:#a5c4c3;--main:#89d6cb;--line:#355352;--back:#101e20;--paper:#172b2c;--err:#ffac93}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--back);color:var(--text);font:1rem/1.72 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(92%,840px);margin:auto;padding:clamp(24px,5vw,60px) 0 64px}
+header,.bar,.row,.actions,.tabs,.who{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+header,.bar,.row{justify-content:space-between}
+header svg{color:var(--main)}
+h1,h2{font-family:Georgia,"Songti SC","Noto Serif CJK SC",serif;line-height:1.4;margin:0}
+h1{font-size:clamp(24px,4vw,33px);display:flex;align-items:center;gap:.6rem}
+h2{font-size:1.3rem;margin-bottom:.75rem}
+small,time,.muted,summary{font-size:.9rem;color:var(--muted)}
+select,button,input,textarea{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+button{border:1px solid var(--line);background:var(--paper);padding:.41rem 1rem;border-radius:.5rem;color:var(--main);min-height:40px;font-size:.94rem}
+button:hover{border-color:var(--main)}
+button:disabled{opacity:.5;cursor:progress}
+.primary{background:#12696a;color:#fff;border-color:#12696a}
+.primary:hover{background:#0d5456}
+button:focus-visible,summary:focus-visible,input:focus,textarea:focus{outline:2px solid var(--main);outline-offset:2px}
+input,textarea{width:100%;min-width:0;display:block;border:1px solid var(--line);background:var(--paper);border-radius:7px;padding:.6rem .85rem;margin-top:.3rem}
+.signature{display:flex;align-items:center;gap:.8rem;margin-bottom:.75rem}
+select{color:var(--main);background:var(--paper);border:1px solid var(--line);border-radius:.5rem;padding:.45rem .75rem}
+textarea{resize:vertical;min-height:7rem}
+#login,article{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(1rem,3vw,1.7rem)}
+#login{max-width:540px;margin:clamp(2rem,9vh,7rem) auto 0}
+#login button{width:100%;padding:.7rem 1.4rem;margin-top:1rem}
+details{padding-top:1rem;border-top:1px solid var(--line);margin-top:1.45rem}
+code{display:block;overflow-wrap:anywhere;font-size:.88rem;color:var(--main);background:var(--back);padding:.62rem .85rem;border-radius:6px;user-select:all}
+details p,.note,.context{white-space:pre-wrap;overflow-wrap:anywhere}
+#notice{position:sticky;top:.5rem;z-index:1;background:var(--paper);border-radius:6px;box-shadow:0 4px 20px #00181110}
+#notice:not(:empty){margin:.9rem 0;padding:.65rem 1rem;color:var(--main);border-left:3px solid}
+#notice.error:not(:empty){color:var(--err)}
+.bar{margin:1.55rem 0 1rem;border-bottom:1px solid var(--line);padding-bottom:.5rem}
+.tabs{gap:1.2rem}
+.tabs button{border:0;background:none;border-radius:0;padding:.5rem 0;color:var(--muted);border-bottom:2px solid transparent}
+.tabs [aria-pressed=true]{color:var(--main);font-weight:600;border-color:currentColor}
+article{margin:0 0 .94rem}
+.who{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.who small{background:var(--back);padding:0 .5rem;border-radius:.35rem;font-weight:400}
+.context{padding:.5rem .8rem;border-left:2px solid var(--line);font-size:.9rem;color:var(--muted);margin-top:.75rem}
+.note{margin:.85rem 0 1rem;unicode-bidi:plaintext}
+.actions{justify-content:flex-end}
+form .actions{margin-top:.72rem}
+#rows form{border-top:1px solid var(--line);margin:1.15rem 0 0;padding-top:1rem}
+#more{width:100%}
+#empty{text-align:center;padding:2.4rem 0}
+@media(max-width:480px){.tabs{gap:.95rem}.bar,.actions{gap:.55rem}button{padding:.42rem .72rem}time{font-size:.82rem}}
+</style>
+</head>
+<body>
+<main>
+<header><h1><svg aria-hidden="true" width="33" height="33" viewBox="0 0 32 32" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M16 2l2.15 6.85L25 11l-6.85 2.15L16 20l-2.15-6.85L7 11l6.85-2.15Z"/><path d="M10 17c-11 2-10 10 6 10s17-8 6-10M10 21c0 2 12 2 12 0"/></svg>许愿池 · 留言管理</h1><button id="logout" hidden>退出管理</button></header>
+<div role="status" id="notice" aria-live="polite"></div>
+<form id="login">
+<h2>站主登录</h2>
+<p class="muted">访客留言和回复会直接公开。登录后可用站主身份回复，也能隐藏或恢复内容。</p>
+<label>管理码<input id="code" type="password" autocomplete="current-password" required maxlength="80" placeholder="输入站主管理码" autocapitalize="off" spellcheck="false"></label>
+<button class="primary">进入管理</button>
+<details><summary>在哪里查看管理码？</summary>
+<p class="muted">用站主账号打开 Supabase 项目的 SQL Editor，运行下面这条查询。将结果中的管理码复制到上方。请勿公开或转发管理码。</p>
+<code>select admin_code from wish_private.settings;</code>
+<p class="muted">管理码仅在当前页面使用。退出后需重新输入。</p>
+</details>
+</form>
+<section id="panel" hidden>
+<div class="bar"><div class="tabs"><button data-tab="all" aria-pressed="true">全部</button><button data-tab="root" aria-pressed="false">留言</button><button data-tab="reply" aria-pressed="false">回复</button><button data-tab="hidden" aria-pressed="false">已隐藏</button></div><button id="refresh">刷新</button></div>
+<div id="rows"></div>
+<p id="empty" class="muted" hidden>当前列表暂无内容。</p>
+<button id="more" hidden>加载更多</button>
+</section>
+</main>
+<script>(()=>{
+'use strict';
+if(top!==self){document.body.replaceChildren();return}
+const $=s=>document.querySelector(s);
+const make=(tag,cl,text)=>{const el=document.createElement(tag);if(cl)el.className=cl;el.textContent=text||'';return el};
+const btn=(title,handler,cl='')=>{const el=make('button',cl,title);el.type='button';el.onclick=handler;return el};
+const when=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const login=$('#login'),code=$('#code'),panel=$('#panel'),logout=$('#logout'),rows=$('#rows'),more=$('#more');
+let secret='',config=null,items=[],cursor=0,busy=false,tab='all',changed=false;
+const say=(s,bad=false)=>{$('#notice').textContent=s;$('#notice').className=bad?'error':''};
+const undoOK=()=>!changed||confirm('离开后会丢失尚未发布的回复，继续吗？');
+async function call(url,options={}){
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),16000);
+ try{
+  const r=await fetch(url,{...options,signal:abort.signal,credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
+  if(!r.ok)throw Error('unavailable');
+  const data=await r.json();if(!data||data.error)throw Error(data?.error||'unavailable');return data;
+ }finally{clearTimeout(timer)}
+}
+async function rpc(op,args={}){
+ if(!config){
+  const c=(await call('./wishes.json',{mode:'same-origin'})).inbox;
+  if(!c||c.url!=='https://zufwebuufnufmmdcixyu.supabase.co'||!/^sb_publishable_[a-zA-Z0-9_-]{20,128}$/.test(c.key))throw Error('unavailable');
+  config=c;
+ }
+ return call(config.url+'/rest/v1/rpc/wish_'+op,{method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},body:JSON.stringify({...args,p_code:secret})});
+}
+function leave(){
+ secret='';config=null;items=[];cursor=0;tab='all';changed=false;
+ rows.replaceChildren();panel.hidden=logout.hidden=true;login.hidden=false;code.value='';say('');
+}
+async function task(work){
+ if(busy)return;busy=true;
+ document.querySelectorAll('button').forEach(e=>e.disabled=true);
+ say('正在连接…');
+ try{await work()}catch(e){
+  if(e.message==='unauthorized'||!login.hidden)leave();
+  const help={unauthorized:'管理码不正确或已失效，请重新输入。',conflict:'这条回复已变更，请刷新后再试。',invalid:'请检查输入的内容。',not_found:'这条内容不存在或已隐藏，请刷新。',slow_down:'请勿重复提交，稍后再试。',thread_full:'该留言下的回复已满。'};
+  say(help[e.message]||'暂时无法确认操作结果。请检查网络并刷新后再试。',true)
+ }finally{busy=false;document.querySelectorAll('button').forEach(e=>e.disabled=false)}
+}
+function name(row){return row.nickname||(row.owner?'苗乘':'匿名访客')}
+async function refresh(reset=true){
+ const data=await rpc('list',{p_offset:reset?0:cursor});
+ if(!Array.isArray(data.items))throw Error('invalid');
+ if(reset){items=[];cursor=0}
+ cursor+=data.items.length;
+ const ids=new Set(items.map(x=>x.id));
+ items=items.concat(data.items.filter(x=>!ids.has(x.id)));
+ more.hidden=!data.more;panel.hidden=logout.hidden=false;login.hidden=true;
+ draw();say('')
+}
+function write(article,row,edit){
+ if(!undoOK())return;
+ rows.querySelector('form')?.remove();changed=false;
+ const form=make('form'),label=make('label','',edit?'修改站主回复':'公开回复'),text=make('textarea'),actions=make('div','actions');
+ text.maxLength=500;text.required=true;text.placeholder='最多 500 字';text.value=edit?row.message:'';
+ text.oninput=()=>{changed=true;text.setCustomValidity('')};label.append(text);
+ const submit=make('button','primary',edit?'保存修改':'发布回复');submit.type='submit';
+ actions.append(btn('取消',()=>{if(undoOK()){changed=false;form.remove()}}),submit);
+ const signature=make('select');
+ if(!edit){
+  const caption=make('label','signature','站主署名');
+  for(const alias of ['苗乘','苗老师','mls'])signature.append(new Option(alias,alias));
+  caption.append(signature);form.append(caption)
+ }
+ form.append(label,actions);article.append(form);text.focus();
+ form.onsubmit=e=>{
+  e.preventDefault();const message=text.value.trim();
+  if(!message){text.setCustomValidity('请填写回复内容。');text.reportValidity();return}
+  if(!confirm(edit?'要公开更新这条回复吗？':'要以「'+signature.value+'」的站主身份公开这条回复吗？'))return;
+  task(async()=>{
+   text.readOnly=true;
+   try{
+    const result=await rpc(edit?'edit':'answer',edit?{p_id:row.id,p_previous:row.message,p_message:message}:{p_parent:row.parent||row.id,p_message:message,p_signature:signature.value});
+    if(edit?!result.ok:!result.received)throw Error('invalid');
+    changed=false;form.remove();await refresh();say(edit?'回复已更新。':'站主回复已发布。');
+   }finally{text.readOnly=false}
+  });
+ };
+}
+function toggle(item){
+ const action=item.archived?'恢复':'隐藏';
+ if(!undoOK()||!confirm('确认'+action+'这条'+(item.parent?'回复？':'留言？')+(!item.parent?'该留言下未单独隐藏的回复也会一起'+action+'。':'')))return;
+ task(async()=>{
+  const result=await rpc('archive',{p_id:item.id,p_archived:!item.archived});
+  if(!result.ok)throw Error('invalid');item.archived=!item.archived;draw();say('已'+action+'。');
+ })
+}
+function draw(){
+ rows.replaceChildren();changed=false;
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(tab===b.dataset.tab)));
+ const index=new Map(items.map(x=>[x.id,x]));
+ for(const row of items){
+  const parent=index.get(row.parent),hidden=row.archived||parent?.archived;
+  if(tab==='hidden'&&!hidden||tab==='root'&&row.parent||tab==='reply'&&!row.parent)continue;
+  const box=make('article'),header=make('div','row'),who=make('div','who',name(row));
+  who.append(make('small','',row.owner?'站主回复':row.parent?'回复':'留言'));
+  if(hidden)who.append(make('small','',row.archived?'已隐藏':'随原留言隐藏'));
+  header.append(who,make('time','',when.format(row.created)));box.append(header);
+  if(row.parent)box.append(make('p','context',parent?'回复 '+name(parent)+' · '+parent.message:'原留言在更早的记录中，请加载更多。'));
+  box.append(make('p','note',row.message));
+  const bar=make('div','actions');
+  if(!hidden&&(!row.parent||parent))bar.append(btn(row.owner?'修改回复':'站主回复',()=>write(box,row,row.owner),'primary'));
+  bar.append(btn(row.archived?'恢复显示':'隐藏',()=>toggle(row)));
+  box.append(bar);rows.append(box)
+ }
+ $('#empty').hidden=!!rows.childElementCount
+}
+login.onsubmit=e=>{
+ e.preventDefault();if(busy)return;
+ const raw=code.value.trim();
+ if(!/^[a-f0-9]{64}$/.test(raw)){say('请输入完整的站主管理码。',true);return}
+ secret=raw;code.value='';task(()=>refresh())
+};
+logout.onclick=()=>{if(undoOK())leave()};
+window.addEventListener('pagehide',leave);
+$('#refresh').onclick=()=>{if(undoOK())task(()=>refresh())};
+more.onclick=()=>{if(undoOK())task(()=>refresh(false))};
+for(const el of document.querySelectorAll('[data-tab]'))el.onclick=()=>{if(undoOK()){tab=el.dataset.tab;draw()}};
+})();
+</script>
+</body></html>
