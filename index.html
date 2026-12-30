@@ -844,6 +844,113 @@ body:has(.hs-drawer[open]),body:has(.hs-desk .m-light[open]){overflow:hidden}
  .hs-desk #m20 .hs-single-type{font-size:.92rem}
 }
 
+/* Virtual lab */
+.vl-index{max-width:none;padding-top:clamp(1.75rem,3.6vw,3rem)}
+.vl-index [hidden],.vl-stage [hidden]{display:none}
+.vl-heading,.vl-heading a,.vl-groups,.vl-tools,.vl-count,.vl-tools label,.vl-bar,.vl-pair,.vl-bar a,.vl-bar button,#vl-extra,#vl-extra label{display:flex;align-items:center}
+.vl-heading,.vl-count{justify-content:space-between}
+.vl-heading{margin-bottom:1.35rem;flex-wrap:wrap;gap:.5rem}
+.vl-heading h1{margin:0}
+.vl-heading a{font-size:.96rem;gap:.4rem}
+.vl-groups{gap:.25rem clamp(1.1rem,2.45vw,2.45rem);flex-wrap:wrap;border-bottom:1px solid var(--rule)}
+.vl-groups button{gap:.45rem;position:relative;color:var(--body);padding:.46rem 0 .78rem;white-space:nowrap;font-size:1.04rem}
+.vl-groups button[aria-pressed=true]{color:var(--teal);font-weight:600}
+.vl-groups button[aria-pressed=true]:after{content:'';position:absolute;inset:auto 0 -1px;height:2px;background:var(--teal)}
+.vl-groups span{font-size:.83rem;font-weight:400;opacity:.8;font-variant-numeric:tabular-nums}
+.vl-tools{gap:.8rem;margin:1.45rem 0 .7rem}
+.vl-tools>*{background:#fff;border:1px solid #cedfdd;border-radius:7px;padding:0 .9rem;height:44px;min-width:0;color:var(--body);font:inherit;font-size:.95rem}
+.vl-tools label{flex:1;gap:.6rem;color:var(--sub)}
+.vl-tools input{border:0;outline:none;font:inherit;min-width:0;width:100%;padding:0;background:transparent;color:var(--ink)}
+.vl-tools label:focus-within,.vl-tools select:focus-visible{border-color:var(--teal);outline:2px solid #14666826}
+.vl-tools select{width:min(18%,13rem);cursor:pointer}
+.vl-tools button{white-space:nowrap;color:var(--teal)}
+.vl-tools button[aria-pressed=true]{background:var(--soft);border-color:var(--teal)}
+.vl-count{height:2rem;color:var(--sub);font-size:.92rem;margin-bottom:.75rem}
+.vl-count button,.vl-source a{color:var(--teal);text-decoration:underline;text-underline-offset:.24rem}
+.vl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2rem 1.4rem}
+.vl-card{position:relative;min-width:0}
+.vl-card a{display:block;color:var(--ink)}
+.vl-cover{position:relative;background:var(--soft);border-radius:9px;aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden;color:#bad4ce}
+.vl-cover:after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #143f4221}
+.vl-cover img{position:absolute;inset:0;object-fit:contain;width:100%;height:100%;background:#f0f4f3}
+.vl-cover img:not([src]){opacity:0}
+.vl-card h2{font-size:1.14rem;margin:.78rem 0 .25rem;line-height:1.45}
+.vl-card h2 small{display:inline-block;font:500 .73rem/1.65 system-ui;color:var(--teal);background:#eaf5f2;vertical-align:.12rem;margin-left:.45rem;padding:0 .35rem;border-radius:4px}
+.vl-card p{font-size:.84rem;line-height:1.5;color:var(--sub)}
+.vl-card p span{margin:0 .48rem}
+.vl-star{font:1.5rem/1 Arial,sans-serif;color:#627f80;min-width:36px;height:38px}
+.vl-star[aria-pressed=true],.vl-star:hover{color:#b56529}
+.vl-card .vl-star{position:absolute;top:0;right:0;background:#fffffff2;box-shadow:0 1px 3px #143f421c;border-radius:0 9px 0 9px}
+.vl-card a:hover,.vl-groups button:hover{color:var(--teal)}
+.vl-card a:hover .vl-cover:after{box-shadow:inset 0 0 0 2px var(--teal)}
+.vl-heading a:hover,.vl-bar a:hover{text-decoration:underline}
+.vl-source{font-size:.9rem;color:var(--sub);padding-top:1.4rem;margin-top:2.5rem;border-top:1px solid var(--rule)}
+.vl-empty{grid-column:1/-1;padding:3rem 1rem;text-align:center;color:var(--sub)}
+body:has(.vl-stage){overflow:hidden}
+body:has(.vl-stage) #header,body:has(.vl-stage) footer{display:none}
+.vl-stage{position:fixed;inset:0;display:flex;flex-direction:column;background:#edf2f2;z-index:8}
+.vl-bar{padding:.46rem max(1rem,env(safe-area-inset-right)) .46rem max(1rem,env(safe-area-inset-left));padding-top:max(.46rem,env(safe-area-inset-top));border-bottom:1px solid var(--rule);background:white;gap:.62rem;flex-shrink:0}
+.vl-bar h1{flex:1;min-width:0;color:var(--deep);font-size:1.17rem;line-height:1.55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vl-bar a,.vl-bar button:not(.vl-star){height:36px;gap:.35rem;justify-content:center;padding:0 .55rem;white-space:nowrap;color:var(--teal);font-size:.93rem;border-radius:5px}
+.vl-bar button:hover,.vl-bar a:hover,.vl-show:hover{background:var(--soft)}
+.vl-bar button:disabled{opacity:.32;cursor:default}
+.vl-pair button:is(#vl-prev,#vl-next){font:1.6rem/1 system-ui;width:36px}
+.vl-pair,.vl-return{background:var(--soft);border-radius:6px}
+#vl-extra{gap:.45rem}
+#vl-extra label{gap:.4rem}
+#vl-zoom{width:6rem;--position:33.333%;accent-color:var(--teal)}
+#vl-percent{min-width:3.8rem;font-variant-numeric:tabular-nums}
+#vl-action,.vl-show,.vl-hidden .vl-bar{display:none}
+.vl-hidden .vl-show{display:flex;position:absolute;top:max(.35rem,env(safe-area-inset-top));left:max(.35rem,env(safe-area-inset-left));background:#ffffffe0;border:1px solid var(--rule);border-radius:50%;width:38px;height:38px;box-shadow:0 1px 6px #143f4221;color:var(--deep)}
+.vl-port{overflow:auto;flex:1;min-height:0;overscroll-behavior:contain}
+.vl-paper{position:relative;overflow:hidden;margin-inline:auto;background:#fff}
+.vl-paper iframe{position:absolute;display:block;inset:0 auto auto 0;border:0;transform-origin:top left}
+.vl-fallback{width:min(92%,560px);background:#fff;border-radius:12px;padding:1.4rem;margin:clamp(1rem,6vh,4rem) auto;text-align:center;color:var(--body)}
+.vl-fallback img{max-width:100%;max-height:42vh;border-radius:6px}
+.vl-fallback h2{margin:.75rem 0;color:var(--deep)}
+.vl-fallback div{margin-top:1.1rem;display:flex;justify-content:center;gap:1.3rem;align-items:center;color:var(--teal)}
+.vl-fallback a{padding:.45rem 1.1rem;border-radius:6px;background:var(--teal);color:white}
+@media(max-width:1150px){
+ .vl-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #vl-action{display:flex}
+ .vl-bar{flex-wrap:wrap;gap:.3rem}
+ #vl-extra{display:none}
+ .tools-open #vl-extra{display:flex;flex-wrap:wrap;flex-basis:100%;justify-content:center;border-top:1px solid var(--rule);padding-top:.3rem;gap:.2rem}
+}
+@media(max-width:850px){
+ .vl-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.45rem 1rem}
+ .vl-tools{display:grid;grid-template-columns:1fr 1fr auto;gap:.6rem}
+ .vl-tools label{grid-column:1/-1}
+ .vl-tools select{width:100%}
+ .vl-groups{gap:.25rem 1.3rem}
+ .vl-groups button{font-size:.94rem;gap:.27rem;padding:.4rem 0}
+ .vl-heading a{font-size:.87rem}
+}
+@media(max-width:600px){
+ .vl-heading{margin-bottom:.9rem}
+ .vl-heading h1{font-size:1.82rem}
+ .vl-heading a{font-size:.82rem;gap:.25rem}
+ .vl-tools{margin-top:1rem;gap:.5rem .38rem}
+ .vl-tools>*{font-size:.84rem;height:42px;padding-inline:.42rem}
+ .vl-tools label{padding-inline:.67rem;font-size:1rem}
+ .vl-count{font-size:.83rem;margin-bottom:.52rem}
+ .vl-groups{gap:.35rem .95rem}
+ .vl-groups button{font-size:.9rem}
+ .vl-groups span{font-size:.72rem}
+ .vl-grid{gap:1.35rem .82rem}
+ .vl-card h2{font-size:1rem;margin-top:.55rem}
+ .vl-card p{font-size:.77rem}
+ .vl-card p span{margin:0 .22rem}
+ .vl-card .vl-star{font-size:1.28rem;min-width:32px;height:32px}
+ .vl-bar{padding:.35rem;gap:.1rem}
+ .vl-bar a,.vl-bar button:not(.vl-star){font-size:.83rem;padding:0 .34rem}
+ .vl-bar h1{font-size:.96rem;margin-left:.3rem}
+ .vl-pair button:is(#vl-prev,#vl-next){width:30px}
+ .vl-bar #vl-full svg{display:none}
+ .vl-bar .vl-star{min-width:29px;font-size:1.25rem}
+}
+@media(max-width:380px){.vl-bar .vl-marks{display:none}.vl-tools{grid-template-columns:1fr 1fr}.vl-tools label{grid-column:1/-1}.vl-tools button{grid-column:1/-1}}
+
 </style>
 <!-- Font license
 Files: *
@@ -1004,7 +1111,7 @@ function reading(){
     t('用 sin(θ/2) = k sin u 换元，其中 k = sin(α/2)。积分上限变成 π/2，摆幅留在了被积函数中。','Substitute sin(θ/2) = k sin u with k = sin(α/2). The upper limit becomes π/2, leaving the amplitude in the integrand.'),
     pendulumIntegral(true),
     t('当 α 很小时，k 接近零，积分趋近 π/2，得到熟悉的 T₀ = 2π√(L/g)。保留下一项，T/T₀ ≈ 1 + α²/16，式中 α 要用弧度。','At small amplitudes k tends to zero and the integral tends to π/2, giving T₀ = 2π√(L/g). Keeping the next term yields T/T₀ ≈ 1 + α²/16, with α measured in radians.'),
-    t('将摆长设为 1 m，重力加速度取 9.81 m/s²。初始角从 15° 改到 60°，周期从 2.015 s 增加到 2.153 s，而小角公式始终给出 2.006 s。试试在<a href="#lab">单摆实验</a>里找到偏差达到 1% 的角度。','Set L to 1 m and g to 9.81 m/s². As the release angle goes from 15° to 60°, the period goes from 2.015 s to 2.153 s. The small-angle formula gives 2.006 s throughout. Find the angle at which the increase reaches 1% in the <a href="#lab">pendulum lab</a>.')
+    t('将摆长设为 1 m，重力加速度取 9.81 m/s²。初始角从 15° 改到 60°，周期从 2.015 s 增加到 2.153 s，而小角公式始终给出 2.006 s。试试在<a href="#lab/pendulum">单摆实验</a>里找到偏差达到 1% 的角度。','Set L to 1 m and g to 9.81 m/s². As the release angle goes from 15° to 60°, the period goes from 2.015 s to 2.153 s. The small-angle formula gives 2.006 s throughout. Find the angle at which the increase reaches 1% in the <a href="#lab/pendulum">pendulum lab</a>.')
    ])
   },
   tangent:{
@@ -1485,7 +1592,7 @@ function home(){
   <section><div class="section-title"><h2>${icon('book',26)}${t('精选笔记','Selected notes')}</h2>
    <a href="#notes" class="small-link">${t('全部笔记','All notes')}</a></div>${notesList()}</section>
   <section><div class="section-title"><h2>${icon('flask',26)}${menuItems().lab}</h2>
-   <a href="#lab" class="small-link">${icon('expand',15)}${t('展开实验','Expand')}</a></div>${Pendulum.html()}</section>
+   <a href="#lab" class="small-link">${t('全部实验','All simulations')}</a></div>${Pendulum.html()}</section>
  </div>`;
 }
 const page=(title,body,cls='')=>`<article class="wrap subpage ${cls}"><h1>${title}</h1>${body}</article>`;
@@ -1499,8 +1606,9 @@ function note(id){
  <h1>${entry.title}</h1>${entry.html}
  ${endLinks([['notes',t('全部笔记','All notes')],id==='basis'?['research/gr',t('广义相对论','General Relativity')]:['home',t('返回首页','Home')]])}</article>`;
 }
-function lab(){
+function pendulumPage(){
  return page(t('单摆的周期与振幅','Period and amplitude of a pendulum'),`
+ <a class="small-link" href="#lab">← ${t('全部实验','All simulations')}</a>
  <p class="lead">${t('从静止释放单摆，调节摆长和初始角，比较真实运动方程给出的周期与小角近似。','Release a pendulum from rest. Vary its length and starting angle to compare the full equation of motion with its small-angle approximation.')}</p>
  ${Pendulum.html()}
  ${topic(t('试一试','Try an experiment'),`
@@ -2479,7 +2587,241 @@ for (const lesson of [7,19]) {
  return {canonical,directory,lesson,show,remember,mount};
 })();
 
+// The ID in the classroom collection is also the permanent lab URL.
+const virtualLab=(()=>{
+ const items=[["平行四边形定则",1,0,"力与物体的平衡",0],["v–t 图像",1,0,"直线运动",0],["v–t 图像的微元累积",1,0,"直线运动",0],["运动和力的关系",1,0,"运动和力",1],["斜抛运动",1,1,"曲线运动",1],["平抛运动",1,1,"曲线运动",0],["匀速圆周运动",1,1,"曲线运动",0],["卡文迪许扭秤",1,1,"万有引力",0],["能量滑板竞技场",1,1,"功和能",1],["电荷和电场",2,2,"电场",1],["带电粒子在电场中的偏转",2,2,"电场",0],["电场线与等势面",2,2,"电场",0],["库仑扭秤",2,2,"电场",0],["磁通量",2,2,"磁场",0],["磁感线",2,2,"磁场",0],["奥斯特实验",2,2,"磁场",0],["地磁场",2,2,"磁场",0],["碰撞实验室",1,3,"动量守恒定律",1],["单摆",3,3,"机械振动",1],["弹簧振子",3,3,"机械振动",0],["单摆",3,3,"机械振动",0],["水波干涉",3,3,"机械波",0],["波的产生与传播 · 运动学方法",3,3,"机械波",0],["水波的反射和折射",3,3,"机械波",0],["绳波",3,3,"机械波",1],["波的干涉衍射",3,3,"机械波",1],["波的叠加",3,3,"机械波",0],["水波衍射",3,3,"机械波",0],["多普勒效应",3,3,"机械波",0],["双缝干涉测波长实验",4,3,"光学",0],["光纤全反射传导",4,3,"光学",0],["测量玻璃的折射率",4,3,"光学",0],["探究折射规律实验",4,3,"光学",0],["光的折射",4,3,"光学",1],["薄膜干涉",4,3,"光学",0],["光的偏振",4,3,"光学",0],["光的衍射",4,3,"光学",0],["牛顿环",4,3,"光学",0],["劈尖干涉",4,3,"光学",0],["双缝干涉",4,3,"光学",0],["光的折射",4,3,"光学",0],["质谱仪",2,4,"磁场",0],["回旋加速器",2,4,"磁场",0],["洛伦兹力演示仪",2,4,"磁场",0],["带电粒子在磁场中的圆周运动",2,4,"磁场",0],["安培力的方向与大小",2,4,"磁场",0],["电磁波的传播",2,4,"电磁波",0],["变压器",2,4,"交变电流",0],["伽尔顿板",5,5,"概率与统计",1],["气体性质",5,5,"气体性质",1],["伽尔顿板",5,5,"概率与统计",0],["布朗运动",5,5,"分子动理论",0],["麦克斯韦速率分布",5,5,"气体性质",0],["麦克斯韦速率分布 · 微元求和",5,5,"气体性质",0],["电子云",6,5,"原子和原子核",0],["α 粒子散射实验",6,5,"原子和原子核",1]].map(([title,cat,book,chapter,phet],i)=>({i,id:String(i).padStart(2,'0'),title,cat,book,chapter,phet}));
+ const gl=new Set([7,11,12,13,14,15,16,21,30,34,35,37,38,43,45,54]);
+ const books=['必修一','必修二','必修三','选择性必修一','选择性必修二','选择性必修三'];
+ const groups=['全部','力学','电磁学','振动与波','光学','热学与统计','近代物理'];
+ const english=['All','Mechanics','Electromagnetism','Waves','Optics','Thermal & statistical','Modern physics'];
+ const label=r=>r.title+(r.phet?' · PhET':'');
+ const file=r=>'vlab-'+r.id+'.html';
+ const filename=r=>r.id+' '+label(r)+'.html';
+ const norm=q=>q.toLowerCase().replace(/[\s–—·-]/g,'').replace(/alpha|阿尔法/g,'α');
+ const defaults=()=>({cat:0,book:'',chapter:'',q:'',only:false});
+ let filters=defaults(), saved=new Set(), covers, pos=0, current=null, fromList=false, support;
+ try{const arr=JSON.parse(localStorage.physics56||'[]');if(Array.isArray(arr))saved=new Set(arr.filter(i=>Number.isInteger(i)&&items[i]))}catch{}
+ function favorite(r){
+  if(saved.has(r.i))saved.delete(r.i);else saved.add(r.i);
+  try{localStorage.physics56=JSON.stringify([...saved])}catch{}
+ }
+ function loadCovers(scope){
+  if(!covers)covers=fetch('vlab-covers.json').then(x=>{if(!x.ok)throw Error();return x.json()}).catch(()=>{covers=null;return []});
+  covers.then(images=>{
+   if(!scope.isConnected)return;
+   for(const img of scope.querySelectorAll('img[data-preview]')){
+    const jpg=images[img.dataset.preview];
+    if(jpg)img.src='data:image/jpeg;base64,'+jpg;else img.hidden=true;
+   }
+  });
+ }
+ const filteredBook=r=>(!filters.cat||filters.cat===r.cat)&&(filters.book===''||r.book===Number(filters.book));
+ function filtered(){
+  const q=norm(filters.q);
+  return items.filter(r=>filteredBook(r)&&(!filters.only||saved.has(r.i))&&(!filters.chapter||filters.chapter===r.chapter)
+    &&(!q||norm([r.id,label(r),r.chapter,books[r.book],groups[r.cat],english[r.cat],gl.has(r.i)?'3D':''].join(' ')).includes(q)));
+ }
+ function star(r){
+  const active=saved.has(r.i),hint=(active?t('取消收藏','Unsave '):t('收藏','Save '))+label(r);
+  return `<button class="vl-star" data-save="${r.i}" title="${hint}" aria-label="${hint}" aria-pressed="${active}">${active?'★':'☆'}</button>`;
+ }
+ const tag=r=>r.phet?'<small>PhET</small>':gl.has(r.i)?'<small>3D</small>':'';
+ function card(r){
+  return `<article class="vl-card"><a href="#lab/${r.id}">
+   <div class="vl-cover">${icon('flask',34)}<img data-preview="${r.i}" decoding="async" loading="lazy" alt=""></div>
+   <h2>${r.title}${tag(r)}</h2><p>${books[r.book]}<span>·</span>${r.chapter}</p>
+  </a>${star(r)}</article>`;
+ }
+ function catalog(){
+  const search=t('搜索实验名称、章节或 PhET','Search titles, chapters or PhET');
+  return `<section class="wrap subpage vl-index">
+    <div class="vl-heading"><h1>${menuItems().lab}</h1><a href="#lab/pendulum">${icon('flask',18)}${t('单摆的周期与振幅','Period and amplitude of a pendulum')} →</a></div>
+    <div class="vl-groups" role="group" aria-label="${t('实验分类','Topics')}">${groups.map((g,i)=>`<button data-cat="${i}" aria-pressed="${filters.cat===i}">${t(g,english[i])}<span>${i?items.filter(r=>r.cat===i).length:items.length}</span></button>`).join('')}</div>
+    <div class="vl-tools">
+     <label><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="${search}" aria-label="${search}"></label>
+     <select id="vl-book" aria-label="${t('按教材筛选','Textbook')}"></select>
+     <select id="vl-chapter" aria-label="${t('按章节筛选','Chapter')}"></select>
+     <button id="vl-only" aria-pressed="${filters.only}">${t('☆ 我的收藏','☆ Saved')}</button>
+    </div>
+    <div class="vl-count"><span aria-live="polite"></span><button id="vl-clear">${t('清除筛选','Clear filters')}</button></div>
+    <div class="vl-grid"></div>
+    <p class="vl-source">${t('课件及预览图来自','Simulations and previews from')} <a href="https://www.enjoyphysics.cn/Materials/Courseware" target="_blank" rel="noopener noreferrer">享受物理课件目录</a>${t('，原作者及 PhET 署名见各课件。','. Author and PhET credits are available in each simulation.')}</p>
+   </section>`;
+ }
+ function mountCatalog(){
+  const scope=main.querySelector('.vl-index'), find=s=>scope.querySelector(s), grid=find('.vl-grid');
+  const input=find('input'),book=find('#vl-book'),chapter=find('#vl-chapter'),only=find('#vl-only'),clear=find('#vl-clear');
+  function list(){
+   const rows=filtered();
+   find('.vl-count span').textContent=t('共 '+rows.length+' 个实验',rows.length+' simulation'+(rows.length===1?'':'s'));
+   clear.hidden=!filters.q&&!filters.cat&&!filters.chapter&&filters.book===''&&!filters.only;
+   only.setAttribute('aria-pressed',filters.only);
+   only.textContent=(filters.only?'★ ':'☆ ')+t('我的收藏','Saved')+(saved.size?' '+saved.size:'');
+   grid.innerHTML=rows.length?rows.map(card).join(''):`<p class="vl-empty">${filters.only&&!saved.size?t('点击实验旁的星号，收藏常用实验。','Use the stars to save simulations on this device.'):t('没有符合条件的实验，请调整筛选条件。','No matches. Try another filter.')}</p>`;
+   if(rows.length)loadCovers(grid);
+  }
+  function options(){
+   input.value=filters.q;
+   for(const b of scope.querySelectorAll('[data-cat]'))b.setAttribute('aria-pressed',+b.dataset.cat===filters.cat);
+   book.replaceChildren(new Option(t('全部教材','All textbooks'),''));
+   books.forEach((title,i)=>{if(items.some(r=>r.book===i&&(!filters.cat||r.cat===filters.cat)))book.add(new Option(title,i))});
+   book.value=filters.book;
+   chapter.replaceChildren(new Option(t('全部章节','All chapters'),''));
+   for(const title of new Set(items.filter(filteredBook).map(r=>r.chapter)))chapter.add(new Option(title,title));
+   chapter.value=filters.chapter;
+   list();
+  }
+  input.oninput=()=>{filters.q=input.value;list()};
+  book.onchange=()=>{filters.book=book.value;filters.chapter='';options()};
+  chapter.onchange=()=>{filters.chapter=chapter.value;list()};
+  only.onclick=()=>{filters.only=!filters.only;list()};
+  clear.onclick=()=>{filters=defaults();options();input.focus({preventScroll:true})};
+  scope.onclick=e=>{
+   const fav=e.target.closest('[data-save]'),button=e.target.closest('[data-cat]');
+   if(fav){
+    const r=items[+fav.dataset.save];favorite(r);
+    if(filters.only)list();
+    else{fav.outerHTML=star(r);only.textContent='☆ '+t('我的收藏','Saved')+(saved.size?' '+saved.size:'')}
+    (find('[data-save="'+r.i+'"]')||only).focus({preventScroll:true});
+   }
+   if(button){filters.cat=+button.dataset.cat;filters.book=filters.chapter='';options()}
+   if(e.target.closest('a[href^="#lab/"]')){pos=window.scrollY;fromList=true}
+  };
+  options();
+  if(fromList){window.scrollTo(0,pos);fromList=false}
+ }
+
+
+ function viewer(){
+  return `<section class="vl-stage">
+    <div class="vl-bar">
+     <a href="#lab" class="vl-return">‹ ${t('目录','Labs')}</a>
+     <h1></h1><div class="vl-marks"></div>
+     <div class="vl-pair"><button id="vl-prev" aria-label="${t('上一个实验','Previous simulation')}">‹</button><button id="vl-next" aria-label="${t('下一个实验','Next simulation')}">›</button></div>
+     <button id="vl-full">${icon('expand',16)}${t('全屏','Full screen')}</button>
+     <button id="vl-action" aria-expanded="false" aria-controls="vl-extra">${t('工具','Tools')} ▾</button>
+     <div id="vl-extra">
+      <button id="vl-reset">${icon('reset',16)}${t('重置','Restart')}</button>
+      <label><input id="vl-zoom" type="range" min="60" max="180" step="5" value="100" aria-label="${t('画面缩放','Zoom')}"><button id="vl-percent" title="${t('恢复原始比例','Reset zoom')}">100%</button></label>
+      <a id="vl-pop" target="_blank" rel="noopener noreferrer">${t('新窗口','Open')} ↗</a>
+      <a id="vl-download">${t('下载','Download')}</a>
+      <button id="vl-hide">${t('隐藏工具栏','Hide toolbar')}</button>
+     </div>
+    </div>
+    <div class="vl-port"></div>
+    <button class="vl-show" aria-label="${t('显示工具栏','Show toolbar')}">${icon('menu',20)}</button>
+   </section>`;
+ }
+ function hasWebGL(){
+  if(support===undefined){
+   try{
+    const canvas=document.createElement('canvas');
+    const ctx=canvas.getContext('webgl2')||canvas.getContext('webgl');
+    support=!!ctx;
+    ctx?.getExtension('WEBGL_lose_context')?.loseContext();
+   }catch{support=false}
+  }
+  return support;
+ }
+ function mountViewer(r){
+  const stage=main.querySelector('.vl-stage'),el=s=>stage.querySelector(s),port=el('.vl-port'),zoom=el('#vl-zoom');
+  let rows=filtered(),frame=null,scale=1;
+  if(!rows.includes(r))rows=items;
+  let i=rows.indexOf(r);
+  function resize(){
+   if(!frame||!port.clientWidth||!port.clientHeight)return;
+   const w=port.clientWidth,h=port.clientHeight,ratio=w/h;
+   const mobile=w<820||h<420;
+   const width=mobile?Math.max(940,Math.min(1380,620*ratio)):w;
+   const height=mobile?Math.max(550,Math.min(820,width/ratio)):h;
+   const z=Math.min(w/width,h/height)*scale;
+   const paper=frame.parentElement;
+   paper.style.width=Math.round(width*z)+'px';
+   paper.style.height=Math.round(height*z)+'px';
+   paper.style.marginTop=Math.max(0,(h-height*z)/2)+'px';
+   frame.style.width=width+'px';frame.style.height=height+'px';
+   frame.style.transform='scale('+z+')';
+  }
+  const observer=new ResizeObserver(resize);observer.observe(port);
+  current=()=>observer.disconnect();
+  function run(){
+   const item=rows[i];
+   const paper=document.createElement('div');paper.className='vl-paper';
+   frame=document.createElement('iframe');frame.title=label(item);
+   frame.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-pointer-lock');
+   frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';
+   paper.append(frame);port.replaceChildren(paper);
+   resize();port.scrollTo(0,0);
+   frame.src=file(item);
+  }
+  function draw(){
+   const item=rows[i];
+   frame=null;scale=1;zoom.value='100';zoom.style.removeProperty('--position');el('#vl-percent').textContent='100%';
+   const title=label(item);
+   el('h1').textContent=title;el('h1').title=title;
+   document.title=title+' · '+menuItems().lab+' · 苗乘 · Cheng Miao';
+   el('.vl-marks').innerHTML=star(item);
+   el('#vl-prev').disabled=i===0;el('#vl-next').disabled=i===rows.length-1;
+   el('#vl-pop').href=el('#vl-download').href=file(item);
+   el('#vl-download').download=filename(item);
+   if(gl.has(item.i)&&![11,30].includes(item.i)&&!hasWebGL()){
+    port.innerHTML=`<div class="vl-fallback">
+     <img data-preview="${item.i}" alt="${title}"><h2>${title}</h2>
+     <p>${t('当前浏览器未启用 WebGL，以上为实验预览。请开启硬件加速，或下载课件后用支持 WebGL 的浏览器打开。','This preview needs WebGL for interaction. Enable hardware acceleration or download the simulation for a WebGL browser.')}</p>
+     <div><a href="${file(item)}" download="${filename(item)}">${t('下载课件','Download')}</a><button>${t('尝试运行','Try anyway')}</button></div>
+    </div>`;
+    loadCovers(port);el('.vl-fallback button').onclick=run;
+   }else run();
+  }
+  function step(n){
+   if(!rows[i+n])return;
+   i+=n;history.replaceState(null,'','#lab/'+rows[i].id);draw();
+  }
+  el('#vl-prev').onclick=()=>step(-1);el('#vl-next').onclick=()=>step(1);
+  el('.vl-marks').onclick=()=>{favorite(rows[i]);el('.vl-marks').innerHTML=star(rows[i]);el('.vl-star').focus()};
+  el('#vl-reset').onclick=draw;
+  zoom.oninput=()=>{scale=+zoom.value/100;zoom.style.setProperty('--position',(zoom.value-60)/1.2+'%');el('#vl-percent').textContent=zoom.value+'%';resize()};
+  el('#vl-percent').onclick=()=>{zoom.value=100;zoom.oninput()};
+  const menu=el('#vl-action');
+  function more(open){menu.setAttribute('aria-expanded',open);stage.classList.toggle('tools-open',open)}
+  menu.onclick=()=>more(!stage.classList.contains('tools-open'));
+  function hide(){more(false);stage.classList.add('vl-hidden');el('.vl-show').focus({preventScroll:true})}
+  el('#vl-hide').onclick=hide;
+  el('.vl-show').onclick=()=>{stage.classList.remove('vl-hidden');el('#vl-full').focus({preventScroll:true})};
+  stage.onkeydown=e=>{
+   if(e.key==='Escape'){
+    if(stage.classList.contains('vl-hidden'))el('.vl-show').click();
+    else more(false);
+   }
+  };
+  el('#vl-full').onclick=async()=>{
+   more(false);
+   try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else if(stage.requestFullscreen)await stage.requestFullscreen();
+    else if(stage.webkitRequestFullscreen)stage.webkitRequestFullscreen();
+    else hide();
+   }catch{hide()}
+  };
+  stage.onfullscreenchange=()=>{el('#vl-full').innerHTML=icon('expand',16)+(document.fullscreenElement?t('退出','Exit'):t('全屏','Full screen'))};
+  draw();
+ }
+ function html(id){
+  if(id==='pendulum')return pendulumPage();
+  return items.some(r=>r.id===id)?viewer():catalog();
+ }
+ function mount(id){
+  const row=items.find(r=>r.id===id);
+  if(row)mountViewer(row);
+  else if(id!=='pendulum')mountCatalog();
+ }
+ function stop(){if(current){current();current=null}}
+ return {html,mount,stop};
+})();
+
+
 function render(mode='route'){
+ virtualLab.stop();
  schoolCourse.canonical();
  Pendulum.stop();
  const [key,id,part,at]=location.hash.slice(1).split('/');
@@ -2491,7 +2833,7 @@ function render(mode='route'){
  if(gr){rememberGr();grPrevious=gr.id}
  else if(!inGR){grPrevious='';grFilter='';grExpanded=[]}
  const catalogs={teaching:schoolSubjects,general:generalSubjects,core:coreSubjects,research:highEnergy};
- const routes={home,math,papers,notes:()=>note(id),lab,blog,wishes};
+ const routes={home,math,papers,notes:()=>note(id),lab:()=>virtualLab.html(id),blog,wishes};
  const catalog=Object.hasOwn(catalogs,key)?catalogs[key]():null;
  const name=catalog||Object.hasOwn(routes,key)?key:'home';
  document.documentElement.lang=en?'en':'zh-CN';
@@ -2511,6 +2853,7 @@ function render(mode='route'){
  if(name==='home')document.getElementById('copy').onclick=copyEmail;
  Pendulum.mount();
  if(mode==='route'){main.focus({preventScroll:true});window.scrollTo(0,0)}
+ if(name==='lab')virtualLab.mount(id);
  if(inGR&&!gr)restoreGr();
  if(inCourse){
   if(mode==='route')document.getElementById('m20').focus({preventScroll:true});

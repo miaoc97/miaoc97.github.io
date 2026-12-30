@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>光的衍射演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* 可自定义尺寸的容器 */
+        #app-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            margin: auto;
+            min-width: 160px;
+            min-height: 90px;
+        }
+
+        #app {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            transform-origin: 0 0;
+            overflow: hidden;
+            transform: translate(calc(50% - 960px), calc(50% - 540px));
+        }
+
+        #main-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            padding: 16px;
+            gap: 16px;
+        }
+
+        /* 左侧内容页 */
+        #content-page {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            border: 1px solid #e0e0e0;
+            padding: 16px;
+        }
+
+        /* 上排：实验装置示意图 */
+        #setup-row {
+            flex: 0 0 328px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        #setup-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* 下行：左侧孔形图标按钮条 + 中间黑色正方形 + 右侧衍射图样 横排 */
+        #bottom-row {
+            flex: 1;
+            display: flex;
+            align-items: stretch;
+            gap: 12px;
+            min-height: 0;
+        }
+
+        #aperture-rail {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px 6px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            background: #f9fafb;
+        }
+
+        .aperture-btn {
+            width: 50px;
+            height: 50px;
+            padding: 3px;
+            border: 2px solid transparent;
+            border-radius: 6px;
+            background: #ffffff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+        }
+
+        .aperture-btn:hover {
+            border-color: #93c5fd;
+            background: #eff6ff;
+        }
+
+        .aperture-btn.active {
+            border-color: #2563eb;
+            background: #dbeafe;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+        }
+
+        .aperture-btn svg {
+            width: 32px;
+            height: 32px;
+            display: block;
+        }
+
+        /* 左侧下方两个面板：都是正方形，等大，无圆角 */
+        #aperture-preview {
+            flex: 1 1 0;
+            aspect-ratio: 1;
+            background: #000;
+            border-radius: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* 圆盘模式 → 纯圆形预览（缩小，避免圆板占满面板） */
+        #aperture-preview.shape-circle {
+            border-radius: 50%;
+            transform: scale(0.45);
+        }
+
+        #aperture-preview svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .col {
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #e0e0e0;
+            border-radius: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 光强曲线面板的固定标签 */
+        .intensity-label {
+            position: absolute;
+            top: 8px;
+            left: 12px;
+            font-size: 20px;
+            color: #333;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        #pattern-col {
+            background: #000;
+            flex: 1 1 0;
+            aspect-ratio: 1;
+            min-width: 0;
+            min-height: 0;
+            border-radius: 0;
+        }
+
+        #intensity-col {
+            flex: 1;
+            min-height: 0;
+        }
+
+        #interference-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        #intensity-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* 右侧控制页 */
+        #control-page {
+            width: 410px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 24px;
+        }
+
+        .card {
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            /* 底部留出更大间隙，滑块钮不贴卡片下边缘 */
+            padding: 15px 15px 30px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e0e0e0;
+        }
+
+        .control-section {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* 标题行：标题居左、数值（蓝色）居右 */
+        .param-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .param-head h3 {
+            margin: 0;
+        }
+
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .slider-container label {
+            color: #666;
+        }
+
+        /* 滑动条：加高轨道 + 白色方形摩擦纹滑块（参考光的折射课件） */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 14px;
+            border-radius: 7px;
+            background: #ddd;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 2px;
+            border: 2px solid #7a7a7a;
+            background-color: #fff;
+            background-image:
+                linear-gradient(to right, #6f6f6f 0 2px, transparent 2px),
+                linear-gradient(to right, #6f6f6f 0 2px, transparent 2px);
+            background-size: 2px 14px, 2px 14px;
+            background-position: 8px 50%, 14px 50%;
+            background-repeat: no-repeat;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 28px;
+            height: 28px;
+            border-radius: 2px;
+            border: 2px solid #7a7a7a;
+            background-color: #fff;
+            background-image:
+                linear-gradient(to right, #6f6f6f 0 2px, transparent 2px),
+                linear-gradient(to right, #6f6f6f 0 2px, transparent 2px);
+            background-size: 2px 14px, 2px 14px;
+            background-position: 8px 50%, 14px 50%;
+            background-repeat: no-repeat;
+            cursor: pointer;
+        }
+
+        .value-display {
+            color: #2563eb;
+            font-weight: 600;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .value-display .unit {
+            color: #999;
+            font-weight: 400;
+        }
+
+        .info {
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 6px;
+            color: #666;
+        }
+
+        /* 按钮容器 */
+        .button-container {
+            display: flex;
+            width: 100%;
+            gap: 10px;
+        }
+
+        /* 按钮样式 */
+        .control-button {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 20px;
+            font-size: 28px;
+            font-weight: 500;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: white;
+        }
+
+        /* 解法切换按钮（精确解/近似解），选中态为蓝色 */
+        .btn-mode {
+            background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%);
+            box-shadow: 0 2px 8px rgba(100, 116, 139, 0.3);
+        }
+
+        .btn-mode.active {
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+        }
+
+        /* 白光模式下波长滑块不适用，整卡置灰且不可拖动 */
+        .card.disabled {
+            opacity: 0.45;
+        }
+
+        .card.disabled input[type="range"] {
+            cursor: not-allowed;
+        }
+
+        /* 情境切换按钮 */
+        .btn-scene {
+            font-size: 22px;
+            padding: 10px 0;
+        }
+
+        .btn-mode:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* 右下角说明文档图标 */
+        .menu-link {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: #005c8b;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            text-decoration: none;
+        }
+
+        .menu-link:hover {
+            background: #0077a8;
+            transform: scale(1.1);
+        }
+
+        .menu-link svg {
+            width: 30px;
+            height: 30px;
+        }
+    input[type="range"]{touch-action:none}</style>
+<script>
+(()=>{let last=0,target;
+document.addEventListener("wheel",e=>{
+ const t=e.target;
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
+ e.preventDefault();
+ if(t===target&&performance.now()-last<65)return;
+ target=t;last=performance.now();
+ const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
+ if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
+ else if(sign>0)t.stepUp(n);else t.stepDown(n);
+ if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
+},{passive:false});
+})();
+</script></head>
+
+<body>
+    <!-- 可自定义尺寸的容器 -->
+    <div id="app-container">
+        <div id="app">
+            <div id="main-container">
+                <!-- 左侧内容页 -->
+                <div id="content-page">
+                    <!-- 上排：实验装置示意（激光器 → 障碍物 → 光屏） -->
+                    <div id="setup-row">
+                        <svg id="setup-svg" viewBox="0 0 1812 330">
+                            <defs>
+                                <!-- 激光器（附件 SVG）渐变 -->
+                                <linearGradient x1="1778" y1="1264" x2="1802" y2="1264" gradientUnits="userSpaceOnUse"
+                                    spreadMethod="reflect" id="fill0">
+                                    <stop offset="0" stop-color="#337B91" />
+                                    <stop offset="0.08" stop-color="#337B91" />
+                                    <stop offset="0.35" stop-color="#4A9AB1" />
+                                    <stop offset="0.69" stop-color="#4491A8" />
+                                    <stop offset="0.95" stop-color="#337B91" />
+                                    <stop offset="1" stop-color="#337B91" />
+                                </linearGradient>
+                                <radialGradient cx="63731" cy="63731" r="90129.2" fx="63731" fy="63731"
+                                    gradientUnits="userSpaceOnUse" spreadMethod="pad" id="fill1"
+                                    gradientTransform="matrix(0.000360892 0 0 0.000360892 1767 1164)">
+                                    <stop offset="0" stop-color="#65B8D1" />
+                                    <stop offset="0.29" stop-color="#65B8D1" />
+                                    <stop offset="1" stop-color="#4491A8" />
+                                </radialGradient>
+                                <linearGradient x1="183" y1="30.4999" x2="0" y2="30.4999" gradientUnits="userSpaceOnUse"
+                                    spreadMethod="reflect" id="fill2">
+                                    <stop offset="0" stop-color="#FFFFFF" />
+                                    <stop offset="0.05505" stop-color="#FFFFFF" />
+                                    <stop offset="0.66" stop-color="#65B8D1" />
+                                    <stop offset="1" stop-color="#4491A8" />
+                                </linearGradient>
+                                <linearGradient x1="1778.5" y1="1107.5" x2="1683.5" y2="1107.5"
+                                    gradientUnits="userSpaceOnUse" spreadMethod="reflect" id="fill3">
+                                    <stop offset="0" stop-color="#FFFFFF" />
+                                    <stop offset="0.05505" stop-color="#FFFFFF" />
+                                    <stop offset="0.66" stop-color="#65B8D1" />
+                                    <stop offset="1" stop-color="#4491A8" />
+                                </linearGradient>
+                                <!-- 平行光束 -->
+                                <linearGradient id="beamCore" x1="0" y1="0" x2="0" y2="1">
+                                    <stop id="bc0" offset="0" stop-color="#00b400" />
+                                    <stop id="bc1" offset="0.5" stop-color="#7dff7d" />
+                                    <stop id="bc2" offset="1" stop-color="#00b400" />
+                                </linearGradient>
+                                <linearGradient id="beamHalo" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0" stop-color="#00ff00" stop-opacity="0" />
+                                    <stop id="bh1" offset="0.5" stop-color="#00ff00" stop-opacity="0.35" />
+                                    <stop offset="1" stop-color="#00ff00" stop-opacity="0" />
+                                </linearGradient>
+                                <!-- 衍射发散光束：越远越淡 -->
+                                <linearGradient id="spreadFade" x1="0" y1="0" x2="1" y2="0">
+                                    <stop id="sf0" offset="0" stop-color="#39ff39" stop-opacity="0.9" />
+                                    <stop id="sf1" offset="1" stop-color="#00ff00" stop-opacity="0.1" />
+                                </linearGradient>
+                                <!-- 屏上图样辉光 -->
+                                <radialGradient id="screenGlow">
+                                    <stop offset="0" stop-color="#eaffea" stop-opacity="0.95" />
+                                    <stop id="sg1" offset="0.4" stop-color="#3cff3c" stop-opacity="0.55" />
+                                    <stop id="sg2" offset="1" stop-color="#00c800" stop-opacity="0" />
+                                </radialGradient>
+                                <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+                                    <feGaussianBlur stdDeviation="2.5" />
+                                </filter>
+                                <filter id="soft2" x="-60%" y="-60%" width="220%" height="220%">
+                                    <feGaussianBlur stdDeviation="6" />
+                                </filter>
+                                <!-- 挡板开孔掩膜（白=挡板，黑=开孔） -->
+                                <mask id="slitHole">
+                                    <polygon points="696,102 716,92 716,238 696,228" fill="#ffffff" />
+                                    <rect x="702" y="150" width="7" height="30" fill="#000000" />
+                                </mask>
+                                <mask id="apertureHole">
+                                    <polygon points="696,102 716,92 716,238 696,228" fill="#ffffff" />
+                                    <circle cx="706" cy="165" r="10" fill="#000000" />
+                                </mask>
+                                <mask id="triangleHole">
+                                    <polygon points="696,102 716,92 716,238 696,228" fill="#ffffff" />
+                                    <polygon points="706,154 715,173 697,173" fill="#000000" />
+                                </mask>
+                                <mask id="rectHole">
+                                    <polygon points="696,102 716,92 716,238 696,228" fill="#ffffff" />
+                                    <rect x="696" y="157" width="20" height="16" fill="#000000" />
+                                </mask>
+                            </defs>
+
+                            <!-- 衍射发散光束 -->
+                            <g>
+                                <polygon id="spread-outer" points="1379,162 1379,168 1715,250 1715,80" fill="url(#spreadFade)"
+                                    opacity="0.45" filter="url(#soft2)" />
+                                <polygon id="spread-mid" points="1379,163 1379,167 1715,218 1715,112" fill="url(#spreadFade)"
+                                    opacity="0.7" filter="url(#soft)" />
+                                <polygon id="spread-core" points="1379,164 1379,166 1715,184 1715,146" fill="url(#spreadFade)"
+                                    opacity="0.9" />
+                            </g>
+
+                            <!-- 层级：右侧发散光束 → 缝屏 → 左侧入射光束。 -->
+                            <g id="setup-slit-plane">
+                                <g id="setup-opening" transform="translate(-100 -100)"></g>
+                                <rect id="setup-slit-board" x="-100" y="-100" width="200" height="200"
+                                    fill="#101214" stroke="#363a3e" stroke-width="1.5" mask="url(#live-aperture-mask)" />
+                                <g id="setup-disk-shape" transform="translate(-100 -100)"></g>
+                            </g>
+
+                            <!-- 平行激光束（绘制在激光器下层，左端被机身遮挡） -->
+                            <rect id="beam-halo" x="150" y="138" width="1215" height="54" fill="url(#beamHalo)" />
+                            <rect id="beam-core" x="150" y="150" width="1215" height="30" fill="url(#beamCore)" />
+
+                            <!-- 激光器（附件 SVG，机身右端为出光口） -->
+                            <g transform="translate(29 134.13) scale(0.98)">
+                                <g transform="translate(-1682 -1076)">
+                                    <path
+                                        d="M0 23C6.83076 15.3334 9.32709 7.66668 11.2042 0L84.7957 0C86.6728 8.28033 90.4076 15.3334 95.9999 23L0 23Z"
+                                        stroke="#4F8294" stroke-width="3.4375" stroke-miterlimit="8" fill="#1A3E4E"
+                                        fill-rule="evenodd" transform="matrix(1 0 0 -1 1743.5 1161.5)" />
+                                    <rect x="1773" y="1200" width="34" height="32" stroke="#4F8294" stroke-width="2.29167"
+                                        stroke-miterlimit="8" fill="#4295AD" />
+                                    <rect x="1776.5" y="1161.5" width="27.9999" height="16.9999" stroke="#4F8294"
+                                        stroke-width="3.4375" stroke-miterlimit="8" fill="#275769" />
+                                    <rect x="1778" y="1232" width="24.0001" height="63.9999" stroke="#4F8294"
+                                        stroke-width="2.29167" stroke-miterlimit="8" fill="url(#fill0)" />
+                                    <path
+                                        d="M1767 1187C1767 1174.3 1777.3 1164 1790 1164 1802.7 1164 1813 1174.3 1813 1187 1813 1199.7 1802.7 1210 1790 1210 1777.3 1210 1767 1199.7 1767 1187Z"
+                                        stroke="#2593AE" stroke-width="2.29167" stroke-miterlimit="8" fill="url(#fill1)"
+                                        fill-rule="evenodd" />
+                                    <path
+                                        d="M1782.5 1187.5C1782.5 1183.08 1786.08 1179.5 1790.5 1179.5 1794.92 1179.5 1798.5 1183.08 1798.5 1187.5 1798.5 1191.92 1794.92 1195.5 1790.5 1195.5 1786.08 1195.5 1782.5 1191.92 1782.5 1187.5Z"
+                                        stroke="#388196" stroke-width="3.4375" stroke-miterlimit="8" fill="#2593AE"
+                                        fill-rule="evenodd" />
+                                    <path d="M0 60.9998 183 60.9998C161.847 45.9117 152.968 25.5784 145.842 0L0 0 0 60.9998Z"
+                                        stroke="#4F8294" stroke-width="3.4375" stroke-miterlimit="8" fill="url(#fill2)"
+                                        fill-rule="evenodd" transform="matrix(1 0 0 -1 1778.5 1138.5)" />
+                                    <rect x="1683.5" y="1077.5" width="95.0002" height="59.9998" stroke="#4F8294"
+                                        stroke-width="3.4375" stroke-miterlimit="8" fill="url(#fill3)" />
+                                    <path d="M1709.5 1099.5C1708.44 1105.17 1708.03 1111.11 1709.23 1116.5" stroke="#3C7B91"
+                                        stroke-width="3.4375" stroke-miterlimit="8" fill="none" fill-rule="evenodd" />
+                                    <path d="M1722.47 1097.5C1721.01 1103.26 1721.35 1113.6 1722.5 1118.5" stroke="#3C7B91"
+                                        stroke-width="3.4375" stroke-miterlimit="8" fill="none" fill-rule="evenodd" />
+                                    <path d="M1735.44 1097.5C1732.51 1103.26 1733.2 1113.6 1735.5 1118.5" stroke="#3C7B91"
+                                        stroke-width="3.4375" stroke-miterlimit="8" fill="none" fill-rule="evenodd" />
+                                    <path d="M1747.47 1097.5C1746.01 1103.26 1746.35 1113.6 1747.5 1118.5" stroke="#3C7B91"
+                                        stroke-width="3.4375" stroke-miterlimit="8" fill="none" fill-rule="evenodd" />
+                                </g>
+                            </g>
+
+                            <!-- 两块平行屏共用同一正交投影，正面坐标中的边保持平行。 -->
+                            <defs>
+                                <mask id="live-aperture-mask" maskUnits="userSpaceOnUse" x="-102" y="-102" width="204" height="204">
+                                    <rect x="-100" y="-100" width="200" height="200" fill="white" />
+                                    <g id="setup-hole-mask" transform="translate(-100 -100)"></g>
+                                </mask>
+                            </defs>
+                            <g id="setup-screen-plane">
+                                <rect id="screen-plate" x="-112" y="-112" width="224" height="224" fill="#030403" />
+                                <image id="setup-screen-pattern" x="-110" y="-110" width="220" height="220" preserveAspectRatio="none" />
+                                <rect x="-112" y="-112" width="224" height="224" fill="none" stroke="#454a47" stroke-width="2" />
+                            </g>
+                            <!-- 模式状态节点；孔形与屏幕图样统一由实时模型绘制。 -->
+                            <g id="setup-single"></g>
+                            <g id="setup-aperture" style="display:none"></g>
+                            <g id="setup-disk" style="display:none"></g>
+                            <g id="setup-triangle" style="display:none"></g>
+                            <g id="setup-rect" style="display:none"></g>
+                        </svg>
+                    </div>
+
+                    <!-- 下排：左侧孔形图标按钮 + 中间黑色孔形预览 + 右侧衍射图样 -->
+                    <div id="bottom-row">
+                        <!-- 左侧：竖向孔形图标按钮条 -->
+                        <div id="aperture-rail">
+                            <button class="aperture-btn active" data-mode="single" title="单缝">
+                                <svg viewBox="0 0 40 40"><rect x="17" y="6" width="6" height="28" fill="#1f2937"/></svg>
+                            </button>
+                            <button class="aperture-btn" data-mode="aperture" title="圆孔">
+                                <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#1f2937"/></svg>
+                            </button>
+                            <button class="aperture-btn" data-mode="disk" title="圆盘">
+                                <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#cbd5e1"/><circle cx="20" cy="20" r="10" fill="#475569"/></svg>
+                            </button>
+                            <button class="aperture-btn" data-mode="triangle" title="三角形孔">
+                                <svg viewBox="0 0 40 40"><polygon points="20,6 34,34 6,34" fill="#1f2937"/></svg>
+                            </button>
+                            <button class="aperture-btn" data-mode="rect" title="矩形孔">
+                                <svg viewBox="0 0 40 40"><rect x="4" y="11" width="32" height="18" fill="#1f2937"/></svg>
+                            </button>
+                        </div>
+
+                        <!-- 中间：黑色正方形孔形预览（形状由 JS 根据滑块动态缩放） -->
+                        <div id="aperture-preview">
+                            <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
+                                <!-- 圆盘模式时此层隐藏，整个容器变为圆形 -->
+                                <g id="aperture-body">
+                                    <rect x="0" y="0" width="200" height="200" fill="#000000" />
+                                    <!-- 单缝：白色竖条 -->
+                                    <g id="ap-single">
+                                        <rect id="ap-single-shape" x="90" y="30" width="20" height="140" fill="#ffffff" />
+                                    </g>
+                                    <!-- 圆孔：白圆 -->
+                                    <g id="ap-aperture" style="display: none;">
+                                        <circle id="ap-aperture-shape" cx="100" cy="100" r="55" fill="#ffffff" />
+                                    </g>
+                                    <!-- 三角形孔 -->
+                                    <g id="ap-triangle" style="display: none;">
+                                        <polygon id="ap-triangle-shape" points="100,45 155,150 45,150" fill="#ffffff" />
+                                    </g>
+                                    <!-- 矩形孔 -->
+                                    <g id="ap-rect" style="display: none;">
+                                        <rect id="ap-rect-shape" x="50" y="70" width="100" height="60" fill="#ffffff" />
+                                    </g>
+                                </g>
+                                <!-- 圆盘模式专用：仅绘制纯黑色圆形圆盘 -->
+                                <g id="ap-disk" style="display: none;">
+                                    <circle id="ap-disk-shape" cx="100" cy="100" r="55" fill="#000" stroke="none" />
+                                </g>
+                            </svg>
+                        </div>
+
+                        <!-- 右侧：衍射图样 -->
+                        <div class="col" id="pattern-col">
+                            <canvas id="interference-canvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧控制页 -->
+                <div id="control-page">
+                    <!-- 波长控制 -->
+                    <div class="card">
+                        <div class="control-section">
+                            <div class="param-head">
+                                <h3>光的波长</h3>
+                                <div class="value-display">
+                                    <span id="wavelengthValue">550</span> <span class="unit">nm</span>
+                                </div>
+                            </div>
+                            <div class="slider-container">
+                                <input type="range" class="spectrum-slider" id="wavelengthSlider" min="380" max="780" value="550" step="10" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 单缝缝宽 / 圆孔长轴 / 圆盘直径 / 矩形长度 / 三角形底边长 控制 -->
+                    <div class="card">
+                        <div class="control-section">
+                            <div class="param-head">
+                                <h3 id="sizeLabel">单缝缝宽</h3>
+                                <div class="value-display">
+                                    <span id="slitWidthValue">0.5</span> <span class="unit">mm</span>
+                                </div>
+                            </div>
+                            <div class="slider-container">
+                                <input type="range" id="slitWidthSlider" min="0.1" max="1" value="0.5" step="0.05" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 矩形孔专用：高度滑块（默认正方形，仅在矩形模式下显示） -->
+                    <div class="card" id="rectHeightCard" style="display: none;">
+                        <div class="control-section">
+                            <div class="param-head">
+                                <h3>矩形高度</h3>
+                                <div class="value-display">
+                                    <span id="rectHeightValue">1.0</span> <span class="unit">mm</span>
+                                </div>
+                            </div>
+                            <div class="slider-container">
+                                <input type="range" id="rectHeightSlider" min="0.1" max="3" value="1.0" step="0.05" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 圆孔专用：短轴滑块（控制椭圆程度；短轴=长轴 时为正圆，仅在圆孔模式下显示） -->
+                    <div class="card" id="apertureShortCard" style="display: none;">
+                        <div class="control-section">
+                            <div class="param-head">
+                                <h3>圆孔短轴</h3>
+                                <div class="value-display">
+                                    <span id="apertureShortValue">0.5</span> <span class="unit">mm</span>
+                                </div>
+                            </div>
+                            <div class="slider-container">
+                                <input type="range" id="apertureShortSlider" min="0.1" max="3" value="0.5" step="0.05" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 三角形孔专用：高度滑块（仅在三角形模式下显示） -->
+                    <div class="card" id="triangleHeightCard" style="display: none;">
+                        <div class="control-section">
+                            <div class="param-head">
+                                <h3>三角形高度</h3>
+                                <div class="value-display">
+                                    <span id="triangleHeightValue">0.8</span> <span class="unit">mm</span>
+                                </div>
+                            </div>
+                            <div class="slider-container">
+                                <input type="range" id="triangleHeightSlider" min="0.1" max="3" value="0.8" step="0.05" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 缝屏距离控制 -->
+                    <div class="card">
+                        <div class="control-section">
+                            <div class="param-head">
+                                <h3>缝屏距离</h3>
+                                <div class="value-display">
+                                    <span id="screenDistanceValue">1.0</span> <span class="unit">m</span>
+                                </div>
+                            </div>
+                            <div class="slider-container">
+                                <input type="range" id="screenDistanceSlider" min="0.1" max="5" value="1.0" step="0.1" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 光源类型切换 -->
+                    <div class="button-container" style="margin-bottom: 10px;">
+                        <button class="control-button btn-mode active" id="btnMono">单色光</button>
+                        <button class="control-button btn-mode" id="btnWhite">白光</button>
+                    </div>
+
+                    <!-- 光强曲线 -->
+                    <div class="col" id="intensity-col">
+                        <div class="intensity-label">光强分布</div>
+                        <svg id="intensity-svg" viewBox="0 0 600 300" preserveAspectRatio="none">
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右下角说明文档图标 -->
+            <a href="#" class="menu-link" title="查看说明文档">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="8" y1="13" x2="16" y2="13"></line>
+                    <line x1="8" y1="17" x2="16" y2="17"></line>
+                </svg>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const app = document.getElementById('app');
+            const appContainer = document.getElementById('app-container');
+
+            // 初始缩放
+            updateScale();
+
+            // 监听容器大小变化
+            const resizeObserver = new ResizeObserver(updateScale);
+            resizeObserver.observe(appContainer);
+
+            // 更新缩放比例和位置
+            function updateScale() {
+                const containerWidth = appContainer.clientWidth;
+                const containerHeight = appContainer.clientHeight;
+
+                // 计算缩放比例
+                const scaleX = containerWidth / 1920;
+                const scaleY = containerHeight / 1080;
+                const scale = Math.min(scaleX, scaleY);
+
+                // 计算居中偏移
+                const scaledWidth = 1920 * scale;
+                const scaledHeight = 1080 * scale;
+                const offsetX = (containerWidth - scaledWidth) / 2;
+                const offsetY = (containerHeight - scaledHeight) / 2;
+
+                // 应用变换
+                app.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+            }
+
+            // 波长到RGB颜色的映射函数
+            function wavelengthToRGB(wavelength) {
+                let r, g, b;
+
+                if (wavelength >= 380 && wavelength < 440) {
+                    // 紫色
+                    r = -(wavelength - 440) / (440 - 380);
+                    g = 0;
+                    b = 1;
+                } else if (wavelength >= 440 && wavelength < 490) {
+                    // 蓝色
+                    r = 0;
+                    g = (wavelength - 440) / (490 - 440);
+                    b = 1;
+                } else if (wavelength >= 490 && wavelength < 510) {
+                    // 青色
+                    r = 0;
+                    g = 1;
+                    b = -(wavelength - 510) / (510 - 490);
+                } else if (wavelength >= 510 && wavelength < 580) {
+                    // 绿色
+                    r = (wavelength - 510) / (580 - 510);
+                    g = 1;
+                    b = 0;
+                } else if (wavelength >= 580 && wavelength < 645) {
+                    // 黄色
+                    r = 1;
+                    g = -(wavelength - 645) / (645 - 580);
+                    b = 0;
+                } else if (wavelength >= 645 && wavelength <= 780) {
+                    // 红色
+                    r = 1;
+                    g = 0;
+                    b = 0;
+                } else {
+                    // 超出可见光谱
+                    r = 0;
+                    g = 0;
+                    b = 0;
+                }
+
+                // 调整亮度
+                let brightness;
+                if (wavelength >= 380 && wavelength < 420) {
+                    brightness = 0.3 + 0.7 * (wavelength - 380) / (420 - 380);
+                } else if (wavelength >= 420 && wavelength < 700) {
+                    brightness = 1;
+                } else if (wavelength >= 700 && wavelength <= 780) {
+                    brightness = 0.3 + 0.7 * (780 - wavelength) / (780 - 700);
+                } else {
+                    brightness = 0;
+                }
+
+                // 应用亮度
+                r = Math.floor(r * brightness * 255);
+                g = Math.floor(g * brightness * 255);
+                b = Math.floor(b * brightness * 255);
+
+                return { r, g, b };
+            }
+
+            // 物理参数
+            const params = {
+                wavelength: 550,     // 波长 (nm)
+                size: 0.5,           // 特征尺寸 (mm)：单缝缝宽 / 圆孔长轴 / 圆盘直径 / 矩形长度 / 三角形底边长
+                shortSide: 1.0,      // 矩形孔高度 (mm)（rect 模式）
+                apertureMinor: 0.5,  // 圆孔短轴 (mm)（aperture 模式，=size 时为正圆）
+                triangleHeight: 0.8, // 三角形高度 (mm)（triangle 模式）
+                screenDistance: 1.0, // 缝屏距离 (m)
+            };
+
+            // 五种衍射情境
+            const DIFF_MODES = {
+                single: {
+                    label: '单缝缝宽', field: '单缝 · 缝宽',
+                    min: 0.1, max: 1.0, step: 0.05, def: 0.5,
+                    title: '单缝衍射 (Single-Slit Diffraction)'
+                },
+                aperture: {
+                    label: '圆孔长轴', field: '圆孔 · 长轴',
+                    min: 0.1, max: 1.0, step: 0.05, def: 0.5,
+                    title: '圆孔衍射 (Circular / Elliptical Aperture)'
+                },
+                disk: {
+                    label: '圆盘直径', field: '圆盘 · 直径',
+                    min: 0.4, max: 2.0, step: 0.05, def: 1.0,
+                    title: '圆盘衍射 · 泊松亮斑 (Poisson Spot)'
+                },
+                triangle: {
+                    label: '三角形底边', field: '三角形 · 底边',
+                    min: 0.2, max: 2.0, step: 0.05, def: 0.8,
+                    title: '三角形孔衍射 (Triangular Aperture)'
+                },
+                rect: {
+                    label: '矩形长度', field: '矩形 · 长度',
+                    min: 0.1, max: 3.0, step: 0.05, def: 1.0,
+                    title: '矩形孔衍射 (Rectangular Aperture)'
+                }
+            };
+            let diffMode = 'single';
+            const modeSizes = { single: 0.5, aperture: 0.5, disk: 1.0, triangle: 0.8, rect: 1.0 };
+            // 记忆值：离开特定模式时保存，回到时恢复
+            let rectHeightMem = 1.0;
+            let apertureMinorMem = 0.5;
+            let triangleHeightMem = 0.8;
+            function formatSize(v) { return String(parseFloat(v.toFixed(2))); }
+
+            // 解法/光源状态（approx=近似解(近轴) / exact=精确解(严格计算)，自动选择，能用近似解就用近似解）
+            let solutionMode = 'approx';
+            let lightMode = 'mono';     // mono=单色光 / white=白光(全光谱)
+            let circularLUT = null;      // 圆孔/圆盘径向光强查找表（参数变化时失效重算）
+
+            // 视觉基准：图样面板竖直方向对应的视觉距离，以及 1 m 缝屏距离的像素数
+            const VISUAL_SCREEN_H = 540;  // 图样的视觉高度(px)，与版面无关
+            const VISUAL_PX_PER_M = 230;  // 缝屏距离 → 视觉像素
+
+            // 白光：等间隔采样可见光谱波长（各波长互不相干，光强相加）
+            const WHITE_WAVELENGTHS = [400, 425, 450, 475, 500, 525, 550, 575, 600, 625, 650, 675, 700];
+            // 白平衡参考：各波长颜色分量之和，使中央亮纹归一化为纯白
+            const WHITE_SUM = WHITE_WAVELENGTHS.reduce((acc, wl) => {
+                const c = wavelengthToRGB(wl);
+                acc.r += c.r; acc.g += c.g; acc.b += c.b;
+                return acc;
+            }, { r: 0, g: 0, b: 0 });
+
+            // DOM元素
+            const wavelengthSlider = document.getElementById('wavelengthSlider');
+            const wavelengthValue = document.getElementById('wavelengthValue');
+            const slitWidthSlider = document.getElementById('slitWidthSlider');
+            const slitWidthValue = document.getElementById('slitWidthValue');
+            // 矩形孔专用
+            const rectHeightCard = document.getElementById('rectHeightCard');
+            const rectHeightSlider = document.getElementById('rectHeightSlider');
+            const rectHeightValue = document.getElementById('rectHeightValue');
+            // 圆孔专用（椭圆短轴）
+            const apertureShortCard = document.getElementById('apertureShortCard');
+            const apertureShortSlider = document.getElementById('apertureShortSlider');
+            const apertureShortValue = document.getElementById('apertureShortValue');
+            // 三角形专用
+            const triangleHeightCard = document.getElementById('triangleHeightCard');
+            const triangleHeightSlider = document.getElementById('triangleHeightSlider');
+            const triangleHeightValue = document.getElementById('triangleHeightValue');
+            const screenDistanceSlider = document.getElementById('screenDistanceSlider');
+            const screenDistanceValue = document.getElementById('screenDistanceValue');
+            const interferenceCanvas = document.getElementById('interference-canvas');
+            const intensitySVG = document.getElementById('intensity-svg');
+            const sizeLabel = document.getElementById('sizeLabel');
+            const setupSingle = document.getElementById('setup-single');
+            const setupAperture = document.getElementById('setup-aperture');
+            const setupDisk = document.getElementById('setup-disk');
+            const setupTriangle = document.getElementById('setup-triangle');
+            const setupRect = document.getElementById('setup-rect');
+            // 示意图动态元素
+            const beamHaloRect = document.getElementById('beam-halo');
+            const beamCoreRect = document.getElementById('beam-core');
+            const spreadOuter = document.getElementById('spread-outer');
+            const spreadMid = document.getElementById('spread-mid');
+            const spreadCore = document.getElementById('spread-core');
+            const screenPlate = document.getElementById('screen-plate');
+            const slitParts = document.querySelectorAll('#setup-svg .slit-part');
+            const screenParts = document.querySelectorAll('#setup-svg .screen-part');
+            const patStrokes = document.querySelectorAll('#setup-svg .pat-stroke');
+            const hitDots = document.querySelectorAll('#setup-svg .hit-dot');
+            // 孔形状展示 DOM
+            const aperturePreview = document.getElementById('aperture-preview');
+            const apertureBody = document.getElementById('aperture-body');
+            const apSingle = document.getElementById('ap-single');
+            const apAperture = document.getElementById('ap-aperture');
+            const apDisk = document.getElementById('ap-disk');
+            const apTriangle = document.getElementById('ap-triangle');
+            const apRect = document.getElementById('ap-rect');
+            const apertureShapes = { single: apSingle, aperture: apAperture, disk: apDisk, triangle: apTriangle, rect: apRect };
+            // 孔形状动态尺寸元素（随滑块缩放）
+            const apSingleShape = document.getElementById('ap-single-shape');
+            let apApertureShape = document.getElementById('ap-aperture-shape');
+            const apDiskShape = document.getElementById('ap-disk-shape');
+            const apTriangleShape = document.getElementById('ap-triangle-shape');
+            const apRectShape = document.getElementById('ap-rect-shape');
+
+            const ctx = interferenceCanvas.getContext('2d');
+
+            // 图样几何：屏幕中心到边缘的视觉距离由缝屏距离决定
+            function fieldGeometry() {
+                const H = VISUAL_SCREEN_H;
+                const L = params.screenDistance * VISUAL_PX_PER_M;
+                return { H, centerY: H / 2, L };
+            }
+
+            // 单缝：屏幕上归一化位置 t(0~1) 处的光强
+            function screenIntensityAt(t, wavelength = params.wavelength) {
+                const geom = fieldGeometry();
+                const centerY = geom.centerY;
+                const a = params.size * 100; // 缝宽(px)
+                const visualLambda = wavelength * 0.01875;
+                const L = geom.L;            // 缝到屏的像素距离
+                const y = t * geom.H;
+
+                if (solutionMode === 'approx') {
+                    // 夫琅禾费近似：I = sinc²(β), β = π·a·y/(L·λ)
+                    const beta = Math.PI * a * (y - centerY) / (L * visualLambda);
+                    const s = beta === 0 ? 1 : Math.sin(beta) / beta;
+                    return s * s;
+                }
+                // 精确解：缝宽上 N 个惠更斯子波源相干叠加，振幅 ∝ 倾斜因子cosθ × 1/√r
+                const N = 48;
+                let re = 0, im = 0, re0 = 0, im0 = 0;
+                for (let i = 0; i < N; i++) {
+                    const sy = centerY - a / 2 + a * (i + 0.5) / N;
+                    const r = Math.hypot(L, y - sy);
+                    const amp = (L / r) / Math.sqrt(r);
+                    const ph = 2 * Math.PI * r / visualLambda;
+                    re += amp * Math.cos(ph);
+                    im += amp * Math.sin(ph);
+                    // 中心参考（用于归一化）
+                    const r0 = Math.hypot(L, centerY - sy);
+                    const amp0 = (L / r0) / Math.sqrt(r0);
+                    const ph0 = 2 * Math.PI * r0 / visualLambda;
+                    re0 += amp0 * Math.cos(ph0);
+                    im0 += amp0 * Math.sin(ph0);
+                }
+                return (re * re + im * im) / (re0 * re0 + im0 * im0);
+            }
+
+            // 一阶贝塞尔函数 J1(x)（Numerical Recipes 有理近似）
+            function besselJ1(x) {
+                const ax = Math.abs(x);
+                if (ax < 8) {
+                    const y = x * x;
+                    const a1 = x * (72362614232 + y * (-7895059235 + y * (242396853.1
+                        + y * (-2972611.439 + y * (15704.4826 + y * (-30.16036606))))));
+                    const a2 = 144725228442 + y * (2300535178 + y * (18583304.74
+                        + y * (99447.43394 + y * (376.9991397 + y))));
+                    return a1 / a2;
+                }
+                const z = 8 / ax;
+                const y = z * z;
+                const xx = ax - 2.356194491;
+                const a1 = 1 + y * (0.00183105 + y * (-0.00003516396496
+                    + y * (0.000002457520174 + y * (-0.000000240337019))));
+                const a2 = 0.04687499995 + y * (-0.0002002690873
+                    + y * (0.000008449199096 + y * (-0.00000088228987
+                        + y * 0.000000105787412)));
+                const ans = Math.sqrt(0.636619772 / ax) * (Math.cos(xx) * a1 - z * Math.sin(xx) * a2);
+                return x < 0 ? -ans : ans;
+            }
+
+            // 艾里斑光强：I = (2J1(x)/x)²，x = π·d·r/(λL)
+            function airyIntensity(r, lambdaPx, L, dPx) {
+                if (r < 1e-6) return 1;
+                const x = Math.PI * dPx * r / (L * lambdaPx);
+                const t = 2 * besselJ1(x) / x;
+                return t * t;
+            }
+
+            // ===== 孔径栅格 + 二维 FFT 图样引擎 =====
+            // 与参考实现一致的思路：先把孔径画进 N×N 栅格（白 = 透过率 1），做二维 FFT，
+            // 取模平方即夫琅禾费远场光强；屏幕视觉坐标 (u,v) 按 u = f·λL 换算成频率索引采样。
+            // 一次 FFT 对全部波长有效：I_λ(u) ∝ I_λ0(u·λ0/λ)，只是采样坐标按波长缩放。
+            const RASTER_N = 512;                        // 栅格边长（2 的幂，供 radix-2 FFT）
+            const RASTER_DX_MAX = 2.0;                   // 栅格步长上限（每个栅格像素对应的视觉像素）
+
+            let apertureRasterCanvas = null;
+            let fftCache = { key: '', mag: null, window: 0 };
+
+            // 栅格步长：既要装得下孔径（孔径越大需要越粗的步长），
+            // 又要让屏幕可视范围落在 FFT 的一个周期内（越近的缝屏距离需要越细的步长）
+            function currentRasterStep() {
+                // 质心居中的三角形顶点距中心为 2h/3，窗口须覆盖两倍最大偏移。
+                const extentPx = (diffMode === 'triangle'
+                    ? Math.max(params.size, 4 * params.triangleHeight / 3)
+                    : diffMode === 'rect'
+                        ? Math.max(params.size, params.shortSide)
+                        : Math.max(params.size, params.apertureMinor)) * 100;
+                const fitDx = extentPx * 1.1 / RASTER_N;              // 孔径不触边界
+                const L = params.screenDistance * VISUAL_PX_PER_M;
+                const foldDx = L * 7.5 / VISUAL_SCREEN_H;             // 最短波长(400nm)也不回卷
+                return Math.min(RASTER_DX_MAX, Math.max(fitDx, foldDx));
+            }
+
+            // 一维 radix-2 FFT（原地计算，结果 DC 在索引 0）
+            function fft1d(re, im) {
+                const n = re.length;
+                for (let i = 1, j = 0; i < n; i++) {
+                    let bit = n >> 1;
+                    for (; j & bit; bit >>= 1) j ^= bit;
+                    j ^= bit;
+                    if (i < j) {
+                        let t = re[i]; re[i] = re[j]; re[j] = t;
+                        t = im[i]; im[i] = im[j]; im[j] = t;
+                    }
+                }
+                for (let len = 2; len <= n; len <<= 1) {
+                    const ang = -2 * Math.PI / len;
+                    const wr = Math.cos(ang), wi = Math.sin(ang);
+                    const half = len >> 1;
+                    for (let i = 0; i < n; i += len) {
+                        let cr = 1, ci = 0;
+                        for (let j = 0; j < half; j++) {
+                            const ur = re[i + j], ui = im[i + j];
+                            const vr = re[i + j + half], vi = im[i + j + half];
+                            const xr = vr * cr - vi * ci;
+                            const xi = vr * ci + vi * cr;
+                            re[i + j] = ur + xr;
+                            im[i + j] = ui + xi;
+                            re[i + j + half] = ur - xr;
+                            im[i + j + half] = ui - xi;
+                            const nr = cr * wr - ci * wi;
+                            ci = cr * wi + ci * wr;
+                            cr = nr;
+                        }
+                    }
+                }
+            }
+
+            // 二维 FFT：逐行、逐列做一维 FFT（孔径为实函数，虚部初值全 0）
+            function fft2d(re, im, n) {
+                const rowRe = new Float64Array(n), rowIm = new Float64Array(n);
+                for (let y = 0; y < n; y++) {
+                    const base = y * n;
+                    for (let x = 0; x < n; x++) {
+                        rowRe[x] = re[base + x];
+                        rowIm[x] = im[base + x];
+                    }
+                    fft1d(rowRe, rowIm);
+                    for (let x = 0; x < n; x++) {
+                        re[base + x] = rowRe[x];
+                        im[base + x] = rowIm[x];
+                    }
+                }
+                const colRe = new Float64Array(n), colIm = new Float64Array(n);
+                for (let x = 0; x < n; x++) {
+                    for (let y = 0; y < n; y++) {
+                        colRe[y] = re[y * n + x];
+                        colIm[y] = im[y * n + x];
+                    }
+                    fft1d(colRe, colIm);
+                    for (let y = 0; y < n; y++) {
+                        re[y * n + x] = colRe[y];
+                        im[y * n + x] = colIm[y];
+                    }
+                }
+            }
+
+            // 需要 FFT 图样的情境：圆孔/椭圆、矩形、三角形（单缝走 1D 解析，圆盘走近场解）
+            function usesFftPattern() {
+                return diffMode === 'aperture' || diffMode === 'rect' || diffMode === 'triangle';
+            }
+
+            // 栅格缓存键：与孔径几何、栅格步长有关（波长只影响采样坐标）
+            function fftCacheKey() {
+                return [diffMode, params.size, params.shortSide,
+                    params.apertureMinor, params.triangleHeight,
+                    currentRasterStep().toFixed(4)].join('|');
+            }
+
+            // 把当前孔径以白形画进栅格（scale：视觉 px → 栅格 px）
+            function rasterizeAperture(g, n, scale) {
+                const c = n / 2;
+                g.fillStyle = '#ffffff';
+                if (diffMode === 'rect') {
+                    const w = params.size * 100 * scale;
+                    const h = params.shortSide * 100 * scale;
+                    g.fillRect(c - w / 2, c - h / 2, w, h);
+                } else if (diffMode === 'triangle') {
+                    const base = params.size * 100 * scale;
+                    const hgt = params.triangleHeight * 100 * scale;
+                    // 质心置于栅格中心：顶点朝上，底边在下
+                    g.beginPath();
+                    g.moveTo(c, c - 2 * hgt / 3);
+                    g.lineTo(c + base / 2, c + hgt / 3);
+                    g.lineTo(c - base / 2, c + hgt / 3);
+                    g.closePath();
+                    g.fill();
+                } else if (diffMode === 'aperture') {
+                    // 长轴由 size 决定，短轴由 apertureMinor 决定（两者相等即为正圆）
+                    g.beginPath();
+                    g.ellipse(c, c, params.size * 50 * scale, params.apertureMinor * 50 * scale,
+                        0, 0, Math.PI * 2);
+                    g.fill();
+                }
+            }
+
+            // 构建 |F|² 并做中心平移；按轴上 (DC) 值归一化，使中央亮纹强度 = 1
+            function buildApertureFft() {
+                const n = RASTER_N;
+                const step = currentRasterStep();          // 每个栅格像素对应的视觉像素
+                if (!apertureRasterCanvas) apertureRasterCanvas = document.createElement('canvas');
+                if (apertureRasterCanvas.width !== n) {
+                    apertureRasterCanvas.width = n;
+                    apertureRasterCanvas.height = n;
+                }
+                const g = apertureRasterCanvas.getContext('2d', { willReadFrequently: true });
+                g.fillStyle = '#000000';
+                g.fillRect(0, 0, n, n);
+                rasterizeAperture(g, n, 1 / step);
+
+                const src = g.getImageData(0, 0, n, n).data;
+                const re = new Float64Array(n * n);
+                const im = new Float64Array(n * n);
+                for (let i = 0; i < n * n; i++) re[i] = src[i * 4] / 255;  // 灰度即透过率
+                fft2d(re, im, n);
+
+                const dc2 = re[0] * re[0] + im[0] * im[0] || 1;
+                const half = n >> 1;
+                const mag = new Float32Array(n * n);
+                for (let ky = -half; ky < half; ky++) {
+                    const srcRow = ((ky + n) % n) * n;
+                    const dstRow = (ky + half) * n + half;
+                    for (let kx = -half; kx < half; kx++) {
+                        const s = srcRow + ((kx + n) % n);
+                        mag[dstRow + kx] = (re[s] * re[s] + im[s] * im[s]) / dc2;
+                    }
+                }
+                fftCache = { key: fftCacheKey(), mag, window: n * step };
+                return mag;
+            }
+
+            // 采样远场光强：u,v 为屏幕视觉坐标(px)，wavelength 为波长(nm)
+            // 频率索引 k = u·窗口宽/(L·λ)（λ 换算为视觉像素）；指数按栅格周期回卷，条纹可自然延续
+            // 调用前需保证 fftCache 已按当前孔径更新（updateGraphics 统一处理）
+            function fftIntensityAt(u, v, wavelength) {
+                const mag = fftCache.mag;
+                const n = RASTER_N, half = n >> 1;
+                const L = params.screenDistance * VISUAL_PX_PER_M;
+                const lambdaPx = wavelength * 0.01875;
+                const toIndex = fftCache.window / (L * lambdaPx);
+                const fx = u * toIndex + half;
+                const fy = v * toIndex + half;
+                const x0 = Math.floor(fx), y0 = Math.floor(fy);
+                const tx = fx - x0, ty = fy - y0;
+                const ix0 = ((x0 % n) + n) % n;
+                const ix1 = ((x0 + 1) % n + n) % n;
+                const iy0 = ((y0 % n) + n) % n;
+                const iy1 = ((y0 + 1) % n + n) % n;
+                const a = mag[iy0 * n + ix0] * (1 - tx) + mag[iy0 * n + ix1] * tx;
+                const b = mag[iy1 * n + ix0] * (1 - tx) + mag[iy1 * n + ix1] * tx;
+                return a * (1 - ty) + b * ty;
+            }
+
+            // 二维孔径在屏幕坐标 (u,v) 处的归一化光强（轴上 = 1）
+            function patternIntensityAt(u, v, wavelength = params.wavelength) {
+                // 有限矩形始终保留两个方向的衍射，不按长宽比替换为无限长单缝。
+                return fftIntensityAt(u, v, wavelength);
+            }
+
+            // 圆盘采用平面波照明、标量近轴菲涅耳积分；所有传播参数统一为 mm。
+            // 固定观察面比例：540 个视觉像素对应 5.4 mm，不改变菲涅耳数。
+            const DISK_MM_PER_PX = 0.01;
+            const CIRC_MAX_R = 600;
+            let circularCacheKey = '';
+
+            // J0 的双精度有理/渐近近似（Numerical Recipes），用于轴对称汉克尔积分。
+            function besselJ0(x) {
+                const ax = Math.abs(x);
+                if (ax < 8) {
+                    const y = x * x;
+                    const num = 57568490574 + y * (-13362590354 + y * (651619640.7
+                        + y * (-11214424.18 + y * (77392.33017 + y * -184.9052456))));
+                    const den = 57568490411 + y * (1029532985 + y * (9494680.718
+                        + y * (59272.64853 + y * (267.8532712 + y))));
+                    return num / den;
+                }
+                const z = 8 / ax, y = z * z, phase = ax - 0.785398164;
+                const a = 1 + y * (-0.001098628627 + y * (0.00002734510407
+                    + y * (-0.000002073370639 + y * 0.0000002093887211)));
+                const b = -0.01562499995 + y * (0.0001430488765
+                    + y * (-0.000006911147651 + y * (0.0000007621095161 - y * 0.0000000934945152)));
+                return Math.sqrt(0.636619772 / ax) * (Math.cos(phase) * a - z * Math.sin(phase) * b);
+            }
+
+            // 分段 16 点 Gauss-Legendre；按最大相位变化选择分段数，避免固定少量源点混叠。
+            function diskQuadrature(radiusMm, wavelengthMm, distanceMm, maxRadiusMm) {
+                const nodes = [0.09501250983763744, 0.2816035507792589, 0.4580167776572274,
+                    0.6178762444026438, 0.755404408355003, 0.8656312023878318,
+                    0.9445750230732326, 0.9894009349916499];
+                const weights = [0.1894506104550685, 0.1826034150449236, 0.16915651939500254,
+                    0.14959598881657673, 0.12462897125553387, 0.09515851168249278,
+                    0.06225352393864789, 0.027152459411754095];
+                const q = Math.PI / (wavelengthMm * distanceMm);
+                const panels = Math.max(1, Math.ceil((2 * q * radiusMm * radiusMm
+                    + 2 * q * radiusMm * maxRadiusMm) / 8));
+                const samples = [];
+                for (let panel = 0; panel < panels; panel++) {
+                    for (let j = 0; j < nodes.length; j++) {
+                        for (const sign of [-1, 1]) {
+                            const rho = radiusMm * (panel + (1 + sign * nodes[j]) / 2) / panels;
+                            const weight = radiusMm * weights[j] / (2 * panels) * rho;
+                            const phase = q * rho * rho;
+                            samples.push({ rho, re: weight * Math.cos(phase), im: weight * Math.sin(phase) });
+                        }
+                    }
+                }
+                return { q, samples };
+            }
+
+            function diskIntensityAtRadius(rMm, quadrature) {
+                const { q, samples } = quadrature;
+                let re = 0, im = 0;
+                for (const s of samples) {
+                    const j0 = besselJ0(2 * q * rMm * s.rho);
+                    re += s.re * j0;
+                    im += s.im * j0;
+                }
+                // U孔 = (2q/i) exp(i q r²) ∫ρ exp(i q ρ²) J0(2q rρ)dρ。
+                // 参考平面波已除去公共 exp(ikz)，因此 U圆盘 = 1 - U孔。
+                const phase = q * rMm * rMm;
+                const apertureRe = 2 * q * (re * Math.sin(phase) + im * Math.cos(phase));
+                const apertureIm = 2 * q * (-re * Math.cos(phase) + im * Math.sin(phase));
+                return (1 - apertureRe) ** 2 + apertureIm ** 2;
+            }
+
+            // 平滑曝光压缩保留 I>1 的环纹层次；不裁切计算出的物理强度。
+            function diskDisplayNorm(v) {
+                const value = Math.max(0, v);
+                return Math.pow(value / (value + 0.25), 0.6);
+            }
+
+            // 显示亮度映射：人眼对亮度近似对数响应，压缩动态范围后次级亮纹才可见。
+            // 仅用于图样着色；光强曲线仍使用物理（线性）强度。
+            const DISPLAY_GAMMA = 0.4;
+            function displayNorm(v) {
+                return Math.pow(Math.max(0, Math.min(1, v)), DISPLAY_GAMMA);
+            }
+
+            function buildCircularLUT() {
+                if (diffMode !== 'disk') {
+                    circularLUT = null;
+                    circularCacheKey = '';
+                    return;
+                }
+                const key = [params.size, params.screenDistance, lightMode,
+                    lightMode === 'mono' ? params.wavelength : 'spectrum'].join('|');
+                if (circularLUT && circularCacheKey === key) return;
+                const radiusMm = params.size / 2;
+                const distanceMm = params.screenDistance * 1000;
+                const n = 1201;
+                const dr = CIRC_MAX_R / (n - 1);
+                const wavelengths = lightMode === 'mono' ? [params.wavelength] : WHITE_WAVELENGTHS;
+                const profiles = wavelengths.map(wl => {
+                    const quadrature = diskQuadrature(radiusMm, wl * 1e-6, distanceMm,
+                        CIRC_MAX_R * DISK_MM_PER_PX);
+                    const out = new Float64Array(n);
+                    for (let i = 0; i < n; i++) {
+                        out[i] = diskIntensityAtRadius(i * dr * DISK_MM_PER_PX, quadrature);
+                    }
+                    return out;
+                });
+                circularCacheKey = key;
+
+                if (lightMode === 'mono') {
+                    circularLUT = { n, dr, mono: profiles[0] };
+                } else {
+                    const R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n), I = new Float32Array(n);
+                    for (let i = 0; i < n; i++) {
+                        let r = 0, g = 0, b = 0, sum = 0;
+                        for (let j = 0; j < wavelengths.length; j++) {
+                            const Ij = profiles[j][i];
+                            const c = wavelengthToRGB(wavelengths[j]);
+                            r += c.r * Ij;
+                            g += c.g * Ij;
+                            b += c.b * Ij;
+                            sum += Ij;
+                        }
+                        R[i] = 255 * diskDisplayNorm(r / WHITE_SUM.r);
+                        G[i] = 255 * diskDisplayNorm(g / WHITE_SUM.g);
+                        B[i] = 255 * diskDisplayNorm(b / WHITE_SUM.b);
+                        I[i] = sum / wavelengths.length;
+                    }
+                    circularLUT = { n, dr, R, G, B, I };
+                }
+            }
+
+            // 半径 r(px) 处的显示颜色（线性插值查表）
+            function circularColorAtRadius(r) {
+                const lut = circularLUT;
+                if (!lut) return { r: 0, g: 0, b: 0, intensity: 0 };
+                const pos = Math.min(lut.n - 1.001, Math.max(0, r / lut.dr));
+                const i0 = Math.floor(pos);
+                const f = pos - i0;
+                const i1 = Math.min(i0 + 1, lut.n - 1);
+                if (lut.mono) {
+                    const I = lut.mono[i0] * (1 - f) + lut.mono[i1] * f;
+                    const c = wavelengthToRGB(params.wavelength);
+                    const level = diskDisplayNorm(I);
+                    return { r: c.r * level, g: c.g * level, b: c.b * level, intensity: I };
+                }
+                return {
+                    r: lut.R[i0] * (1 - f) + lut.R[i1] * f,
+                    g: lut.G[i0] * (1 - f) + lut.G[i1] * f,
+                    b: lut.B[i0] * (1 - f) + lut.B[i1] * f,
+                    intensity: lut.I[i0] * (1 - f) + lut.I[i1] * f
+                };
+            }
+
+            // 屏幕归一化位置 t 处的显示颜色
+            // 单色光：该波长颜色 × 光强；白光：各波长强度加权叠加（不同波长互不相干），
+            // 白平衡使中央亮纹呈纯白，两侧因各色条纹宽度不同而展开成彩色
+            function screenColorAt(t) {
+                // 圆孔/圆盘：图案圆对称，屏幕上的位置 t 只决定到中心的距离
+                if (diffMode !== 'single') {
+                    return circularColorAtRadius(Math.abs(t - 0.5) * VISUAL_SCREEN_H);
+                }
+                if (lightMode === 'mono') {
+                    const c = wavelengthToRGB(params.wavelength);
+                    const intensity = screenIntensityAt(t);
+                    const level = displayNorm(intensity);
+                    return { r: c.r * level, g: c.g * level, b: c.b * level, intensity };
+                }
+                let r = 0, g = 0, b = 0, intensity = 0;
+                for (const wl of WHITE_WAVELENGTHS) {
+                    const Ii = screenIntensityAt(t, wl);
+                    const c = wavelengthToRGB(wl);
+                    r += c.r * Ii;
+                    g += c.g * Ii;
+                    b += c.b * Ii;
+                    intensity += Ii;
+                }
+                // 线性光强 → 显示亮度（gamma 压缩，暗纹彩色部分才看得清）
+                return {
+                    r: 255 * displayNorm(r / WHITE_SUM.r),
+                    g: 255 * displayNorm(g / WHITE_SUM.g),
+                    b: 255 * displayNorm(b / WHITE_SUM.b),
+                    intensity: intensity / WHITE_WAVELENGTHS.length
+                };
+            }
+
+            // 更新图形
+            // 孔形预览：随 size 滑块动态缩放白色/黑色形状（保持形状几何，仅按相对大小等比缩放）
+            // 所有形状以 200×200 viewBox 为基准，特征尺寸 s∈[0,1] 表示占画面比例
+            function updateAperturePreviewSize() {
+                const cfg = DIFF_MODES[diffMode];
+                const rel = (params.size - cfg.min) / (cfg.max - cfg.min);  // 0~1
+                const s = 0.35 + 0.5 * rel;  // 0.35~0.85 可视比例
+                const shapeScale = 0.7; // 仅缩小示意图，缝屏复制同一几何。
+
+                if (diffMode === 'single') {
+                    // 单缝宽度减半，长度保持不变。
+                    const w = (8 + 34 * s) / 3;         // 缝宽 px
+                    const h = 140 * 2 / 3;
+                    apSingleShape.setAttribute('x', 100 - w / 2);
+                    apSingleShape.setAttribute('y', 100 - h / 2);
+                    apSingleShape.setAttribute('width', w);
+                    apSingleShape.setAttribute('height', h);
+                } else if (diffMode === 'aperture') {
+                    // 使用真实轴比；纵轴更长时整体缩小，使两个方向都能容纳在预览内。
+                    const radius = (22 + 50 * s) * 2 / 3 * shapeScale;
+                    const maxAxis = Math.max(params.size, params.apertureMinor);
+                    const rx = radius * params.size / maxAxis;
+                    const ry = radius * params.apertureMinor / maxAxis;
+                    const isEllipseNow = Math.abs(rx - ry) > 1e-6;
+                    const isCircleNode = apApertureShape.tagName.toLowerCase() === 'circle';
+                    if (!isEllipseNow) {
+                        if (isCircleNode) {
+                            apApertureShape.setAttribute('r', rx);
+                        } else {
+                            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                            circle.id = apApertureShape.id;
+                            circle.setAttribute('cx', 100);
+                            circle.setAttribute('cy', 100);
+                            circle.setAttribute('r', rx);
+                            circle.setAttribute('fill', '#ffffff');
+                            apApertureShape.replaceWith(circle);
+                            apApertureShape = circle;
+                        }
+                    } else {
+                        if (isCircleNode) {
+                            const ellipse = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+                            ellipse.id = apApertureShape.id;
+                            ellipse.setAttribute('cx', 100);
+                            ellipse.setAttribute('cy', 100);
+                            ellipse.setAttribute('rx', rx);
+                            ellipse.setAttribute('ry', ry);
+                            ellipse.setAttribute('fill', '#ffffff');
+                            apApertureShape.replaceWith(ellipse);
+                            apApertureShape = ellipse;
+                        } else {
+                            apApertureShape.setAttribute('rx', rx);
+                            apApertureShape.setAttribute('ry', ry);
+                        }
+                    }
+                } else if (diffMode === 'disk') {
+                    // 圆盘：直径缩放（整体缩小 1/3，圆盘另有面板缩放）
+                    const r = (22 + 50 * s) * 2 / 3 * shapeScale;
+                    apDiskShape.setAttribute('r', r);
+                } else if (diffMode === 'triangle') {
+                    // 三角形：底边 = params.size，高度 = params.triangleHeight
+                    const baseNorm = (params.size - 0.2) / (2.0 - 0.2);
+                    const heightNorm = (params.triangleHeight - 0.1) / (3.0 - 0.1);
+                    const basePx = (40 + 95 * Math.min(1, Math.max(0, baseNorm))) * 2 / 3 * shapeScale;  // 底边宽度
+                    const heightPx = (30 + 130 * Math.min(1, Math.max(0, heightNorm))) * 2 / 3 * shapeScale; // 三角形高度
+                    // 以质心为原点：顶点朝上
+                    const topY = 100 - heightPx * 2 / 3;
+                    const botY = 100 + heightPx / 3;
+                    const leftX = 100 - basePx / 2;
+                    const rightX = 100 + basePx / 2;
+                    apTriangleShape.setAttribute('points',
+                        `100,${topY} ${rightX},${botY} ${leftX},${botY}`);
+                } else if (diffMode === 'rect') {
+                    // 矩形：长边(width)由 params.size 控制，短边(height)由 params.shortSide 独立控制
+                    // 长边归一化 relL，短边归一化 relS（各自 max=3.0mm 归一化）
+                    const relL = Math.min(1, Math.max(0, (params.size - 0.1) / (3.0 - 0.1)));
+                    const relS = Math.min(1, Math.max(0, (params.shortSide - 0.1) / (3.0 - 0.1)));
+                    const w = (30 + 125 * relL) * 2 / 3 * shapeScale;   // 长边 px
+                    const h = (30 + 125 * relS) * 2 / 3 * shapeScale;   // 短边 px
+                    apRectShape.setAttribute('x', 100 - w / 2);
+                    apRectShape.setAttribute('y', 100 - h / 2);
+                    apRectShape.setAttribute('width', w);
+                    apRectShape.setAttribute('height', h);
+                }
+            }
+
+            function updateGraphics() {
+                // 二维孔径：几何变化时才重建栅格 FFT（波长/缝屏距离只改变采样坐标）
+                if (usesFftPattern() && (!fftCache.mag || fftCache.key !== fftCacheKey())) {
+                    buildApertureFft();
+                }
+                buildCircularLUT();      // 圆孔/圆盘径向光强查找表（单缝情境下为空）
+                drawInterferencePattern();
+                drawIntensityCurve();
+                updateAperturePreviewSize();
+                updateSetupDiagram();
+            }
+
+            // 示意图：光屏固定在右侧不动，缝屏距离改变时只移动挡板（缝）
+            const SCREEN_X = 1635;
+            const SCREEN_Y = 165;
+            // 固定的仿射投影：横轴略向下，竖边平行；两屏朝向一致。
+            const PLANE_A = 0.82, PLANE_B = 0.18, PLANE_D = 0.96;
+            function updateSetupGeometry() {
+                const gap = 420 + 140 * params.screenDistance;
+                const slitX = SCREEN_X - gap;
+                document.getElementById('setup-slit-plane').setAttribute('transform',
+                    `matrix(${PLANE_A} ${PLANE_B} 0 ${PLANE_D} ${slitX} ${SCREEN_Y})`);
+                document.getElementById('setup-screen-plane').setAttribute('transform',
+                    `matrix(${PLANE_A} ${PLANE_B} 0 ${PLANE_D} ${SCREEN_X} ${SCREEN_Y})`);
+
+                // 从当前预览复制几何，孔径尺寸和轴比保持同步，不再使用固定孔形。
+                const source = diffMode === 'single' ? apSingleShape
+                    : diffMode === 'aperture' ? apApertureShape
+                    : diffMode === 'triangle' ? apTriangleShape
+                    : diffMode === 'rect' ? apRectShape : apDiskShape;
+                const maskGroup = document.getElementById('setup-hole-mask');
+                const opening = document.getElementById('setup-opening');
+                const diskGroup = document.getElementById('setup-disk-shape');
+                maskGroup.replaceChildren();
+                opening.replaceChildren();
+                diskGroup.replaceChildren();
+                const disk = diffMode === 'disk';
+                document.getElementById('setup-slit-board').style.display = disk ? 'none' : '';
+                function copyShape(fill) {
+                    const shape = source.cloneNode(true);
+                    shape.removeAttribute('id');
+                    shape.setAttribute('fill', fill);
+                    return shape;
+                }
+                if (disk) {
+                    diskGroup.appendChild(copyShape('#101214'));
+                } else {
+                    maskGroup.appendChild(copyShape('#000'));
+                    opening.appendChild(copyShape('#ffffff'));
+                }
+
+                // 完整复用下方面板的像素，将实时图样映射到光屏所在平面。
+                document.getElementById('setup-screen-pattern').setAttribute('href', interferenceCanvas.toDataURL('image/png'));
+                const beamStart = 150;
+                beamHaloRect.setAttribute('width', Math.max(40, slitX - beamStart));
+                beamCoreRect.setAttribute('width', Math.max(40, slitX - beamStart));
+                // 发散束的末端落在光屏的上下边，绘制在两块屏后面。
+                const topX = SCREEN_X, topY = SCREEN_Y - 110 * PLANE_D;
+                const bottomY = SCREEN_Y + 110 * PLANE_D;
+                spreadOuter.setAttribute('points', `${slitX},150 ${slitX},180 ${topX},${bottomY} ${topX},${topY}`);
+                spreadMid.setAttribute('points', `${slitX},155 ${slitX},175 ${topX},${SCREEN_Y + 78} ${topX},${SCREEN_Y - 78}`);
+                spreadCore.setAttribute('points', `${slitX},160 ${slitX},170 ${topX},${SCREEN_Y + 30} ${topX},${SCREEN_Y - 30}`);
+            }
+
+            // 示意图：光束与屏上图样颜色随波长联动（白光时为近白色）
+            function mixWhite(c, t) {
+                return {
+                    r: Math.round(c.r + (255 - c.r) * t),
+                    g: Math.round(c.g + (255 - c.g) * t),
+                    b: Math.round(c.b + (255 - c.b) * t)
+                };
+            }
+            function updateSetupColor() {
+                const base = lightMode === 'white' ? { r: 235, g: 235, b: 235 }
+                    : wavelengthToRGB(params.wavelength);
+                const mid = mixWhite(base, 0.55);   // 光束亮芯
+                const soft = mixWhite(base, 0.3);   // 柔和层
+                const rgb = c => `rgb(${c.r},${c.g},${c.b})`;
+                document.getElementById('bc0').setAttribute('stop-color', rgb(base));
+                document.getElementById('bc1').setAttribute('stop-color', rgb(mid));
+                document.getElementById('bc2').setAttribute('stop-color', rgb(base));
+                document.getElementById('bh1').setAttribute('stop-color', rgb(base));
+                document.getElementById('sf0').setAttribute('stop-color', rgb(soft));
+                document.getElementById('sf1').setAttribute('stop-color', rgb(base));
+                document.getElementById('sg1').setAttribute('stop-color', rgb(soft));
+                document.getElementById('sg2').setAttribute('stop-color', rgb(base));
+                const stroke = rgb(mixWhite(base, 0.25));
+                patStrokes.forEach(el => el.setAttribute('stroke', stroke));
+                const hit = rgb(mixWhite(base, 0.85));
+                hitDots.forEach(el => el.setAttribute('fill', hit));
+            }
+
+            function updateSetupDiagram() {
+                updateSetupGeometry();
+                updateSetupColor();
+            }
+
+            // 绘制衍射图样（与上方屏幕亮纹共用同一几何，条纹数量严格对应）
+            function drawInterferencePattern() {
+                // 路由：有限二维孔径 → 栅格 + FFT；圆盘 → 近场径向解；单缝 → 1D 解析
+                if (usesFftPattern()) {
+                    drawFftPattern();
+                    return;
+                }
+                if (diffMode !== 'single') {
+                    drawCircularPattern();
+                    return;
+                }
+                const canvas = document.getElementById('interference-canvas');
+                const rect = canvas.getBoundingClientRect();
+
+                // 设置canvas的实际像素大小
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+
+                // 清空画布
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // 逐列绘制条纹：横向位置 x 映射为屏幕归一化位置 t（白光时逐列叠加全光谱）
+                for (let x = 0; x < canvas.width; x++) {
+                    const c = screenColorAt(x / canvas.width);
+                    ctx.fillStyle = `rgb(${Math.floor(c.r)}, ${Math.floor(c.g)}, ${Math.floor(c.b)})`;
+                    ctx.fillRect(x, 0, 1, canvas.height);
+                }
+            }
+
+            // 圆孔/圆盘：二维圆对称图样（艾里斑 / 泊松亮斑），逐像素按半径查表
+            function drawCircularPattern() {
+                const canvas = interferenceCanvas;
+                const rect = canvas.getBoundingClientRect();
+                const w = Math.max(1, Math.round(rect.width));
+                const h = Math.max(1, Math.round(rect.height));
+                if (canvas.width !== w || canvas.height !== h) {
+                    canvas.width = w;
+                    canvas.height = h;
+                }
+
+                const img = ctx.createImageData(w, h);
+                const data = img.data;
+                const cx = w / 2, cy = h / 2;
+                const scale = VISUAL_SCREEN_H / h; // 面板像素 → 视觉像素
+                const maxPanelR = Math.hypot(w, h) / 2;
+
+                // 颜色只与半径有关，先按 0.5px 步长算好，再逐像素索引
+                const steps = Math.ceil(maxPanelR * 2) + 1;
+                const cache = new Uint8ClampedArray(steps * 3);
+                for (let i = 0; i < steps; i++) {
+                    const c = circularColorAtRadius(i * 0.5 * scale);
+                    cache[i * 3] = c.r;
+                    cache[i * 3 + 1] = c.g;
+                    cache[i * 3 + 2] = c.b;
+                }
+
+                for (let y = 0; y < h; y++) {
+                    const dy = y - cy;
+                    for (let x = 0; x < w; x++) {
+                        const dx = x - cx;
+                        let idx = Math.round(Math.sqrt(dx * dx + dy * dy) * 2);
+                        if (idx >= steps) idx = steps - 1;
+                        const p = (y * w + x) * 4;
+                        data[p] = cache[idx * 3];
+                        data[p + 1] = cache[idx * 3 + 1];
+                        data[p + 2] = cache[idx * 3 + 2];
+                        data[p + 3] = 255;
+                    }
+                }
+                ctx.putImageData(img, 0, 0);
+            }
+
+            // 孔径栅格 + FFT 图样：离屏低分辨率渲染后放大（逐像素采样 FFT 开销较大）
+            let polygonBuffer = null;
+            function drawFftPattern() {
+                const canvas = interferenceCanvas;
+                const rect = canvas.getBoundingClientRect();
+                const w = Math.max(1, Math.round(rect.width));
+                const h = Math.max(1, Math.round(rect.height));
+                if (canvas.width !== w || canvas.height !== h) {
+                    canvas.width = w;
+                    canvas.height = h;
+                }
+
+                // 白光需叠加多个波长，采用更低的离屏分辨率
+                const maxSide = lightMode === 'mono' ? 380 : 220;
+                const scale = Math.min(1, maxSide / Math.max(w, h));
+                const rw = Math.max(1, Math.round(w * scale));
+                const rh = Math.max(1, Math.round(h * scale));
+                if (!polygonBuffer) polygonBuffer = document.createElement('canvas');
+                polygonBuffer.width = rw;
+                polygonBuffer.height = rh;
+                const bctx = polygonBuffer.getContext('2d');
+                const img = bctx.createImageData(rw, rh);
+                const data = img.data;
+
+                // 竖直方向对应 VISUAL_SCREEN_H 的视觉距离，水平方向按面板宽高比
+                const visualW = VISUAL_SCREEN_H * w / h;
+                const mono = lightMode === 'mono';
+                const monoColor = mono ? wavelengthToRGB(params.wavelength) : null;
+                const samples = mono ? null : WHITE_WAVELENGTHS.map(wl => ({ wl, c: wavelengthToRGB(wl) }));
+
+                for (let y = 0; y < rh; y++) {
+                    const v = ((y + 0.5) / rh - 0.5) * VISUAL_SCREEN_H;
+                    for (let x = 0; x < rw; x++) {
+                        const u = ((x + 0.5) / rw - 0.5) * visualW;
+                        const p = (y * rw + x) * 4;
+                        if (mono) {
+                            const level = displayNorm(patternIntensityAt(u, v));
+                            data[p] = monoColor.r * level;
+                            data[p + 1] = monoColor.g * level;
+                            data[p + 2] = monoColor.b * level;
+                        } else {
+                            let r = 0, g = 0, b = 0;
+                            for (const s of samples) {
+                                const I = patternIntensityAt(u, v, s.wl);
+                                r += s.c.r * I;
+                                g += s.c.g * I;
+                                b += s.c.b * I;
+                            }
+                            data[p] = 255 * displayNorm(r / WHITE_SUM.r);
+                            data[p + 1] = 255 * displayNorm(g / WHITE_SUM.g);
+                            data[p + 2] = 255 * displayNorm(b / WHITE_SUM.b);
+                        }
+                        data[p + 3] = 255;
+                    }
+                }
+                bctx.putImageData(img, 0, 0);
+                ctx.clearRect(0, 0, w, h);
+                ctx.drawImage(polygonBuffer, 0, 0, rw, rh, 0, 0, w, h);
+            }
+
+            // 绘制光强曲线（与屏幕亮纹共用同一几何）
+            function drawIntensityCurve() {
+                // 清空之前的曲线
+                const existingCurve = document.getElementById('intensity-curve');
+                if (existingCurve) {
+                    intensitySVG.removeChild(existingCurve);
+                }
+
+                // viewBox 高度按面板实际比例取值，曲线填满面板且不被纵向拉变形
+                const svgWidth = 600;
+                const rect = intensitySVG.getBoundingClientRect();
+                const svgHeight = rect.width ? Math.round(svgWidth * rect.height / rect.width) : 300;
+                intensitySVG.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+
+                // 创建路径
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.id = 'intensity-curve';
+
+                // 采样屏幕归一化位置 t(0~1) 的光强，逐点连成平滑曲线（无坐标轴，曲线撑满面板）
+                const N = 600;
+                const points = [];
+                const isPoly = usesFftPattern();
+                // 二维孔径取过中心的水平剖面，横向视觉范围与图样面板一致
+                const patternRect = interferenceCanvas.getBoundingClientRect();
+                const visualW = VISUAL_SCREEN_H * patternRect.width / patternRect.height;
+                let curvePeak = 1;
+                if (diffMode === 'disk' && circularLUT) {
+                    const profile = circularLUT.mono || circularLUT.I;
+                    for (const value of profile) curvePeak = Math.max(curvePeak, value);
+                }
+                for (let i = 0; i <= N; i++) {
+                    const t = i / N;
+                    let intensity;
+                    if (isPoly) {
+                        const u = (t - 0.5) * visualW;
+                        if (lightMode === 'mono') {
+                            intensity = patternIntensityAt(u, 0);
+                        } else {
+                            intensity = 0;
+                            for (const wl of WHITE_WAVELENGTHS) intensity += patternIntensityAt(u, 0, wl);
+                            intensity /= WHITE_WAVELENGTHS.length;
+                        }
+                    } else if (diffMode === 'disk') {
+                        intensity = circularColorAtRadius(Math.abs(t - 0.5) * visualW).intensity;
+                    } else {
+                        intensity = screenColorAt(t).intensity;
+                    }
+                    const svgX = t * svgWidth;
+                    const svgY = (svgHeight - 20) - intensity / curvePeak * (svgHeight - 40);
+                    points.push(`${svgX.toFixed(1)},${svgY.toFixed(1)}`);
+                }
+
+                // 设置路径
+                path.setAttribute('d', `M ${points.join(' L ')}`);
+                path.setAttribute('fill', 'none');
+
+                // 曲线颜色：单色光=该波长颜色；白光=中性深灰（全光谱叠加后无单一色相）
+                if (lightMode === 'white') {
+                    path.setAttribute('stroke', '#666');
+                } else {
+                    const baseColor = wavelengthToRGB(params.wavelength);
+                    path.setAttribute('stroke', `rgb(${baseColor.r},${baseColor.g},${baseColor.b})`);
+                }
+                path.setAttribute('stroke-width', '3');
+
+                // 添加到SVG
+                intensitySVG.appendChild(path);
+            }
+
+            // 波长滑块轨道：按可见光谱上色（紫 → 红），范围取自滑块 min/max
+            function paintSpectrumTrack(input) {
+                const min = parseFloat(input.min), max = parseFloat(input.max);
+                const stops = [];
+                for (let i = 0; i <= 100; i++) {
+                    const wl = min + (max - min) * i / 100;
+                    const c = wavelengthToRGB(wl);
+                    stops.push(`rgb(${c.r},${c.g},${c.b}) ${i}%`);
+                }
+                input.style.setProperty('background', `linear-gradient(to right, ${stops.join(',')})`, 'important');
+            }
+            paintSpectrumTrack(wavelengthSlider);
+
+            // 其余滑块：滑块左侧轨道填充为蓝色，随拖动刷新
+            const FILL_BLUE = '#2563eb';
+            function paintTrackFill(input) {
+                const min = parseFloat(input.min), max = parseFloat(input.max);
+                const pct = ((parseFloat(input.value) - min) / (max - min) * 100).toFixed(2);
+                input.style.setProperty('background', `linear-gradient(to right, ${FILL_BLUE} 0 ${pct}%, #ddd ${pct}% 100%)`, 'important');
+            }
+            document.querySelectorAll('input[type="range"]').forEach(function (input) {
+                if (input.classList.contains('spectrum-slider')) return;
+                paintTrackFill(input);
+                input.addEventListener('input', function () { paintTrackFill(input); });
+            });
+
+            // 滑块事件监听
+            wavelengthSlider.addEventListener('input', function() {
+                params.wavelength = parseFloat(this.value);
+                wavelengthValue.textContent = params.wavelength;
+                updateGraphics();
+            });
+
+            slitWidthSlider.addEventListener('input', function() {
+                params.size = parseFloat(this.value);
+                modeSizes[diffMode] = params.size;
+                slitWidthValue.textContent = formatSize(params.size);
+                updateGraphics();
+            });
+
+            // 矩形高度
+            rectHeightSlider.addEventListener('input', function() {
+                params.shortSide = parseFloat(this.value);
+                rectHeightMem = params.shortSide;
+                rectHeightValue.textContent = formatSize(params.shortSide);
+                updateGraphics();
+            });
+            // 圆孔短轴（椭圆程度）
+            apertureShortSlider.addEventListener('input', function() {
+                params.apertureMinor = parseFloat(this.value);
+                apertureMinorMem = params.apertureMinor;
+                apertureShortValue.textContent = formatSize(params.apertureMinor);
+                updateGraphics();
+            });
+            // 三角形高度
+            triangleHeightSlider.addEventListener('input', function() {
+                params.triangleHeight = parseFloat(this.value);
+                triangleHeightMem = params.triangleHeight;
+                triangleHeightValue.textContent = formatSize(params.triangleHeight);
+                updateGraphics();
+            });
+
+            screenDistanceSlider.addEventListener('input', function() {
+                params.screenDistance = parseFloat(this.value);
+                screenDistanceValue.textContent = params.screenDistance;
+                updateGraphics();
+            });
+
+            // 光源类型切换按钮（单色光/白光）
+            const btnMono = document.getElementById('btnMono');
+            const btnWhite = document.getElementById('btnWhite');
+            function setLightMode(mode) {
+                lightMode = mode;
+                btnMono.classList.toggle('active', mode === 'mono');
+                btnWhite.classList.toggle('active', mode === 'white');
+                // 白光是全光谱，波长滑块不适用 → 禁用并置灰
+                wavelengthSlider.disabled = (mode === 'white');
+                wavelengthSlider.closest('.card').classList.toggle('disabled', mode === 'white');
+                updateGraphics();
+            }
+            btnMono.addEventListener('click', () => setLightMode('mono'));
+            btnWhite.addEventListener('click', () => setLightMode('white'));
+
+            // 情境切换：左侧 aperture-btn 图标按钮条
+            const apertureBtns = document.querySelectorAll('.aperture-btn');
+            function setDiffMode(mode) {
+                if (mode === diffMode) return;
+                // 离开当前模式前，保存该模式的附属参数
+                if (diffMode === 'rect') rectHeightMem = params.shortSide;
+                if (diffMode === 'aperture') apertureMinorMem = params.apertureMinor;
+                if (diffMode === 'triangle') triangleHeightMem = params.triangleHeight;
+                modeSizes[diffMode] = params.size;
+                diffMode = mode;
+                const cfg = DIFF_MODES[mode];
+                params.size = modeSizes[mode];
+
+                slitWidthSlider.min = cfg.min;
+                slitWidthSlider.max = cfg.max;
+                slitWidthSlider.step = cfg.step;
+                slitWidthSlider.value = params.size;
+                slitWidthValue.textContent = formatSize(params.size);
+                sizeLabel.textContent = cfg.label;
+
+                // 三种次级滑块显隐 + 值恢复/默认
+                const isRect = (mode === 'rect');
+                const isAperture = (mode === 'aperture');
+                const isTriangle = (mode === 'triangle');
+                rectHeightCard.style.display = isRect ? '' : 'none';
+                apertureShortCard.style.display = isAperture ? '' : 'none';
+                triangleHeightCard.style.display = isTriangle ? '' : 'none';
+                if (isRect) {
+                    params.shortSide = rectHeightMem;
+                    rectHeightSlider.value = params.shortSide;
+                    rectHeightValue.textContent = formatSize(params.shortSide);
+                }
+                if (isAperture) {
+                    // 进入圆孔时默认短轴 = 长轴（正圆），除非之前调过
+                    params.apertureMinor = apertureMinorMem;
+                    apertureShortSlider.min = 0.1;
+                    apertureShortSlider.max = cfg.max; // 与长轴同上限
+                    apertureShortSlider.value = params.apertureMinor;
+                    apertureShortValue.textContent = formatSize(params.apertureMinor);
+                }
+                if (isTriangle) {
+                    params.triangleHeight = triangleHeightMem;
+                    triangleHeightSlider.value = params.triangleHeight;
+                    triangleHeightValue.textContent = formatSize(params.triangleHeight);
+                }
+
+                // 程序改动滑块值后同步蓝色填充轨道
+                [slitWidthSlider, rectHeightSlider, apertureShortSlider, triangleHeightSlider].forEach(paintTrackFill);
+
+                setupSingle.style.display = mode === 'single' ? '' : 'none';
+                setupAperture.style.display = mode === 'aperture' ? '' : 'none';
+                setupDisk.style.display = mode === 'disk' ? '' : 'none';
+                setupTriangle.style.display = mode === 'triangle' ? '' : 'none';
+                setupRect.style.display = mode === 'rect' ? '' : 'none';
+
+                // 孔形状预览切换：圆盘模式 → 仅显示黑色圆形；其它模式 → 黑底白形
+                const isDisk = (mode === 'disk');
+                apertureBody.style.display = isDisk ? 'none' : '';
+                apDisk.style.display = isDisk ? '' : 'none';
+                if (!isDisk) {
+                    for (const key in apertureShapes) {
+                        apertureShapes[key].style.display = key === mode ? '' : 'none';
+                    }
+                }
+                aperturePreview.classList.toggle('shape-circle', isDisk);
+
+                // 圆盘使用标量菲涅耳近轴积分，其余孔径使用夫琅禾费模型。
+                solutionMode = (mode === 'disk') ? 'exact' : 'approx';
+
+                // aperture-btn active 态同步
+                apertureBtns.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.mode === mode);
+                });
+
+                updateGraphics();
+            }
+            apertureBtns.forEach(btn => {
+                btn.addEventListener('click', () => setDiffMode(btn.dataset.mode));
+            });
+
+            // 初始绘制
+            updateGraphics();
+        });
+    </script>
+</body>
+
+</html>
+

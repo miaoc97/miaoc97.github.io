@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>布朗运动</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        /* 可自定义尺寸的容器 */
+        #app-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            margin: auto;
+            min-width: 160px;
+            min-height: 90px;
+        }
+
+        #app {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            transform-origin: 0 0;
+            overflow: hidden;
+            transform: translate(calc(50% - 960px), calc(50% - 540px));
+        }
+
+        #main-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* 左侧内容页 */
+        #content-page {
+            flex: 1;
+            display: flex;
+            background: #ffffff;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* 右侧控制页 */
+        #control-page {
+            width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            font-size: 22px;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 12px;
+            padding: 22px;
+            overflow-y: auto;
+            box-shadow: -4px 0 24px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 控制分组 */
+        .control-section {
+            border-bottom: 1px solid #eee;
+            padding-bottom: 16px;
+        }
+        .control-section:last-of-type {
+            border-bottom: none;
+        }
+        .section-title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #005c8b;
+            margin-bottom: 14px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #005c8b;
+        }
+
+        /* 滑块样式 */
+        .slider-row {
+            margin-bottom: 14px;
+        }
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .slider-label .value {
+            color: #0077a8;
+            font-weight: bold;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 10px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #005c8b;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: #0077a8;
+        }
+
+        /* 复选框行 */
+        .check-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 20px;
+            color: #333;
+            cursor: pointer;
+        }
+        .check-row input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            margin-right: 10px;
+            accent-color: #005c8b;
+            cursor: pointer;
+        }
+
+        /* 按钮组 */
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        .control-btn {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 0;
+            font-size: 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #fff;
+            font-weight: bold;
+        }
+        .btn-icon {
+            display: inline-flex;
+            width: 22px;
+            height: 22px;
+        }
+        .btn-icon svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        /* 开始/播放按钮 - 蓝色 */
+        .btn-start {
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        }
+        .btn-start:hover {
+            background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+            transform: translateY(-1px);
+        }
+        .btn-start:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
+        }
+        /* 暂停按钮 - 蓝色 */
+        .btn-pause {
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        }
+        .btn-pause:hover {
+            background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+            transform: translateY(-1px);
+        }
+        .btn-pause:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
+        }
+        /* 重置按钮 - 灰色 */
+        .btn-reset {
+            background: linear-gradient(135deg, #64748b 0%, #475569 100%);
+            box-shadow: 0 2px 8px rgba(71, 85, 105, 0.3);
+        }
+        .btn-reset:hover {
+            background: linear-gradient(135deg, #475569 0%, #334155 100%);
+            box-shadow: 0 4px 12px rgba(71, 85, 105, 0.4);
+            transform: translateY(-1px);
+        }
+        .btn-reset:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(71, 85, 105, 0.3);
+        }
+
+        /* 说明文字 */
+        .tip {
+            font-size: 16px;
+            color: #888;
+            line-height: 1.6;
+            margin-top: 6px;
+        }
+
+        /* 右下角说明文档图标 */
+        .menu-link {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: #005c8b;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            text-decoration: none;
+        }
+        .menu-link:hover {
+            background: #0077a8;
+            transform: scale(1.1);
+        }
+        .menu-link svg {
+            width: 30px;
+            height: 30px;
+        }
+    </style>
+<script>
+(()=>{let last=0,target;
+document.addEventListener("wheel",e=>{
+ const t=e.target;
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
+ e.preventDefault();
+ if(t===target&&performance.now()-last<65)return;
+ target=t;last=performance.now();
+ const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
+ if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
+ else if(sign>0)t.stepUp(n);else t.stepDown(n);
+ if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
+},{passive:false});
+})();
+</script></head>
+<body>
+    <div id="app-container">
+        <div id="app">
+            <div id="main-container">
+                <!-- 左侧内容页 -->
+                <div id="content-page">
+                    <canvas id="canvas"></canvas>
+                </div>
+
+                <!-- 右侧控制页 -->
+                <div id="control-page">
+                    <!-- 温度控制 -->
+                    <div class="control-section">
+                        <div class="section-title">🌡 温度</div>
+                        <div class="slider-row">
+                            <div class="slider-label">
+                                <span>热力学温度 <span style="font-family: 'Times New Roman';font-style: italic;">T</span></span>
+                                <span class="value"><span id="tempValue">300</span> K</span>
+                            </div>
+                            <input type="range" id="tempSlider" min="100" max="800" value="300" step="10">
+                        </div>
+                        <div class="tip">温度越高，分子平均动能越大，碰撞越剧烈，布朗运动越明显。</div>
+                    </div>
+
+                    <!-- 分子数密度控制 -->
+                    <div class="control-section">
+                        <div class="section-title">💨 分子数密度</div>
+                        <div class="slider-row">
+                            <div class="slider-label">
+                                <span>分子数密度 <span style="font-family: 'Times New Roman';font-style: italic;">n</span></span>
+                                <span class="value"><span id="densityValue">500</span></span>
+                            </div>
+                            <input type="range" id="densitySlider" min="200" max="1200" value="500" step="10">
+                        </div>
+                        <div class="tip">分子数密度不影响布朗运动剧烈程度（D=kBT/6πηr），只影响视觉上的碰撞密度。</div>
+                    </div>
+
+                    <!-- 显示选项 -->
+                    <div class="control-section">
+                        <div class="section-title">👁 显示选项</div>
+                        <label class="check-row">
+                            <input type="checkbox" id="showMolecules" checked>
+                            <span>显示液体分子</span>
+                        </label>
+                        <label class="check-row">
+                            <input type="checkbox" id="showTrajectories">
+                            <span>显示花粉轨迹</span>
+                        </label>
+                        <label class="check-row">
+                            <input type="checkbox" id="showLines">
+                            <span>显示连线（位置采样）</span>
+                        </label>
+                    </div>
+
+                    <!-- 控制按钮 -->
+                    <div class="control-section">
+                        <div class="section-title">🎮 播放控制</div>
+                        <div class="btn-group">
+                            <button class="control-btn btn-start" id="btnToggle" aria-label="开始">
+                                <span class="btn-icon">
+                                    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                                    </svg>
+                                </span>
+                                <span class="btn-text">开始</span>
+                            </button>
+                            <button class="control-btn btn-reset" id="btnReset" aria-label="重置">
+                                <span class="btn-icon">
+                                    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="1 4 1 10 7 10"></polyline>
+                                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                                    </svg>
+                                </span>
+                                <span class="btn-text">重置</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 右下角说明文档图标 -->
+            <a href="#" class="menu-link" title="查看说明文档">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="8" y1="13" x2="16" y2="13"></line>
+                    <line x1="8" y1="17" x2="16" y2="17"></line>
+                </svg>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 缩放控制 ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            const app = document.getElementById('app');
+            const appContainer = document.getElementById('app-container');
+
+            updateScale();
+            const resizeObserver = new ResizeObserver(updateScale);
+            resizeObserver.observe(appContainer);
+
+            function updateScale() {
+                const containerWidth = appContainer.clientWidth;
+                const containerHeight = appContainer.clientHeight;
+                const scaleX = containerWidth / 1920;
+                const scaleY = containerHeight / 1080;
+                const scale = Math.min(scaleX, scaleY);
+                const scaledWidth = 1920 * scale;
+                const scaledHeight = 1080 * scale;
+                const offsetX = (containerWidth - scaledWidth) / 2;
+                const offsetY = (containerHeight - scaledHeight) / 2;
+                app.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+            }
+        });
+
+        // ==================== 布朗运动模拟 ====================
+        (function() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+
+            // 逻辑画布尺寸（随容器大小）
+            let W = 0, H = 0;
+
+            function resizeCanvas() {
+                const page = document.getElementById('content-page');
+                const oldW = W, oldH = H;
+                W = page.clientWidth;
+                H = page.clientHeight;
+                canvas.width = W;
+                canvas.height = H;
+                // 把超出新画布边界的粒子拉回范围内
+                const clampParticles = (arr, radius) => {
+                    for (const p of arr) {
+                        if (p.x < radius) p.x = radius;
+                        if (p.x > W - radius) p.x = W - radius;
+                        if (p.y < radius) p.y = radius;
+                        if (p.y > H - radius) p.y = H - radius;
+                    }
+                };
+                if (oldW !== 0 && oldH !== 0) {
+                    clampParticles(molecules, 5);
+                    clampParticles(pollens, 14);
+                }
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            // ============ 粒子类 ============
+            class Molecule {
+                constructor() {
+                    // 同种液体分子：大小、颜色统一
+                    this.r = 4;
+                    this.x = Math.random() * W;
+                    this.y = Math.random() * H;
+                    this.color = '#64b5f6';
+                    this.initVelocity();
+                }
+                initVelocity() {
+                    const sp = 0.5 + Math.random() * 2;
+                    const ang = Math.random() * Math.PI * 2;
+                    this.vx = Math.cos(ang) * sp;
+                    this.vy = Math.sin(ang) * sp;
+                }
+                update(speedFactor, pollens) {
+                    this.x += this.vx * speedFactor;
+                    this.y += this.vy * speedFactor;
+                    // 边界反弹
+                    if (this.x < this.r) { this.x = this.r; this.vx = -this.vx; }
+                    if (this.x > W - this.r) { this.x = W - this.r; this.vx = -this.vx; }
+                    if (this.y < this.r) { this.y = this.r; this.vy = -this.vy; }
+                    if (this.y > H - this.r) { this.y = H - this.r; this.vy = -this.vy; }
+                    // 与花粉颗粒碰撞（分子被弹开，花粉受微小冲量）
+                    if (pollens) {
+                        for (const p of pollens) {
+                            const dx = this.x - p.x, dy = this.y - p.y;
+                            const distSq = dx * dx + dy * dy;
+                            const minDist = p.getRadius() + this.r;
+                            if (distSq < minDist * minDist && distSq > 0.0001) {
+                                const dist = Math.sqrt(distSq);
+                                const nx = dx / dist, ny = dy / dist;
+                                // 把分子推到颗粒表面外
+                                this.x = p.x + nx * minDist;
+                                this.y = p.y + ny * minDist;
+                                // 反弹分子（法向速度反向）
+                                const vn = this.vx * nx + this.vy * ny;
+                                if (vn < 0) {
+                                    this.vx -= 2 * vn * nx;
+                                    this.vy -= 2 * vn * ny;
+                                }
+                                // 花粉受微小冲量（分子动量远小于花粉，效果很弱）
+                                p.vx += -vn * nx * 0.05;
+                                p.vy += -vn * ny * 0.05;
+                            }
+                        }
+                    }
+                }
+                draw(ctx) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                    // 发光效果
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = this.color;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            }
+
+            class Pollen {
+                // 固定 SVG 路径（2 个用户提供 + 6 个预生成 blob），统一颜色，大小悬殊
+                static FIXED_PATHS = [
+                    {
+                        raw: "M1270.49 912.148C1277.22 900.513 1291.02 891.632 1297.33 885.321 1303.63 879.01 1304.61 877.221 1308.31 874.282 1312.01 871.342 1315.18 871.744 1319.54 867.684 1323.9 863.625 1321.82 855.106 1334.47 849.925 1347.12 844.745 1362.96 833.252 1395.44 836.602 1427.92 839.951 1435.25 855.555 1450.35 860.961 1465.45 866.367 1474.9 858.359 1486.01 869.037 1497.12 879.716 1516.57 906.264 1516.99 925.032 1517.41 943.801 1505.7 972.14 1488.51 981.649 1471.33 991.159 1460.87 995.667 1443.68 996.328 1426.5 996.99 1411.23 1025.33 1390.59 1028.33 1369.95 1031.34 1333.16 1023.71 1319.85 1014.37 1306.54 1005.02 1303.14 998.127 1295.17 989.082 1287.2 980.037 1277.22 972.271 1271.17 959.018 1265.11 945.764 1263.75 923.784 1270.49 912.148Z",
+                        r: 85,
+                        fill: '#8ECFF3', stroke: '#7CAEC9'
+                    },
+                    {
+                        raw: "M1640.13 1071.3C1639.4 1062.28 1641.93 1042.46 1643.58 1033.78 1645.23 1025.1 1647.35 1023.97 1650.04 1019.22 1652.73 1014.48 1657.03 1010.37 1663.28 1010.03 1669.53 1009.7 1677.64 1012.05 1681.59 1017.21 1685.55 1022.36 1683.88 1034.38 1687.01 1040.97 1690.14 1047.57 1698.76 1049.94 1700.36 1056.77 1701.96 1063.6 1700.19 1077.64 1699 1084.33 1697.82 1091.03 1696.09 1092.54 1693.27 1096.97 1690.44 1101.4 1685.54 1104.97 1678.49 1107.35 1671.44 1109.74 1662.03 1104.9 1658.08 1102.98 1654.14 1101.05 1656.48 1098.24 1654.83 1095.82 1653.18 1093.41 1650.44 1091.98 1647.99 1087.89 1645.54 1083.81 1640.86 1080.32 1640.13 1071.3Z",
+                        r: 18,
+                        fill: '#8ECFF3', stroke: '#7CAEC9'
+                    },
+                    {
+                        raw: "M84.09 3.83 C84.23 24.03 75.50 58.23 62.62 73.23 C49.74 88.23 28.19 93.53 6.83 93.84 C-14.54 94.14 -49.26 89.69 -65.58 75.05 C-81.89 60.40 -89.97 27.77 -91.07 5.95 C-92.17 -15.87 -89.00 -40.94 -72.16 -55.87 C-55.32 -70.80 -12.38 -84.95 9.95 -83.63 C32.27 -82.31 49.44 -62.55 61.80 -47.97 C74.15 -33.40 83.95 -16.37 84.09 3.83 Z",
+                        r: 28,
+                        fill: '#8ECFF3', stroke: '#7CAEC9'
+                    },
+                    {
+                        raw: "M95.85 -11.54 C98.89 6.53 120.81 44.84 109.02 58.84 C97.23 72.84 47.40 67.38 25.11 72.47 C2.83 77.56 -4.97 88.78 -24.66 89.39 C-44.35 90.01 -85.54 91.94 -93.02 76.16 C-100.50 60.37 -70.38 20.37 -69.53 -5.34 C-68.68 -31.05 -93.14 -64.32 -87.92 -78.11 C-82.70 -91.89 -56.28 -85.93 -38.22 -88.06 C-20.17 -90.19 -1.11 -97.30 20.39 -90.89 C41.90 -84.48 78.23 -62.83 90.80 -49.61 C103.38 -36.39 92.82 -29.62 95.85 -11.54 Z",
+                        r: 38,
+                        fill: '#8ECFF3', stroke: '#7CAEC9'
+                    },
+                    {
+                        raw: "M85.02 11.50 C85.93 24.96 64.89 26.03 51.70 34.32 C38.52 42.62 22.53 56.48 5.91 61.27 C-10.70 66.06 -36.31 69.08 -47.97 63.06 C-59.62 57.04 -61.48 38.86 -64.01 25.15 C-66.54 11.44 -65.85 -3.42 -63.16 -19.22 C-60.46 -35.02 -61.76 -61.84 -47.83 -69.63 C-33.90 -77.42 4.74 -69.84 20.42 -65.97 C36.11 -62.11 35.51 -59.35 46.28 -46.44 C57.04 -33.53 84.12 -1.96 85.02 11.50 Z",
+                        r: 48,
+                        fill: '#8ECFF3', stroke: '#7CAEC9'
+                    },
+                    {
+                        raw: "M116.67 16.43 C120.36 33.60 116.95 49.51 102.76 57.98 C88.57 66.45 48.80 65.81 31.51 67.25 C14.22 68.70 15.31 63.17 -0.99 66.66 C-17.29 70.14 -46.99 91.68 -66.29 88.15 C-85.59 84.63 -117.08 62.82 -116.78 45.51 C-116.49 28.21 -71.36 9.71 -64.52 -15.66 C-57.67 -41.03 -85.37 -95.67 -75.73 -106.71 C-66.09 -117.76 -28.60 -81.66 -6.66 -81.94 C15.27 -82.21 41.33 -114.52 55.87 -108.37 C70.42 -102.22 70.48 -65.83 80.61 -45.03 C90.74 -24.23 112.98 -0.74 116.67 16.43 Z",
+                        r: 58,
+                        fill: '#8ECFF3', stroke: '#7CAEC9'
+                    },
+                    {
+                        raw: "M87.58 -4.32 C89.32 17.67 87.19 62.88 72.51 76.57 C57.83 90.26 22.04 80.68 -0.51 77.83 C-23.06 74.97 -45.69 72.18 -62.80 59.43 C-79.90 46.68 -102.14 26.45 -103.15 1.32 C-104.16 -23.81 -85.46 -75.05 -68.85 -91.35 C-52.25 -107.66 -25.35 -102.51 -3.53 -96.51 C18.30 -90.50 46.89 -70.69 62.08 -55.32 C77.26 -39.96 85.84 -26.30 87.58 -4.32 Z",
+                        r: 68,
+                        fill: '#8ECFF3', stroke: '#7CAEC9'
+                    },
+                    {
+                        raw: "M84.46 4.35 C80.61 21.53 68.23 36.90 57.05 49.63 C45.88 62.35 31.49 74.27 17.40 80.68 C3.32 87.09 -12.32 93.19 -27.45 88.09 C-42.58 82.98 -66.56 64.63 -73.37 50.07 C-80.19 35.51 -68.64 18.88 -68.34 0.71 C-68.05 -17.46 -79.66 -48.22 -71.61 -58.96 C-63.56 -69.70 -35.76 -59.05 -20.06 -63.74 C-4.37 -68.44 5.86 -88.86 22.57 -87.14 C39.27 -85.42 69.84 -68.68 80.16 -53.43 C90.48 -38.18 88.32 -12.82 84.46 4.35 Z",
+                        r: 78,
+                        fill: '#8ECFF3', stroke: '#7CAEC9'
+                    }
+                ];
+                static computeFixedPaths() {
+                    for (const p of Pollen.FIXED_PATHS) {
+                        if (p.normalizedPath) continue;
+                        const nums = p.raw.match(/-?\d+\.?\d*/g).map(Number);
+                        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                        for (let i = 0; i < nums.length; i += 2) {
+                            const x = nums[i], y = nums[i + 1];
+                            if (x < minX) minX = x; if (x > maxX) maxX = x;
+                            if (y < minY) minY = y; if (y > maxY) maxY = y;
+                        }
+                        const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+                        const w = maxX - minX, h = maxY - minY;
+                        const scale = 2 / Math.max(w, h);
+                        let newPath = '';
+                        const tokens = p.raw.match(/[MmLlCcSsQqTtAaZzHhVv]|-?\d+\.?\d*/g);
+                        let i = 0;
+                        while (i < tokens.length) {
+                            const t = tokens[i];
+                            if (/[MmLlCcSsQqTtAaZzHhVv]/.test(t)) {
+                                newPath += t;
+                                i++;
+                            } else {
+                                // 数字：成对消费
+                                const x = parseFloat(t);
+                                const y = parseFloat(tokens[i + 1]);
+                                newPath += ((x - cx) * scale).toFixed(3) + ' ' + ((y - cy) * scale).toFixed(3) + ' ';
+                                i += 2;
+                            }
+                        }
+                        p.normalizedPath = newPath;
+                    }
+                }
+
+                constructor(pathIndex) {
+                    this.pathIndex = pathIndex;
+                    const fp = Pollen.FIXED_PATHS[pathIndex];
+                    this.r = fp.r;
+                    // 找一个不与已有颗粒重叠的初始位置
+                    this.x = 0; this.y = 0;
+                    for (let tries = 0; tries < 200; tries++) {
+                        this.x = W / 2 + (Math.random() - 0.5) * W * 0.6;
+                        this.y = H / 2 + (Math.random() - 0.5) * H * 0.6;
+                        let ok = true;
+                        for (const o of pollens) {
+                            const dx = o.x - this.x, dy = o.y - this.y;
+                            const need = o.getRadius() + this.getRadius() + 10;
+                            if (dx * dx + dy * dy < need * need) { ok = false; break; }
+                        }
+                        if (ok) break;
+                    }
+                    this.color = fp.fill;
+                    this.strokeColor = fp.stroke;
+                    this.vx = (Math.random() - 0.5) * 0.5;
+                    this.vy = (Math.random() - 0.5) * 0.5;
+                    this.trail = [];
+                    this.maxTrail = 400;
+                    this.samples = [];
+                    this.sampleInterval = 18;
+                    this.sampleCounter = Math.floor(Math.random() * this.sampleInterval);
+                    this.maxSamples = 60;
+                    this.angle = Math.random() * Math.PI * 2;
+                    this.spin = (Math.random() - 0.5) * 0.02;
+                    // 用 Path2D 直接渲染 SVG 路径（浏览器原生解析，避免手动 token 错位）
+                    const d = Pollen.FIXED_PATHS[pathIndex].normalizedPath;
+                    // 归一化路径坐标在 [-1,1]，乘以 this.r 得到实际尺寸
+                    const scaledD = d.replace(/-?\d+\.?\d*/g, (m) => (parseFloat(m) * this.r).toFixed(2));
+                    this.path2d = new Path2D(scaledD);
+                }
+
+                getRadius() { return this.r * 0.85; }
+
+                resetState() {
+                    for (let tries = 0; tries < 200; tries++) {
+                        this.x = W / 2 + (Math.random() - 0.5) * W * 0.6;
+                        this.y = H / 2 + (Math.random() - 0.5) * H * 0.6;
+                        let ok = true;
+                        for (const o of pollens) {
+                            if (o === this) continue;
+                            const dx = o.x - this.x, dy = o.y - this.y;
+                            const need = o.getRadius() + this.getRadius() + 10;
+                            if (dx * dx + dy * dy < need * need) { ok = false; break; }
+                        }
+                        if (ok) break;
+                    }
+                    this.vx = (Math.random() - 0.5) * 0.5;
+                    this.vy = (Math.random() - 0.5) * 0.5;
+                    this.trail = [];
+                    this.samples = [];
+                    this.sampleCounter = Math.floor(Math.random() * this.sampleInterval);
+                    this.angle = Math.random() * Math.PI * 2;
+                }
+
+                step(sigma) {
+                    // 用 1.2 次幂拉大小颗粒运动差距（6 倍对比）
+                    const sigmaP = sigma * Math.pow(20 / this.r, 1.2);
+                    // 每帧一次随机碰撞冲击（密度不影响 D，符合 Einstein 扩散方程）
+                    const ang = Math.random() * Math.PI * 2;
+                    const step = gaussianRandom() * sigmaP;
+                    this.vx += Math.cos(ang) * step;
+                    this.vy += Math.sin(ang) * step;
+                    this.vx *= 0.85;
+                    this.vy *= 0.85;
+                    // 防穿模：限制单帧位移不超过 12（小于最小碰撞距离之半）
+                    const maxV = 12;
+                    const v = Math.hypot(this.vx, this.vy);
+                    if (v > maxV) {
+                        this.vx = this.vx / v * maxV;
+                        this.vy = this.vy / v * maxV;
+                    }
+                    this.angle += this.spin;
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    const R = this.getRadius();
+                    if (this.x < R) { this.x = R; this.vx = Math.abs(this.vx); }
+                    if (this.x > W - R) { this.x = W - R; this.vx = -Math.abs(this.vx); }
+                    if (this.y < R) { this.y = R; this.vy = Math.abs(this.vy); }
+                    if (this.y > H - R) { this.y = H - R; this.vy = -Math.abs(this.vy); }
+                    this.trail.push({ x: this.x, y: this.y });
+                    if (this.trail.length > this.maxTrail) this.trail.shift();
+                    this.sampleCounter++;
+                    if (this.sampleCounter >= this.sampleInterval) {
+                        this.sampleCounter = 0;
+                        this.samples.push({ x: this.x, y: this.y });
+                        if (this.samples.length > this.maxSamples) this.samples.shift();
+                    }
+                }
+
+                static resolveCollisions(list) {
+                    // 多次迭代，彻底分离重叠
+                    for (let iter = 0; iter < 4; iter++) {
+                        for (let i = 0; i < list.length; i++) {
+                            for (let j = i + 1; j < list.length; j++) {
+                                const a = list[i], b = list[j];
+                                const dx = b.x - a.x, dy = b.y - a.y;
+                                const distSq = dx * dx + dy * dy;
+                                const minDist = a.getRadius() + b.getRadius();
+                                if (distSq < minDist * minDist && distSq > 0.0001) {
+                                    const dist = Math.sqrt(distSq);
+                                    const nx = dx / dist, ny = dy / dist;
+                                    const va_n = a.vx * nx + a.vy * ny;
+                                    const vb_n = b.vx * nx + b.vy * ny;
+                                    const diff = vb_n - va_n;
+                                    // 按质量反比分配位移（大颗粒少动）
+                                    const ma = a.r * a.r, mb = b.r * b.r;
+                                    const total = ma + mb;
+                                    a.vx += diff * nx; a.vy += diff * ny;
+                                    b.vx -= diff * nx; b.vy -= diff * ny;
+                                    const overlap = minDist - dist + 1;
+                                    a.x -= nx * overlap * (mb / total);
+                                    a.y -= ny * overlap * (mb / total);
+                                    b.x += nx * overlap * (ma / total);
+                                    b.y += ny * overlap * (ma / total);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                drawTrail(ctx) {
+                    if (this.trail.length < 2) return;
+                    ctx.beginPath();
+                    ctx.moveTo(this.trail[0].x, this.trail[0].y);
+                    for (let i = 1; i < this.trail.length; i++) {
+                        ctx.lineTo(this.trail[i].x, this.trail[i].y);
+                    }
+                    const grad = ctx.createLinearGradient(
+                        this.trail[0].x, this.trail[0].y,
+                        this.trail[this.trail.length - 1].x, this.trail[this.trail.length - 1].y
+                    );
+                    grad.addColorStop(0, 'rgba(255, 202, 40, 0.1)');
+                    grad.addColorStop(1, 'rgba(255, 202, 40, 0.9)');
+                    ctx.strokeStyle = grad;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+
+                draw(ctx) {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.angle);
+                    ctx.fillStyle = this.color;
+                    ctx.fill(this.path2d);
+                    ctx.strokeStyle = this.strokeColor;
+                    ctx.lineWidth = 2;
+                    ctx.stroke(this.path2d);
+                    ctx.restore();
+                }
+
+                clearTrail() {
+                    this.trail = [];
+                    this.samples = [];
+                    this.sampleCounter = 0;
+                }
+
+                drawSamples(ctx) {
+                    if (this.samples.length < 2) return;
+                    ctx.beginPath();
+                    ctx.moveTo(this.samples[0].x, this.samples[0].y);
+                    for (let i = 1; i < this.samples.length; i++) {
+                        ctx.lineTo(this.samples[i].x, this.samples[i].y);
+                    }
+                    ctx.strokeStyle = 'rgba(77, 208, 225, 0.85)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    for (const s of this.samples) {
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(77, 208, 225, 0.9)';
+                        ctx.fill();
+                    }
+                }
+            }
+            function gaussianRandom() {
+                let u = 0, v = 0;
+                while (u === 0) u = Math.random();
+                while (v === 0) v = Math.random();
+                return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+            }
+
+            // ============ 状态 ============
+            let molecules = [];
+            let pollens = [];
+            let playing = true;
+
+            // 控制参数（会被滑块更新）
+            let T = 300;          // 温度 K
+            let n = 500;          // 分子数密度（分子数）
+
+            // 显示选项
+            let showMolecules = true;
+            let showTrajectories = false;
+            let showLines = false;
+
+            // ============ 初始化 ============
+            function initMolecules(count) {
+                molecules = [];
+                for (let i = 0; i < count; i++) {
+                    molecules.push(new Molecule());
+                }
+            }
+            function initPollens() {
+                Pollen.computeFixedPaths();
+                if (pollens.length > 0) {
+                    for (const p of pollens) { p.resetState(); }
+                    return;
+                }
+                pollens.push(new Pollen(0));
+                pollens.push(new Pollen(1));
+                for (let i = 2; i < 8; i++) {
+                    pollens.push(new Pollen(i));
+                }
+            }
+
+            // ============ 主循环 ============
+            function animate() {
+                requestAnimationFrame(animate);
+
+                // 温度 → 速度因子（小分子）：v ∝ sqrt(T/T0)
+                const T0 = 300;
+                const speedFactor = Math.sqrt(T / T0);
+
+                // 小分子速度更新（带碰撞变化方向）
+                if (playing) {
+                    for (const m of molecules) {
+                        // 以频率 ∝ n 改变方向（模拟碰撞）
+                        const prob = Math.min(1, n / 500) * 0.05;
+                        if (Math.random() < prob) {
+                            const sp = Math.sqrt(m.vx * m.vx + m.vy * m.vy);
+                            const newAng = Math.random() * Math.PI * 2;
+                            const newSpeed = sp * 0.6 + Math.random() * 2 * speedFactor;
+                            m.vx = Math.cos(newAng) * newSpeed;
+                            m.vy = Math.sin(newAng) * newSpeed;
+                        }
+                        // 确保有基础速度
+                        const curSp = Math.sqrt(m.vx * m.vx + m.vy * m.vy);
+                        const minSp = 0.5 * speedFactor;
+                        if (curSp < minSp) {
+                            const ang = Math.random() * Math.PI * 2;
+                            m.vx = Math.cos(ang) * minSp;
+                            m.vy = Math.sin(ang) * minSp;
+                        }
+                        m.update(1, pollens);
+                    }
+
+                    // 大微粒布朗运动步长
+                    // sigma ∝ sqrt(T)（温度影响步长）
+                    // 密度不影响 D（符合 Einstein 扩散方程 D=kBT/(6πηr)）
+                    const sigma = 2.5 * Math.sqrt(T / T0);
+                    for (const p of pollens) {
+                        p.step(sigma);
+                    }
+                    // 花粉颗粒之间的两两弹性碰撞
+                    Pollen.resolveCollisions(pollens);
+                    // 碰撞推开后再次做边界约束
+                    for (const p of pollens) {
+                        const R = p.getRadius();
+                        if (p.x < R) { p.x = R; }
+                        if (p.x > W - R) { p.x = W - R; }
+                        if (p.y < R) { p.y = R; }
+                        if (p.y > H - R) { p.y = H - R; }
+                    }
+                }
+
+                // ============ 绘制 ============
+                // 背景（浅灰渐变）
+                const grad = ctx.createLinearGradient(0, 0, 0, H);
+                grad.addColorStop(0, '#f5f7fa');
+                grad.addColorStop(1, '#e8edf0');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, W, H);
+
+                // 网格线
+                ctx.strokeStyle = '#d0d8e0';
+                ctx.lineWidth = 1;
+                const gridSize = 40;
+                ctx.beginPath();
+                for (let x = 0; x <= W; x += gridSize) {
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, H);
+                }
+                for (let y = 0; y <= H; y += gridSize) {
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(W, y);
+                }
+                ctx.stroke();
+
+                // 轨迹
+                if (showTrajectories) {
+                    for (const p of pollens) {
+                        p.drawTrail(ctx);
+                    }
+                }
+
+                // 连线（位置采样）
+                if (showLines) {
+                    for (const p of pollens) {
+                        p.drawSamples(ctx);
+                    }
+                }
+
+                // 小分子
+                if (showMolecules) {
+                    for (const m of molecules) {
+                        m.draw(ctx);
+                    }
+                }
+
+                // 大微粒（最后绘制，在最上层）
+                for (const p of pollens) {
+                    p.draw(ctx);
+                }
+            }
+
+            // ============ 控件绑定 ============
+            const tempSlider = document.getElementById('tempSlider');
+            const tempValue = document.getElementById('tempValue');
+            const densitySlider = document.getElementById('densitySlider');
+            const densityValue = document.getElementById('densityValue');
+            const showMol = document.getElementById('showMolecules');
+            const showTraj = document.getElementById('showTrajectories');
+            const showLin = document.getElementById('showLines');
+            const btnToggle = document.getElementById('btnToggle');
+            const btnReset = document.getElementById('btnReset');
+
+            tempSlider.addEventListener('input', (e) => {
+                T = parseInt(e.target.value);
+                tempValue.textContent = T;
+            });
+            densitySlider.addEventListener('input', (e) => {
+                n = parseInt(e.target.value);
+                densityValue.textContent = n;
+                // 重建分子数组
+                initMolecules(n);
+            });
+
+            showMol.addEventListener('change', (e) => { showMolecules = e.target.checked; });
+            showTraj.addEventListener('change', (e) => { showTrajectories = e.target.checked; });
+            showLin.addEventListener('change', (e) => { showLines = e.target.checked; });
+
+            function updateToggleButton() {
+                if (playing) {
+                    btnToggle.classList.remove('btn-start');
+                    btnToggle.classList.add('btn-pause');
+                    btnToggle.setAttribute('aria-label', '暂停');
+                    btnToggle.querySelector('.btn-icon').innerHTML =
+                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>';
+                    btnToggle.querySelector('.btn-text').textContent = '暂停';
+                } else {
+                    btnToggle.classList.remove('btn-pause');
+                    btnToggle.classList.add('btn-start');
+                    btnToggle.setAttribute('aria-label', '开始');
+                    btnToggle.querySelector('.btn-icon').innerHTML =
+                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+                    btnToggle.querySelector('.btn-text').textContent = '开始';
+                }
+            }
+
+            btnToggle.addEventListener('click', () => {
+                playing = !playing;
+                updateToggleButton();
+            });
+            btnReset.addEventListener('click', () => {
+                T = 300; n = 500;
+                tempSlider.value = 300;
+                densitySlider.value = 500;
+                tempValue.textContent = 300;
+                densityValue.textContent = 500;
+                initMolecules(n);
+                initPollens();
+                playing = true;
+                updateToggleButton();
+            });
+
+            // ============ 启动 ============
+            initMolecules(n);
+            initPollens();
+            updateToggleButton();
+            animate();
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>伽尔顿板 —— 概率与分布的可视化演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            overflow: hidden;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+        }
+
+        #app-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        #app {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            transform-origin: 0 0;
+            overflow: hidden;
+        }
+
+        #main-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        #content-page {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        #board-wrapper {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            position: relative;
+            border: 2px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        /* 手和杯子层：向右偏移使杯口对准装置中心 */
+        #hand-cup {
+            flex: 0 0 auto;
+            height: 20%;
+            margin-bottom: 2px;
+            z-index: 2;
+            /* 杯口在 SVG viewBox x=45（偏左 83.5/257=32.5%），整体右移补偿 */
+            transform: translateX(32.5%);
+        }
+        #hand-cup svg {
+            height: 100%;
+            width: auto;
+            display: block;
+        }
+
+        /* 板体内层：底部留空隙，水平居中 */
+        #board-inner {
+            flex: 0 0 auto;
+            height: 76%;
+            aspect-ratio: 576.3 / 832.3;
+            max-width: 100%;
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        /* SVG 装置层 */
+        #board-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Canvas 小球动画层（透明，覆盖整个 wrapper，z-index 在 SVG 上层） */
+        #board-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        #control-page {
+            width: 460px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            font-size: 22px;
+        }
+
+        .panel-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e8e8e8;
+        }
+
+        .panel-title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #8B5A2B;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-title .icon {
+            width: 24px;
+            height: 24px;
+            background: #8B5A2B;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .control-group {
+            margin-bottom: 16px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            color: #34495e;
+            font-size: 20px;
+        }
+
+        .control-value {
+            font-weight: bold;
+            color: #8B5A2B;
+            font-size: 20px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(to right, #a0784a, #8B5A2B);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #fff;
+            border: 3px solid #8B5A2B;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #fff;
+            border: 3px solid #8B5A2B;
+            cursor: pointer;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .control-button {
+            flex: 1;
+            min-width: 100px;
+            padding: 14px 12px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-launch {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            box-shadow: 0 3px 10px rgba(17, 153, 142, 0.4);
+        }
+
+        .btn-launch:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(17, 153, 142, 0.5);
+        }
+
+        .btn-launch:active {
+            transform: translateY(0);
+        }
+
+        .btn-batch {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 3px 10px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-batch:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.5);
+        }
+
+        .btn-pause {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            box-shadow: 0 3px 10px rgba(250, 112, 154, 0.4);
+        }
+
+        .btn-pause:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(250, 112, 154, 0.5);
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #434343 0%, #000000 100%);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-reset:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn-reset:active {
+            transform: translateY(0);
+        }
+
+        .btn-reset:disabled,
+        .btn-launch:disabled,
+        .btn-batch:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+        }
+
+        .checkbox-row input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: #8B5A2B;
+        }
+
+        .checkbox-row label {
+            cursor: pointer;
+            font-size: 20px;
+            color: #34495e;
+        }
+
+        .stats-display {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .stat-item {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8dcc8 100%);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .stat-item .stat-label {
+            font-size: 16px;
+            color: #7f8c8d;
+            margin-bottom: 4px;
+        }
+
+        .stat-item .stat-value {
+            font-size: 26px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        /* 右下角说明文档图标 */
+        .menu-link {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: #8B5A2B;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            text-decoration: none;
+        }
+
+        .menu-link:hover {
+            background: #a0784a;
+            transform: scale(1.1);
+        }
+
+        .menu-link svg {
+            width: 30px;
+            height: 30px;
+        }
+    </style>
+<script>
+(()=>{let last=0,target;
+document.addEventListener("wheel",e=>{
+ const t=e.target;
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
+ e.preventDefault();
+ if(t===target&&performance.now()-last<65)return;
+ target=t;last=performance.now();
+ const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
+ if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
+ else if(sign>0)t.stepUp(n);else t.stepDown(n);
+ if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
+},{passive:false});
+})();
+</script></head>
+
+<body>
+    <div id="app-container">
+        <div id="app">
+            <div id="main-container">
+                <!-- 左侧内容页 -->
+                <div id="content-page">
+                    <div id="board-wrapper">
+                        <!-- 手和杯子（装置上方居中） -->
+                        <div id="hand-cup">
+                            <svg width="257" height="185" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" overflow="hidden" viewBox="0 0 257 185">
+                                <g transform="translate(-2540 -895)">
+                                    <path d="M2547.82 979.447C2541.8 985.851 2546.51 996.503 2552.27 1000.03L2630.46 1004.15C2631.59 1003.64 2632.87 1003.55 2634.06 1003.89 2641.2 1005.26 2648.27 1006.83 2654.89 1009.96 2661.5 1013.1 2670.08 1014.08 2677.61 1011.6 2685.14 1009.11 2693.06 1003.69 2700.4 998.724 2702.95 997.025 2704.59 995.653 2709.04 995.065 2713.5 994.477 2722.34 995.457 2726.99 995.261 2736.94 973.893 2726.13 942.918 2713.17 932.855 2710.35 927.627 2712.71 933.574 2708.58 933.312 2704.46 933.051 2695.42 933.574 2688.09 931.221 2680.75 928.869 2672.57 922.922 2664.64 919.067 2659.74 916.579 2654.55 914.692 2649.19 913.447 2642.71 912.075 2637.4 907.827 2632.16 903.841 2628.3 900.901 2624.18 898.221 2619.26 896.914 2608.72 894.301 2600.21 897.307 2593.73 905.736 2591.42 908.474 2588.97 911.092 2586.39 913.578 2582.08 917.984 2578.08 922.678 2574.41 927.627 2572.12 930.699 2568.91 933.182 2565.83 935.534 2562.75 937.887 2558.17 942.526 2556.2 945.728 2554.24 948.93 2554.24 951.087 2553.78 953.766 2553.32 956.445 2549.13 958.34 2547.69 961.019 2546.25 963.699 2544.87 967.097 2544.87 970.103 2544.87 973.108 2547.04 974.35 2547.82 979.447Z" stroke="#000000" stroke-width="2.29167" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" fill="#FBCBB1" fill-rule="evenodd"/>
+                                    <path d="M2646.67 939.839C2640.55 937.761 2634.76 940.033 2629.1 941.397 2621.88 943.085 2614.85 943.734 2607.49 942.501 2602.22 941.527 2596.76 941.592 2591.42 941.657 2587.38 941.786 2584 944.124 2580.62 945.877 2577.23 947.63 2572.02 950.877 2567.73 953.409 2565.32 954.773 2562.98 955.747 2561.74 958.669 2561.16 960.162 2558.94 961.331 2557.25 961.916 2555.56 962.5 2553.15 964.578 2551.2 966.006 2549.84 966.973 2549.01 968.503 2548.92 970.162 2548.47 974.707 2551.39 976.071 2556.86 980.292 2570.79 984.382 2575.54 975.746 2581.72 974.318 2587.9 972.889 2588.69 970.811 2594.02 971.396 2599.36 971.98 2605.48 974.642 2613.55 977.759 2621.62 980.876 2620.77 985.032 2627.54 988.733 2634.31 992.434 2644.46 999.447 2654.03 999.966 2663.59 1000.49 2681.04 994.901 2684.87 992.174" stroke="#000000" stroke-width="2.29167" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" fill="#FBCBB1" fill-rule="evenodd"/>
+                                    <path d="M2561.74 959C2565.41 961.533 2567.95 964.533 2566.42 969.467 2565.35 972.8 2562.75 973.4 2560.08 975.133 2558.61 976.067 2555.61 977.267 2554.87 979" stroke="#000000" stroke-width="2.29167" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" fill="none" fill-rule="evenodd"/>
+                                    <path d="M2639.88 972.058C2634.43 974.197 2628.73 974.068 2623.03 973.938M2609.24 924.077C2610.21 929.005 2607.49 933.479 2607.49 938.342M2593.24 924.726C2598.87 927.708 2599.33 932.506 2598.94 937.693M2587.34 943.529C2585.47 946.252 2586.11 949.17 2586.96 951.958 2587.41 953.319 2588.64 954.292 2588.7 955.848M2629.51 930.561C2626.21 933.349 2621.74 934.905 2619.8 938.99M2582.88 950.013C2583.52 952.347 2583 955.005 2584.82 957.145M2608.78 915C2609.17 916.945 2609.63 918.89 2610.08 920.836" stroke="#000000" stroke-width="2.29167" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" fill="#FBCBB1" fill-rule="evenodd"/>
+                                    <path d="M2547.86 978.07C2549.51 984.107 2555.08 990.988 2557.86 993M2554.15 956C2552.58 960.025 2552.22 960.739 2554.29 963.789" stroke="#000000" stroke-width="2.29167" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" fill="none" fill-rule="evenodd"/>
+                                    <path d="M2590.16 973C2590.94 976.279 2593.03 979.429 2593.87 982L2580.31 980.65C2579.85 979.172 2582.46 975.7 2578.87 976.279" stroke="#000000" stroke-width="2.29167" stroke-miterlimit="8" fill="#B6C7C3" fill-rule="evenodd"/>
+                                    <path d="M2590.24 978.078C2592.97 978.235 2595.68 978.651 2598.34 979.319 2619.97 984.609 2633.7 1004.59 2628.93 1023.93L2614.74 1058.8C2607.36 1073.89 2589.39 1082.25 2571.41 1077.81 2550.89 1072.78 2538.15 1053.06 2542.85 1033.72L2550.56 1004.73C2554.68 987.81 2571.61 976.968 2590.3 978.078Z" stroke="#000000" stroke-width="2.29167" stroke-miterlimit="8" fill="#B6C7C3" fill-rule="evenodd"/>
+                                    <path d="M2551.56 1002C2547.54 1022.66 2561.61 1042.92 2582.93 1047.2 2604.25 1051.48 2624.86 1038.19 2628.88 1017.53" stroke="#000000" stroke-width="2.29167" stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+                                    <path d="M2552.87 1022.28C2556.33 1010.9 2572.62 1005.87 2589.31 1011.03 2605.99 1016.19 2616.68 1029.62 2613.23 1041" stroke="#000000" stroke-width="2.29167" stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+                                    <path d="M2713.38 932.754C2709.57 933.482 2705.65 933.394 2701.88 932.494 2704.01 929.046 2701.81 928.591 2706.66 926.834 2711.51 925.078 2723.21 924.492 2731.22 921.955 2739.24 919.418 2747.45 914.539 2754.75 911.546 2762.05 908.554 2770.46 904.521 2775.24 904 2781.19 905.952 2784.42 909.074 2787.97 914.929 2791.53 920.784 2795.21 937.373 2796.38 948.693 2797.54 960.012 2796.51 974.975 2794.95 982.651 2793.4 990.328 2790.04 991.564 2785.58 994.296 2781.12 997.029 2777.95 999.306 2771.88 1001.06 2765.8 1002.82 2757.08 1003.21 2749 1004.97 2740.92 1006.72 2729.67 1013.23 2723.53 1011.8 2717.39 1010.36 2714.93 1006.2 2712.22 996.313 2720.69 996.118 2720.62 996.833 2729.28 996.118 2728.05 970.551 2723.98 952.726 2713.38 932.754Z" fill="#AEDBE3" fill-rule="evenodd"/>
+                                    <path d="M2700.87 932.079C2703.02 928.688 2702.69 925.689 2705.94 924.842 2709.18 923.994 2722.48 922.56 2730.53 920.082 2738.57 917.605 2748.24 912.063 2754.21 909.716 2760.18 907.369 2761.61 906.522 2766.41 906M2785.88 993.363C2781.27 995.645 2778.22 998.383 2772.05 1000.21 2765.89 1002.03 2757.13 1002.29 2749.02 1004.12 2740.91 1005.95 2726.31 1010.38 2723.33 1010.97 2720.34 1011.55 2714.63 1004.51 2711.91 994.602" stroke="#000000" stroke-width="2.29167" stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+                                    <path d="M2704.87 924C2713.35 930.13 2722.35 946.409 2724.52 961.766 2726.69 977.123 2731.55 1000.12 2723.01 1011" stroke="#000000" stroke-width="2.29167" stroke-miterlimit="8" fill="none" fill-rule="evenodd"/>
+                                    <!-- 杯子中的蓝色小球（与下落小球相同样式：蓝色+白色高光） -->
+                                    <g id="cup-balls">
+                                        <circle cx="2558" cy="1055" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
+                                        <circle cx="2575" cy="1055" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
+                                        <circle cx="2592" cy="1055" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
+                                        <circle cx="2609" cy="1055" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
+                                        <circle cx="2567" cy="1040" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
+                                        <circle cx="2584" cy="1040" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
+                                        <circle cx="2601" cy="1040" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
+                                        <circle cx="2575" cy="1025" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
+                                        <circle cx="2592" cy="1025" r="7" fill="#3498db" stroke="#000" stroke-width="0.8"/>
+                                        <!-- 白色高光（与 canvas 下落小球的绘制一致） -->
+                                        <circle cx="2558" cy="1055" r="2.5" fill="rgba(255,255,255,0.5)"/>
+                                        <circle cx="2575" cy="1055" r="2.5" fill="rgba(255,255,255,0.5)"/>
+                                        <circle cx="2592" cy="1055" r="2.5" fill="rgba(255,255,255,0.5)"/>
+                                        <circle cx="2609" cy="1055" r="2.5" fill="rgba(255,255,255,0.5)"/>
+                                        <circle cx="2567" cy="1040" r="2.5" fill="rgba(255,255,255,0.5)"/>
+                                        <circle cx="2584" cy="1040" r="2.5" fill="rgba(255,255,255,0.5)"/>
+                                        <circle cx="2601" cy="1040" r="2.5" fill="rgba(255,255,255,0.5)"/>
+                                        <circle cx="2575" cy="1025" r="2.5" fill="rgba(255,255,255,0.5)"/>
+                                        <circle cx="2592" cy="1025" r="2.5" fill="rgba(255,255,255,0.5)"/>
+                                    </g>
+                                    <!-- 杯口位置标记（JS 读取此元素获取小球下落起点） -->
+                                    <circle id="cup-spout" cx="2585" cy="978" r="1" fill="none" stroke="none"/>
+                                </g>
+                            </svg>
+                        </div>
+                        <!-- 板体内层：等比缩小并底部对齐，上方预留"手拿杯子"绘制空间 -->
+                        <div id="board-inner">
+                        <!-- SVG 静态装置 -->
+                        <svg id="board-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576.3 832.3" preserveAspectRatio="xMidYMid meet">
+                            <defs>
+                                <style>.a,.b,.c{fill:#ba926c;stroke:#000;stroke-miterlimit:8;}.a,.b{stroke-width:2.29px;}.a,.c{fill-rule:evenodd;}.c{stroke-width:1.15px;}</style>
+                            </defs>
+                            <!-- 底部底座 -->
+                            <path class="a" d="M666.4,1020.5l-20.8,31h29.2c15.9-10.1,29.8-20.2,45.8-30.3m407.2-.7,20.8,31h-29.2c-15.9-10.1-29.8-20.2-45.8-30.3" transform="translate(-603.4 -220.4)"/>
+                            <!-- 外框+顶部漏斗（右侧加宽14px，外框左右壁厚对称） -->
+                            <path class="a" d="M770.7,221.7a7.6,7.6,0,0,1,4.8,3.4l54.1,83-212.5-1V1009H1166V307.1H917.9l51.9-82c1.1-1,2.9-3,4.8-3.4a8,8,0,0,1,5.8,1,7.6,7.6,0,0,1,2.4,10.6l-38.6,61.3h234.4v726.9h-574V294.6H801.1l-38.6-61.3a7.6,7.6,0,0,1,2.4-10.6h0a7.4,7.4,0,0,1,5.8-1Z" transform="translate(-603.4 -220.4)"/>
+                            <!-- 收集槽分隔板 -->
+                            <g id="slots-group">
+                                <path class="b" d="M667,699.5h12.5v310h-12.5Zm62.4,0h12.5v310h-12.5Zm62.3,0h12.5v310h-12.5Zm62.4,0h12.5v310h-12.5Zm62.4,0h12.5v310h-12.5Zm62.4,0h12.5v310h-12.5Zm62.3,0h12.5v310h-12.5Zm62.4,0h12.5v310h-12.5Z" transform="translate(-603.4 -220.4)"/>
+                            </g>
+                            <!-- 钉子（由 JS 根据碰撞钉坐标动态生成，确保视觉与碰撞对齐） -->
+                            <g id="peg-group"></g>
+                        </svg>
+                        </div>
+                        <!-- Canvas 动画层（透明，覆盖整个 wrapper，小球可从杯子位置开始下落） -->
+                        <canvas id="board-canvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- 右侧控制面板 -->
+                <div id="control-page">
+                    <!-- 发射控制 -->
+                    <div class="panel-card">
+                        <div class="panel-title">
+                            <span class="icon" style="background:#11998e"></span>
+                            发射控制
+                        </div>
+                        <div class="button-row">
+                            <button id="btn-launch" class="control-button btn-launch">
+                                发射 1 球
+                            </button>
+                            <button id="btn-batch" class="control-button btn-batch">
+                                发射 100 球
+                            </button>
+                        </div>
+                        <div class="button-row" style="margin-top:10px">
+                            <button id="btn-pause" class="control-button btn-pause">
+                                ⏸ 暂停 / 继续
+                            </button>
+                            <button id="btn-reset" class="control-button btn-reset">
+                                🔄 重置
+                            </button>
+                        </div>
+                        <div class="control-group" style="margin-top:15px">
+                            <div class="checkbox-row">
+                                <input type="checkbox" id="auto-launch">
+                                <label for="auto-launch">自动连续发射</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 显示选项 -->
+                    <div class="panel-card">
+                        <div class="panel-title">
+                            <span class="icon" style="background:#8B5A2B"></span>
+                            显示选项
+                        </div>
+                        <div class="checkbox-row">
+                            <input type="checkbox" id="show-theory">
+                            <label for="show-theory">显示理论正态分布曲线</label>
+                        </div>
+                        <div class="checkbox-row">
+                            <input type="checkbox" id="show-bars">
+                            <label for="show-bars">显示收集槽柱状图</label>
+                        </div>
+                    </div>
+
+                    <!-- 统计信息 -->
+                    <div class="panel-card">
+                        <div class="panel-title">
+                            <span class="icon" style="background:#764ba2"></span>
+                            实时统计
+                        </div>
+                        <div class="stats-display">
+                            <div class="stat-item">
+                                <div class="stat-label">已发射</div>
+                                <div class="stat-value" id="stat-launched">0</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">运动中</div>
+                                <div class="stat-value" id="stat-active">0</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">最大值槽</div>
+                                <div class="stat-value" id="stat-maxbin">0</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">平均位置</div>
+                                <div class="stat-value" id="stat-mean">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右下角说明文档图标 -->
+            <a href="#" class="menu-link" title="查看说明文档">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="8" y1="13" x2="16" y2="13"></line>
+                    <line x1="8" y1="17" x2="16" y2="17"></line>
+                </svg>
+            </a>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // ============ DOM 缓存 ============
+        const dom = {
+            app: document.getElementById('app'),
+            appContainer: document.getElementById('app-container'),
+            wrapper: document.getElementById('board-wrapper'),
+            canvas: document.getElementById('board-canvas'),
+            svg: document.getElementById('board-svg'),
+            btnLaunch: document.getElementById('btn-launch'),
+            btnBatch: document.getElementById('btn-batch'),
+            btnPause: document.getElementById('btn-pause'),
+            btnReset: document.getElementById('btn-reset'),
+            autoLaunch: document.getElementById('auto-launch'),
+            showTheory: document.getElementById('show-theory'),
+            showBars: document.getElementById('show-bars'),
+            statLaunched: document.getElementById('stat-launched'),
+            statActive: document.getElementById('stat-active'),
+            statMaxBin: document.getElementById('stat-maxbin'),
+            statMean: document.getElementById('stat-mean')
+        };
+
+        const ctx = dom.canvas.getContext('2d');
+
+        // ============ 缩放控制 ============
+        function updateScale() {
+            const cw = dom.appContainer.clientWidth;
+            const ch = dom.appContainer.clientHeight;
+            const sx = cw / 1920;
+            const sy = ch / 1080;
+            const s = Math.min(sx, sy);
+            const sw = 1920 * s;
+            const sh = 1080 * s;
+            const ox = (cw - sw) / 2;
+            const oy = (ch - sh) / 2;
+            dom.app.style.transform = 'translate(' + ox + 'px, ' + oy + 'px) scale(' + s + ')';
+        }
+
+        if (typeof ResizeObserver !== 'undefined') {
+            const resizeObs = new ResizeObserver(function () {
+                updateScale();
+                // app 缩放后 wrapper 实际像素尺寸变化，需等一帧让布局生效再同步 canvas
+                requestAnimationFrame(resizeCanvas);
+            });
+            resizeObs.observe(dom.appContainer);
+        }
+        updateScale();
+
+        // ============ Canvas 尺寸适配 ============
+        // 注意：必须用布局像素（clientWidth/Height），不受 #app 的 transform 缩放影响，
+        // 不能用 getBoundingClientRect（返回缩放后的屏幕像素，会导致 canvas 被二次缩小）
+        function resizeCanvas() {
+            // canvas 覆盖整个 wrapper（包括手杯区和装置区）
+            const wrapper = dom.wrapper;
+            const w = wrapper.clientWidth;
+            const h = wrapper.clientHeight;
+            if (w <= 0 || h <= 0) return;
+            const dpr = window.devicePixelRatio || 1;
+            dom.canvas.width = Math.floor(w * dpr);
+            dom.canvas.height = Math.floor(h * dpr);
+            dom.canvas.style.width = w + 'px';
+            dom.canvas.style.height = h + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            board.viewWidth = w;
+            board.viewHeight = h;
+
+            // 计算 board-inner 在 wrapper 中的偏移（canvas 坐标系，布局像素）
+            // 用 getBoundingClientRect 但需除以 app 缩放比还原为布局像素
+            const inner = document.getElementById('board-inner');
+            const appScaleMatch = dom.app.style.transform.match(/scale\(([\d.]+)\)/);
+            const s = appScaleMatch ? parseFloat(appScaleMatch[1]) : 1;
+            const wrapRect = wrapper.getBoundingClientRect();
+            const innerRect = inner.getBoundingClientRect();
+            board.boardOffsetX = (innerRect.left - wrapRect.left) / s;
+            board.boardOffsetY = (innerRect.top - wrapRect.top) / s;
+            // 装置 SVG 在 board-inner 内等比缩放并居中
+            const iw = inner.clientWidth;
+            const ih = inner.clientHeight;
+            const svgScale = Math.min(iw / board.width, ih / board.height);
+            board.svgScale = svgScale;
+            board.svgOffsetX = (iw - board.width * svgScale) / 2;
+            board.svgOffsetY = (ih - board.height * svgScale) / 2;
+
+            // 计算杯口在装置物理坐标系中的位置（用于小球初始下落点）
+            const spout = document.getElementById('cup-spout');
+            if (spout) {
+                const spoutRect = spout.getBoundingClientRect();
+                const cupCanvasX = (spoutRect.left + spoutRect.width / 2 - wrapRect.left) / s;
+                const cupCanvasY = (spoutRect.bottom - wrapRect.top) / s;
+                // 转换到装置物理坐标
+                board.cupPhysX = (cupCanvasX - board.boardOffsetX - board.svgOffsetX) / svgScale;
+                board.cupPhysY = (cupCanvasY - board.boardOffsetY - board.svgOffsetY) / svgScale;
+            }
+
+            // 动态调整杯中小球半径，使其屏幕尺寸与下落小球一致
+            const handCupEl = document.getElementById('hand-cup');
+            const handCupScale = handCupEl.clientWidth / 257;  // SVG viewBox 宽 257
+            const cupBallR = board.ballRadius * svgScale / handCupScale;
+            const cupHighlightR = cupBallR * 0.35;
+            const cupHighlightOffset = cupBallR * 0.3;
+            const cupBalls = document.querySelectorAll('#cup-balls circle');
+            // 保存原始球心位置（首次执行时记录）
+            if (!board._cupBallCenters) {
+                board._cupBallCenters = [];
+                for (let i = 0; i < 9; i++) {
+                    board._cupBallCenters.push({
+                        cx: parseFloat(cupBalls[i].getAttribute('cx')),
+                        cy: parseFloat(cupBalls[i].getAttribute('cy'))
+                    });
+                }
+            }
+            cupBalls.forEach(function (c, idx) {
+                if (idx < 9) {
+                    // 蓝色球：只改半径
+                    c.setAttribute('r', cupBallR.toFixed(2));
+                } else {
+                    // 高光：基于对应蓝色球的原始位置计算
+                    const i = idx - 9;
+                    c.setAttribute('r', cupHighlightR.toFixed(2));
+                    c.setAttribute('cx', (board._cupBallCenters[i].cx - cupHighlightOffset).toFixed(2));
+                    c.setAttribute('cy', (board._cupBallCenters[i].cy - cupHighlightOffset).toFixed(2));
+                }
+            });
+
+            board.buildSVG();
+        }
+
+        // 持续监听 wrapper（布局可能在 flex 确定后才达到最终尺寸）
+        if (typeof ResizeObserver !== 'undefined') {
+            const canvasResizeObs = new ResizeObserver(resizeCanvas);
+            canvasResizeObs.observe(dom.wrapper);
+        }
+
+        // ============ 伽尔顿板核心 ============
+        const board = {
+            // SVG viewBox 尺寸（物理坐标空间）
+            width: 576.3,
+            height: 832.3,
+            viewWidth: 576.3,
+            viewHeight: 832.3,
+            rows: 12,           // 钉子行数（固定，用于二项分布理论计算）
+            pegRadius: 7,       // 碰撞半径
+            ballRadius: 8.3,    // 小球半径（直径=16.6，=槽宽49.9的1/3）
+            pegs: [],
+            binCount: 9,        // 收集槽数量（固定）
+            // 收集槽实际左右边界（8块挡板等间距，槽宽均为49.9）
+            slotLefts: [13.7, 76.1, 138.5, 200.8, 263.2, 325.6, 388.0, 450.3, 512.7],
+            slotRights: [63.6, 126.0, 188.3, 250.7, 313.1, 375.5, 437.8, 500.2, 562.6],
+            slotWidths: [],     // buildPegs 中计算
+            binTop: 479.1,      // 收集槽顶 y
+            binBottom: 789.1,   // 收集槽分隔板底 y
+            floorY: 788.6,      // 槽底板上沿 y（小球停放基准面）
+            gravity: 600,
+            balls: [],
+            binHeights: [],
+            launched: 0,
+            paused: false,
+            leftProb: 0.5,
+            autoLaunchInterval: null,
+            autoLaunchRate: 3,
+            showTheory: false,
+            showBars: false,
+            showPegs: true,
+            // canvas 覆盖整个 wrapper 后，装置 SVG 在 canvas 中的偏移
+            boardOffsetX: 0,
+            boardOffsetY: 0,
+            svgScale: 1,
+            svgOffsetX: 0,
+            svgOffsetY: 0,
+            cupPhysX: 0,   // 杯口在装置物理坐标系中的位置
+            cupPhysY: 0,
+
+            // 钉子坐标从 SVG 图像中提取（圆心位置，viewBox 坐标系）
+            buildPegs() {
+                this.pegs = [];
+                // 计算各槽实际内宽（已扣除挡板）
+                this.slotWidths = [];
+                for (let i = 0; i < this.binCount; i++) {
+                    this.slotWidths.push(this.slotRights[i] - this.slotLefts[i]);
+                }
+
+                // A组：每行9个钉子（x 与收集槽中心对齐，居中于框内）
+                const groupAX = [38.6, 101.0, 163.4, 225.8, 288.1, 350.5, 412.9, 475.3, 537.7];
+                const groupAY = [154.6, 214.1, 274.1, 334.1, 394.1, 454.1];
+                // B组：每行8个钉子（水平偏移半个槽距，交错排列）
+                const groupBX = [69.8, 132.2, 194.6, 257.0, 319.3, 381.7, 444.1, 506.5];
+                const groupBY = [124.6, 184.6, 244.1, 304.1, 364.1, 424.1];
+
+                // 交错排列：B行, A行, B行, A行, ...
+                for (let i = 0; i < groupBY.length; i++) {
+                    for (const x of groupBX) {
+                        this.pegs.push({ x: x, y: groupBY[i] });
+                    }
+                    if (i < groupAY.length) {
+                        for (const x of groupAX) {
+                            this.pegs.push({ x: x, y: groupAY[i] });
+                        }
+                    }
+                }
+
+                this.binHeights = new Array(this.binCount).fill(0);
+                // 每个收集槽的层占位表：binSlots[槽号][层号] = 布尔数组（该层各球位是否被占）
+                this.binSlots = new Array(this.binCount).fill(null).map(function () { return []; });
+            },
+
+            // 为进入收集槽的小球分配最低的空闲堆叠位（错列密堆：偶数层3球、奇数层2球）
+            claimSlot(binIdx) {
+                const d = this.ballRadius * 2;
+                const rowH = d * Math.sqrt(3) / 2;   // 错列层竖向间距 ≈ 0.866 倍球径
+                const rows = this.binSlots[binIdx];
+                for (let row = 0; ; row++) {
+                    const colCount = row % 2 === 0 ? 3 : 2;
+                    if (!rows[row]) rows[row] = new Array(colCount).fill(false);
+                    const free = [];
+                    for (let i = 0; i < rows[row].length; i++) {
+                        if (!rows[row][i]) free.push(i);
+                    }
+                    if (free.length > 0) {
+                        const i = free[Math.floor(Math.random() * free.length)];
+                        rows[row][i] = true;
+                        const slotW = this.slotWidths[binIdx];
+                        const margin = (slotW - colCount * d) / 2;
+                        return {
+                            row: row,
+                            x: this.slotLefts[binIdx] + margin + d / 2 + i * d,
+                            y: this.floorY - this.ballRadius - row * rowH
+                        };
+                    }
+                }
+            },
+
+            // SVG 已静态嵌入 HTML，此函数仅切换可见性
+            buildSVG() {
+                // 竖直挡板是装置结构，始终显示；钉子可通过 showPegs 控制
+                const pegGroup = dom.svg.querySelector('#peg-group');
+                if (pegGroup) pegGroup.style.display = this.showPegs ? '' : 'none';
+            },
+
+            reset() {
+                this.balls = [];
+                this.launched = 0;
+                this.binHeights = new Array(this.binCount).fill(0);
+                this.binSlots = new Array(this.binCount).fill(null).map(function () { return []; });
+                this.paused = false;
+                if (this.autoLaunchInterval) {
+                    clearInterval(this.autoLaunchInterval);
+                    this.autoLaunchInterval = null;
+                }
+                dom.autoLaunch.checked = false;
+                dom.btnPause.textContent = '⏸ 暂停 / 继续';
+            },
+
+            launchOneBall() {
+                // 从杯口位置开始下落，左右随机偏离 ±6
+                const startX = this.cupPhysX + (Math.random() - 0.5) * 12;
+                const startY = this.cupPhysY;
+                this.balls.push({
+                    x: startX,
+                    y: startY,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: 0,
+                    radius: this.ballRadius,
+                    settled: false,
+                    binIndex: -1,
+                    slot: null,
+                    color: '#3498db'
+                });
+                this.launched++;
+            },
+
+            update(dt) {
+                if (this.paused) return;
+                const balls = this.balls;
+                const g = this.gravity;
+
+                for (let i = balls.length - 1; i >= 0; i--) {
+                    const b = balls[i];
+                    if (b.settled) continue;
+
+                    b.vy += g * dt;
+                    b.x += b.vx * dt;
+                    b.y += b.vy * dt;
+
+                    // 钉子碰撞检测
+                    for (const peg of this.pegs) {
+                        const dx = b.x - peg.x;
+                        const dy = b.y - peg.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        const minDist = b.radius + this.pegRadius;
+                        if (dist < minDist) {
+                            const nx = dist > 0 ? dx / dist : 0;
+                            const ny = dist > 0 ? dy / dist : -1;
+                            const overlap = minDist - dist;
+                            b.x += nx * overlap;
+                            b.y += ny * overlap;
+
+                            const goLeft = Math.random() < this.leftProb;
+                            const bounceStrength = 0.4;
+                            if (goLeft) {
+                                b.vx = -Math.abs(b.vy) * bounceStrength - 20;
+                            } else {
+                                b.vx = Math.abs(b.vy) * bounceStrength + 20;
+                            }
+                            b.vy = Math.min(-Math.abs(b.vy) * 0.2, -30);
+                        }
+                    }
+
+                    // 左右墙（外框内壁）
+                    const wallLeft = this.slotLefts[0] + this.ballRadius;
+                    const wallRight = this.slotRights[this.binCount - 1] - this.ballRadius;
+                    if (b.x < wallLeft) {
+                        b.x = wallLeft;
+                        b.vx = Math.abs(b.vx) * 0.4;
+                    }
+                    if (b.x > wallRight) {
+                        b.x = wallRight;
+                        b.vx = -Math.abs(b.vx) * 0.4;
+                    }
+
+                    // 进入收集槽区域后分配堆叠位并平滑归位
+                    if (b.y > this.binTop && b.slot === null) {
+                        // 根据实际槽边界判定落入哪个槽
+                        let enterBin = -1;
+                        for (let j = 0; j < this.binCount; j++) {
+                            if (b.x >= this.slotLefts[j] && b.x < this.slotRights[j]) {
+                                enterBin = j;
+                                break;
+                            }
+                        }
+                        if (enterBin >= 0 && enterBin < this.binCount) {
+                            b.binIndex = enterBin;
+                            b.slot = this.claimSlot(enterBin);
+                            this.binHeights[enterBin]++;
+                        }
+                    }
+                    if (b.slot !== null) {
+                        const slot = b.slot;
+                        // 限制在所在槽的内壁之间，避免穿过分隔板
+                        const innerL = this.slotLefts[b.binIndex] + b.radius;
+                        const innerR = this.slotRights[b.binIndex] - b.radius;
+                        b.vx *= 0.8;
+                        b.vy = Math.min(b.vy, 200);
+                        // 平滑滑向目标球位
+                        b.x += (slot.x - b.x) * 0.12;
+                        if (b.x < innerL) b.x = innerL;
+                        if (b.x > innerR) b.x = innerR;
+
+                        // 落到该球位高度即锁定
+                        if (b.y >= slot.y) {
+                            b.settled = true;
+                            b.vx = 0;
+                            b.vy = 0;
+                            b.x = slot.x;
+                            b.y = slot.y;
+                        }
+                    }
+
+                    // 掉出底部
+                    if (b.y > this.height + 100) {
+                        balls.splice(i, 1);
+                    }
+                }
+            },
+
+            draw() {
+                // 清空 canvas
+                ctx.clearRect(0, 0, this.viewWidth, this.viewHeight);
+
+                // canvas 覆盖整个 wrapper，装置 SVG 只在 board-inner 区域
+                // 变换：先平移到 board-inner 位置，再平移 SVG 居中偏移，再缩放
+                ctx.save();
+                ctx.translate(this.boardOffsetX + this.svgOffsetX, this.boardOffsetY + this.svgOffsetY);
+                ctx.scale(this.svgScale, this.svgScale);
+
+                // 理论曲线（在 canvas 上绘制，SVG 不适合动态曲线）
+                if (this.showTheory) {
+                    this.drawTheoryCurve();
+                }
+
+                // 柱状图
+                if (this.showBars) {
+                    this.drawHistogram();
+                }
+
+                // 小球
+                for (const b of this.balls) {
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = b.color;
+                    ctx.fill();
+                    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                    ctx.beginPath();
+                    ctx.arc(b.x - b.radius * 0.3, b.y - b.radius * 0.3, b.radius * 0.35, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            },
+
+            // 球数 -> 实际堆叠层数（偶数层3球、奇数层2球，每层对5球）
+            pileLayers(count) {
+                if (count <= 0) return 0;
+                let layers = 2 * Math.floor(count / 5);
+                const r = count % 5;
+                if (r > 0) layers += (r <= 3 ? 1 : 2);
+                return layers;
+            },
+
+            drawHistogram() {
+                const rowH = this.ballRadius * 2 * Math.sqrt(3) / 2;
+                // 柱状图在收集槽区域内绘制，柱高=球堆实际层数高度，衬在球堆后方
+                const histBottom = this.floorY - 2;
+
+                for (let i = 0; i < this.binCount; i++) {
+                    const count = this.binHeights[i];
+                    const h = this.pileLayers(count) * rowH;
+                    const x = this.slotLefts[i] + 1;
+                    const w = this.slotWidths[i] - 2;
+                    const y = histBottom - h;
+
+                    const grad = ctx.createLinearGradient(x, y, x, histBottom);
+                    grad.addColorStop(0, '#8B5A2B');
+                    grad.addColorStop(1, '#a0784a');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(x, y, w, h);
+
+                    if (count > 0) {
+                        ctx.fillStyle = '#2c3e50';
+                        ctx.font = 'bold 13px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'bottom';
+                        ctx.fillText(count, x + w / 2, y - 2);
+                    }
+                }
+            },
+
+            drawTheoryCurve() {
+                const n = this.rows;
+                const p = this.leftProb;
+                const histBottom = this.floorY - 2;
+                const rowH = this.ballRadius * 2 * Math.sqrt(3) / 2;
+                const total = this.launched;
+
+                ctx.strokeStyle = 'rgba(231, 76, 60, 0.9)';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([8, 5]);
+                ctx.beginPath();
+
+                // 理论曲线横跨第0槽中心到第8槽中心
+                const firstCx = (this.slotLefts[0] + this.slotRights[0]) / 2;
+                const lastCx = (this.slotLefts[this.binCount - 1] + this.slotRights[this.binCount - 1]) / 2;
+
+                for (let k = 0; k <= n; k++) {
+                    const prob = this.binomialPMF(k, n, p);
+                    // 期望球数 -> 连续层数（平均每层2.5球），与实际球堆同尺度
+                    const h = (total * prob / 2.5) * rowH;
+                    // 将 13 个分布点（k=0..12）线性映射到 9 个收集槽的中心连线上
+                    const cx = firstCx + (k / n) * (lastCx - firstCx);
+                    const cy = histBottom - h;
+                    if (k === 0) ctx.moveTo(cx, cy);
+                    else ctx.lineTo(cx, cy);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // 图例（放在框内左上，避免溢出边框被裁切）
+                ctx.fillStyle = 'rgba(231, 76, 60, 0.9)';
+                ctx.fillRect(25, 25, 16, 4);
+                ctx.fillStyle = '#2c3e50';
+                ctx.font = '14px sans-serif';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('理论二项分布 B(n=' + n + ', p=' + p.toFixed(2) + ')', 49, 27);
+            },
+
+            binomialPMF(k, n, p) {
+                if (k < 0 || k > n) return 0;
+                let logComb = 0;
+                for (let i = 1; i <= k; i++) {
+                    logComb += Math.log(n - k + i) - Math.log(i);
+                }
+                const logP = logComb + k * Math.log(p) + (n - k) * Math.log(1 - p);
+                return Math.exp(logP);
+            }
+        };
+
+        // ============ 统计更新 ============
+        function updateStats() {
+            dom.statLaunched.textContent = board.launched;
+            dom.statActive.textContent = board.balls.filter(function (b) { return !b.settled; }).length;
+            dom.statMaxBin.textContent = Math.max.apply(null, [0].concat(board.binHeights));
+
+            if (board.launched > 0) {
+                let sum = 0;
+                let total = 0;
+                for (let i = 0; i < board.binCount; i++) {
+                    sum += i * board.binHeights[i];
+                    total += board.binHeights[i];
+                }
+                dom.statMean.textContent = total > 0 ? (sum / total).toFixed(2) : '—';
+            } else {
+                dom.statMean.textContent = '—';
+            }
+        }
+
+        // ============ 动画循环 ============
+        let animTimer = null;
+
+        function startAnimation() {
+            if (animTimer !== null) return;
+            let lastTime = performance.now();
+            animTimer = setInterval(function () {
+                try {
+                    const now = performance.now();
+                    const dt = Math.min(0.05, (now - lastTime) / 1000);
+                    lastTime = now;
+                    board.update(dt);
+                    board.draw();
+                    updateStats();
+                } catch(e) {
+                    console.error('[GaltonBoard] ANIMATE ERROR:', e);
+                    console.error(e.stack);
+                }
+            }, 16);
+        }
+
+        function stopAnimation() {
+            if (animTimer !== null) {
+                clearInterval(animTimer);
+                animTimer = null;
+            }
+        }
+
+        // ============ 事件绑定 ============
+        function bindEvents() {
+            dom.btnLaunch.addEventListener('click', function () {
+                board.launchOneBall();
+            });
+
+            dom.btnBatch.addEventListener('click', function () {
+                for (let i = 0; i < 100; i++) {
+                    setTimeout(function () { board.launchOneBall(); }, i * 15);
+                }
+            });
+
+            dom.btnPause.addEventListener('click', function () {
+                board.paused = !board.paused;
+                this.textContent = board.paused ? '▶ 继续' : '⏸ 暂停 / 继续';
+            });
+
+            dom.btnReset.addEventListener('click', function () {
+                board.reset();
+            });
+
+            dom.autoLaunch.addEventListener('change', function () {
+                setupAutoLaunch();
+            });
+
+            dom.showTheory.addEventListener('change', function () { board.showTheory = this.checked; });
+            dom.showBars.addEventListener('change', function () { board.showBars = this.checked; });
+        }
+
+        function setupAutoLaunch() {
+            if (board.autoLaunchInterval) {
+                clearInterval(board.autoLaunchInterval);
+                board.autoLaunchInterval = null;
+            }
+            if (dom.autoLaunch.checked) {
+                var interval = 1000 / board.autoLaunchRate;
+                board.autoLaunchInterval = setInterval(function () {
+                    if (!board.paused) board.launchOneBall();
+                }, interval);
+            }
+        }
+
+        // ============ 启动 ============
+        function init() {
+            board.buildPegs();
+            // 根据碰撞钉坐标动态生成 SVG 钉子圆，确保视觉与碰撞完全对齐
+            const pegGroup = dom.svg.querySelector('#peg-group');
+            const SVG_NS = 'http://www.w3.org/2000/svg';
+            for (const p of board.pegs) {
+                const c = document.createElementNS(SVG_NS, 'circle');
+                c.setAttribute('cx', p.x.toFixed(1));
+                c.setAttribute('cy', p.y.toFixed(1));
+                c.setAttribute('r', '8');
+                c.setAttribute('class', 'c');
+                pegGroup.appendChild(c);
+            }
+            // 强制同步复选框初始状态（避免浏览器恢复历史勾选状态）
+            dom.showTheory.checked = board.showTheory;
+            dom.showBars.checked = board.showBars;
+            resizeCanvas();
+            bindEvents();
+            startAnimation();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+
+        window.addEventListener('resize', function () {
+            resizeCanvas();
+        });
+
+    })();
+    </script>
+</body>
+
+</html>

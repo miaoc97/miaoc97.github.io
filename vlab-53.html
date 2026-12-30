@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>麦克斯韦-玻尔兹曼分布函数第2版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* 可自定义尺寸的容器 */
+        #app-container {
+            position: relative;
+            width: 100vw;
+            /* 可以按需修改尺寸 */
+            height: 100vh;
+            /* 可以按需修改尺寸 */
+            overflow: hidden;
+            margin: auto;
+            min-width: 160px;
+            min-height: 90px;
+        }
+
+        #app {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            transform-origin: 0 0;
+            overflow: hidden;
+            /* 初始居中 */
+            transform: translate(calc(50% - 960px), calc(50% - 540px));
+        }
+
+        #main-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* 左侧内容页 */
+        #content-page {
+            flex: 1;
+            display: flex;
+            gap: 20px;
+            border: 1px solid #e0e0e0;
+        }
+
+
+        /* 右侧控制页 */
+        #control-page {
+            width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            font-size: 24px;
+        }
+
+        .card {
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e0e0e0;
+        }
+
+        .control-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .slider-container label {
+            color: #666;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+        }
+
+        .value-display {
+            color: #333;
+            text-align: right;
+        }
+
+        .info {
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 6px;
+            color: #666;
+        }
+
+        /* 单选框样式 */
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* 按钮容器 */
+        .button-container {
+            display: flex;
+            width: 100%;
+            gap: 10px;
+        }
+
+        /* 按钮样式 */
+        .control-button {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 20px;
+            font-size: 28px;
+            font-weight: 500;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: white;
+        }
+
+        .control-button svg {
+            width: 40px;
+            height: 40px;
+        }
+
+        /* 重置按钮 */
+        .btn-reset {
+            background: linear-gradient(135deg, #64748b 0%, #475569 100%);
+            box-shadow: 0 2px 8px rgba(71, 85, 105, 0.3);
+        }
+
+        .btn-reset:hover {
+            background: linear-gradient(135deg, #475569 0%, #334155 100%);
+            box-shadow: 0 4px 12px rgba(71, 85, 105, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-reset:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(71, 85, 105, 0.3);
+        }
+
+        /* 播放/暂停按钮 */
+        .btn-play-pause {
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-play-pause:hover {
+            background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-play-pause:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
+        }
+
+        /* 右下角说明文档图标 */
+        .menu-link {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: #005c8b;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            text-decoration: none;
+        }
+
+        .menu-link:hover {
+            background: #0077a8;
+            transform: scale(1.1);
+        }
+
+        .menu-link svg {
+            width: 30px;
+            height: 30px;
+        }
+    input[type="range"]{touch-action:none}</style>
+<script>
+(()=>{let last=0,target;
+document.addEventListener("wheel",e=>{
+ const t=e.target;
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
+ e.preventDefault();
+ if(t===target&&performance.now()-last<65)return;
+ target=t;last=performance.now();
+ const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
+ if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
+ else if(sign>0)t.stepUp(n);else t.stepDown(n);
+ if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
+},{passive:false});
+})();
+</script></head>
+
+<body>
+    <!-- 可自定义尺寸的容器 -->
+    <div id="app-container">
+        <div id="app">
+            <div id="main-container">
+                <!-- 左侧内容页 -->
+                <div id="content-page">
+                    <svg id="svg" width="1350" height="1000">
+                        <!-- 定义箭头标记 -->
+                        <defs>
+                            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                                <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+                            </marker>
+                        </defs>
+
+                        <!-- 坐标轴 -->
+                        <line x1="100" y1="900" x2="1330" y2="900" stroke="#333" stroke-width="2"
+                            marker-end="url(#arrowhead)" />
+                        <line x1="100" y1="900" x2="100" y2="70" stroke="#333" stroke-width="2"
+                            marker-end="url(#arrowhead)" />
+
+                        <!-- x轴刻度和标签 -->
+                        <g font-size="24" fill="#333" text-anchor="middle">
+                            <line x1="100" y1="900" x2="100" y2="905" stroke="#333" stroke-width="1" />
+                            <text x="100" y="940">0</text>
+
+                            <line x1="220" y1="900" x2="220" y2="905" stroke="#333" stroke-width="1" />
+                            <text x="220" y="940">100</text>
+
+                            <line x1="340" y1="900" x2="340" y2="905" stroke="#333" stroke-width="1" />
+                            <text x="340" y="940">200</text>
+
+                            <line x1="460" y1="900" x2="460" y2="905" stroke="#333" stroke-width="1" />
+                            <text x="460" y="940">300</text>
+
+                            <line x1="580" y1="900" x2="580" y2="905" stroke="#333" stroke-width="1" />
+                            <text x="580" y="940">400</text>
+
+                            <line x1="700" y1="900" x2="700" y2="905" stroke="#333" stroke-width="1" />
+                            <text x="700" y="940">500</text>
+
+                            <line x1="820" y1="900" x2="820" y2="905" stroke="#333" stroke-width="1" />
+                            <text x="820" y="940">600</text>
+
+                            <line x1="940" y1="900" x2="940" y2="905" stroke="#333" stroke-width="1" />
+                            <text x="940" y="940">700</text>
+
+                            <line x1="1060" y1="900" x2="1060" y2="905" stroke="#333" stroke-width="1" />
+                            <text x="1060" y="940">800</text>
+
+                            <line x1="1180" y1="900" x2="1180" y2="905" stroke="#333" stroke-width="1" />
+                            <text x="1180" y="940">900</text>
+
+                            <line x1="1300" y1="900" x2="1300" y2="150" stroke="#aaa" stroke-width="1" />
+                            <text x="1300" y="940">1000</text>
+                        </g>
+
+                        <!-- x轴标题 -->
+                        <text x="700" y="990" text-anchor="middle" font-size="30" fill="#333">分子速率 <tspan
+                                font-family="Book Antiqua" font-style="italic">v</tspan> / m·s<tspan
+                                baseline-shift="super" font-size="16">-1</tspan></text>
+
+                        <!-- y轴刻度和标签 -->
+                        <g font-size="24" fill="#333" text-anchor="end" dominant-baseline="middle">
+                            <line x1="100" y1="900" x2="105" y2="900" stroke="#aaa" stroke-width="1" />
+                            <text x="90" y="900">0%</text>
+
+                            <line x1="1300" y1="775" x2="100" y2="775" stroke="#aaa" stroke-width="1" />
+                            <text x="90" y="775">0.05%</text>
+
+                            <line x1="1300" y1="650" x2="100" y2="650" stroke="#aaa" stroke-width="1" />
+                            <text x="90" y="650">0.10%</text>
+
+                            <line x1="1300" y1="525" x2="100" y2="525" stroke="#aaa" stroke-width="1" />
+                            <text x="90" y="525">0.15%</text>
+
+                            <line x1="1300" y1="400" x2="100" y2="400" stroke="#aaa" stroke-width="1" />
+                            <text x="90" y="400">0.20%</text>
+
+                            <line x1="1300" y1="275" x2="100" y2="275" stroke="#aaa" stroke-width="1" />
+                            <text x="90" y="275">0.25%</text>
+
+                            <line x1="1300" y1="150" x2="100" y2="150" stroke="#aaa" stroke-width="1" />
+                            <text x="90" y="150">0.30%</text>
+                        </g>
+
+                        <!-- y轴标题 -->
+                        <text x="120" y="75" text-anchor="start" font-size="30" fill="#333" dominant-baseline="middle">
+                            <tspan font-family="Times New Roman" font-style="italic">f</tspan>(<tspan
+                                font-family="Book Antiqua" font-style="italic">v</tspan>) 各速率区间的分子数占分子总数的百分率
+                        </text>
+
+                        <!-- 动态内容容器 -->
+                        <g id="dynamicContent"></g>
+                        <!-- 信息显示组 -->
+                        <g id="infoGroup" font-size="24" fill="#333" style="display:none">
+                            <text id="tempText">
+                                <tspan>当 </tspan>
+                                <tspan font-family="Times New Roman" font-style="italic">T</tspan>
+                                <tspan id="tempTextContent"></tspan>
+                            </text>
+                            <text id="percentageText"></text>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- 右侧控制页 -->
+                <div id="control-page">
+                    <!-- 卡片1: 温度控制 -->
+                    <div class="card">
+                        <div class="slider-container">
+                            <label for="temperatureSlider">温度 <span
+                                    style="font-family:times new roman;font-style: italic;">T</span></label>
+                            <input type="range" id="temperatureSlider" min="150" max="1000" step="1" value="273">
+                            <div class="value-display"><span id="temperatureValue">273</span> K</div>
+                        </div>
+                    </div>
+
+                    <!-- 卡片2: 摩尔质量控制 -->
+                    <div class="card">
+                        <div class="slider-container">
+                            <label for="gasSelect">选择气体</label>
+                            <select id="gasSelect"
+                                style="width: 100%; padding: 10px; font-size: 28px; border-radius: 8px; border: 1px solid #ccc;">
+                                <option value="0.002016">氢气 (H₂)</option>
+                                <option value="0.0040026">氦气 (He)</option>
+                                <option value="0.01801528">水蒸气 (H₂O)</option>
+                                <option value="0.0280134">氮气 (N₂)</option>
+                                <option value="0.0319988" selected>氧气 (O₂)</option>
+                            </select>
+                            <div class="value-display"><span id="molarMassValue">32</span> g/mol</div>
+                        </div>
+                    </div>
+
+                    <!-- 卡片3: 速率范围控制 -->
+                    <div class="card">
+                        <div class="slider-container">
+                            <label for="intervalSlider">速率区间</label>
+                            <input type="range" id="intervalSlider" min="3" max="100" step="1" value="100">
+                            <div class="value-display"><span id="intervalValue">100</span> m/s</div>
+                        </div>
+                    </div>
+
+                    <!-- 卡片4: 显示选项 -->
+                    <div class="card">
+                        <div class="control-section">
+                            <label>显示选项</label>
+                            <div class="checkbox-container">
+                                <input type="checkbox" id="showHistogram" checked>
+                                <label for="showHistogram">显示直方图</label>
+                            </div>
+                            <div class="checkbox-container">
+                                <input type="checkbox" id="showSmoothCurve">
+                                <label for="showSmoothCurve">显示平滑曲线</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 控制按钮 -->
+                    <div class="button-container">
+                        <button id="btn-reset" class="control-button btn-reset">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                                </path>
+                            </svg>
+                            重置
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- 右下角说明文档图标 -->
+            <a href="https://enjoyphysics.cn/Article3663" class="menu-link" title="查看说明文档">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="8" y1="13" x2="16" y2="13"></line>
+                    <line x1="8" y1="17" x2="16" y2="17"></line>
+                </svg>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const app = document.getElementById('app');
+            const appContainer = document.getElementById('app-container');
+            const scaleValue = document.getElementById('scaleValue');
+            const containerSize = document.getElementById('containerSize');
+
+            // 初始缩放
+            updateScale();
+
+            // 监听容器大小变化
+            const resizeObserver = new ResizeObserver(updateScale);
+            resizeObserver.observe(appContainer);
+
+            // 更新缩放比例和位置
+            function updateScale() {
+                const { clientWidth: containerWidth, clientHeight: containerHeight } = appContainer;
+                const scale = Math.min(containerWidth / 1920, containerHeight / 1080);
+                const offsetX = (containerWidth - 1920 * scale) / 2;
+                const offsetY = (containerHeight - 1080 * scale) / 2;
+                app.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+            }
+        });
+
+
+        // 麦克斯韦-玻尔兹曼分布函数实现
+        // 物理常数
+        const R = 8.314; // 气体常数，J/(mol·K)
+
+        // 麦克斯韦-玻尔兹曼分布函数
+        // v: 速率 (m/s)
+        // T: 温度 (K)
+        // M: 摩尔质量 (kg/mol)
+        function maxwellBoltzmannDistribution(v, T, M) {
+            // 使用摩尔质量M和气体常数R直接计算
+            const vSquared = Math.pow(v, 2);
+            const denominator = 2 * R * T;
+            return 4 * Math.PI * Math.pow(M / (2 * Math.PI * R * T), 3 / 2) * vSquared * Math.exp(-M * vSquared / denominator);
+        }
+
+        // 计算最概然速率
+        function mostProbableSpeed(T, M) {
+            return Math.sqrt(2 * R * T / M);
+        }
+
+        // 计算颜色的补色
+        function getComplementaryColor(hexColor) {
+            // 移除#号
+            hexColor = hexColor.replace('#', '');
+
+            // 转换为RGB
+            const r = parseInt(hexColor.substring(0, 2), 16);
+            const g = parseInt(hexColor.substring(2, 4), 16);
+            const b = parseInt(hexColor.substring(4, 6), 16);
+
+            // 转换为补色（255 - RGB值）
+            const compR = 255 - r;
+            const compG = 255 - g;
+            const compB = 255 - b;
+
+            // 转换回十六进制
+            const compHex = ((compR << 16) | (compG << 8) | compB).toString(16).padStart(6, '0');
+
+            return '#' + compHex;
+        }
+
+        // 将温度映射到颜色的函数（蓝色-红色渐变）
+        function temperatureToColor(T) {
+            // 温度范围：150K - 1000K
+            const minTemp = 150;
+            const maxTemp = 1000;
+
+            // 归一化温度到0-1范围
+            const normalizedTemp = (T - minTemp) / (maxTemp - minTemp);
+
+            // 蓝色到红色的HSL渐变（Hue: 240° 到 0°）
+            const hue = 240 - normalizedTemp * 240;
+
+            // 转换为RGB颜色
+            const hslToRgb = (h, s, l) => {
+                s /= 100;
+                l /= 100;
+                const k = n => (n + h / 30) % 12;
+                const a = s * Math.min(l, 1 - l);
+                const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+                return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
+            };
+
+            const [r, g, b] = hslToRgb(hue, 80, 50);
+            return {
+                stroke: `rgb(${r}, ${g}, ${b})`,
+                fill: `rgba(${r}, ${g}, ${b}, 0.2)`
+            };
+        }
+
+        // 绘制分布曲线的函数
+        function drawDistribution(T, M, showHistogram = true, showSmoothCurve = false, interval = 100) {
+            const svg = document.getElementById('svg');
+            const dynamicContent = document.getElementById('dynamicContent');
+            const infoGroup = document.getElementById('infoGroup');
+
+            if (showSmoothCurve) {
+                infoGroup.style.display = 'block';
+            } else {
+                infoGroup.style.display = 'none';
+            }
+
+            // 清除动态内容
+            dynamicContent.innerHTML = '';
+
+            // 设置绘图参数
+            const margin = 100;
+            const graphWidth = 1200;
+            const graphHeight = 750;
+
+            // x轴最大速率
+            const fixed_v_max = 1000;
+
+            // y轴最大百分比
+            const yAxisMax = 0.3;
+
+            // 计算当前温度下的实际最大分布值（用于参考）
+            const v_p = mostProbableSpeed(T, M);
+
+            // 获取温度对应的颜色
+            const colors = temperatureToColor(T);
+
+            // 绘制直方图
+            if (showHistogram) {
+                // 计算区间数量
+                const numBins = Math.ceil(fixed_v_max / interval);
+
+                for (let i = 0; i < numBins; i++) {
+                    const v_start = i * interval;
+                    const v_end = v_start + interval;
+
+                    // 使用中点速度计算分布函数值
+                    const v_mid = (v_start + v_end) / 2;
+                    const f = maxwellBoltzmannDistribution(v_mid, T, M);
+
+                    // 计算该区间内的分子数百分比
+                    const percentage = f * 100;
+
+                    // 计算矩形的位置和大小
+                    const x_start = margin + (v_start / fixed_v_max) * graphWidth;
+                    const x_end = margin + (v_end / fixed_v_max) * graphWidth;
+                    const bar_width = x_end - x_start;
+
+
+                    // 使用百分比进行归一化，确保与纵坐标刻度一致
+                    const normalized_height = Math.min(percentage / yAxisMax, 1);
+                    const bar_height = normalized_height * graphHeight;
+                    const y = 900 - bar_height;
+
+                    // 绘制矩形
+                    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    rect.setAttribute('x', x_start);
+                    rect.setAttribute('y', y);
+                    rect.setAttribute('width', bar_width);
+                    rect.setAttribute('height', bar_height);
+                    rect.setAttribute('fill', colors.fill);
+                    rect.setAttribute('stroke', colors.stroke);
+                    rect.setAttribute('stroke-width', '1');
+                    dynamicContent.appendChild(rect);
+
+                    // 在矩形中显示f值，如果矩形高度过矮则不显示
+                    // 当interval小于50时不显示文字
+                    if (bar_height > 5 && interval >= 50) {
+                        const textX = x_start + bar_width / 2;
+                        const textY = y + bar_height / 2;
+
+                        // 计算文字颜色（使用矩形填充颜色的补色）
+                        const textColor = getComplementaryColor(colors.fill);
+
+                        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                        text.setAttribute('x', textX);
+                        text.setAttribute('y', textY);
+                        text.setAttribute('text-anchor', 'middle');
+                        text.setAttribute('dominant-baseline', 'middle');
+                        text.setAttribute('font-size', '20');
+                        text.setAttribute('fill', textColor);
+                        text.textContent = (percentage*interval).toFixed(1) + '%';
+                        dynamicContent.appendChild(text);
+                    }
+                }
+            }
+
+            // 绘制平滑曲线
+            if (showSmoothCurve) {
+                let pathData = '';
+                let firstPoint = true;
+
+                for (let v = 0; v <= fixed_v_max; v += 5) {
+                    const f = maxwellBoltzmannDistribution(v, T, M);
+                    const x = margin + (v / fixed_v_max) * graphWidth;
+
+                    // 计算该速度点对应的百分比
+                    const percentage = f * 100;
+
+                    // 使用百分比进行归一化，确保与纵坐标刻度一致
+                    const normalized_percentage = Math.min(percentage / yAxisMax, 1);
+                    const y = 900 - normalized_percentage * graphHeight;
+
+                    if (firstPoint) {
+                        pathData += `M ${x} ${y}`;
+                        firstPoint = false;
+                    } else {
+                        pathData += ` L ${x} ${y}`;
+                    }
+                }
+
+                pathData += ` L ${1300} ${900} L ${margin} ${900} Z`;
+                // 绘制图形填充颜色
+                const fillPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                fillPath.setAttribute('d', pathData);
+                fillPath.setAttribute('fill', colors.fill);
+                fillPath.setAttribute('stroke', 'none');
+                dynamicContent.appendChild(fillPath);
+                // 绘制曲线
+                const curvePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                const curvePathData = pathData.replace(/ L \d+ \d+ L \d+ \d+ Z$/, '');
+                curvePath.setAttribute('d', curvePathData);
+                curvePath.setAttribute('fill', 'none');
+                curvePath.setAttribute('stroke', colors.stroke);
+                curvePath.setAttribute('stroke-width', '3');
+                dynamicContent.appendChild(curvePath);
+
+                // 绘制最概然速率
+                if (showSmoothCurve) {
+                    const f_p = maxwellBoltzmannDistribution(v_p, T, M);
+                    const x_p = margin + (v_p / fixed_v_max) * graphWidth;
+
+                    const percentage = f_p * 100;
+                    const normalized_percentage = Math.min(percentage / yAxisMax, 1);
+                    const y_p = 900 - normalized_percentage * graphHeight;
+
+                    const verticalLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    verticalLine.setAttribute('x1', x_p);
+                    verticalLine.setAttribute('y1', y_p);
+                    verticalLine.setAttribute('x2', x_p);
+                    verticalLine.setAttribute('y2', 900);
+                    verticalLine.setAttribute('stroke', '#ef4444');
+                    verticalLine.setAttribute('stroke-width', '2');
+                    verticalLine.setAttribute('stroke-dasharray', '5,5');
+                    dynamicContent.appendChild(verticalLine);
+
+                    const horizontalLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    horizontalLine.setAttribute('x1', margin);
+                    horizontalLine.setAttribute('y1', y_p);
+                    horizontalLine.setAttribute('x2', x_p);
+                    horizontalLine.setAttribute('y2', y_p);
+                    horizontalLine.setAttribute('stroke', '#ef4444');
+                    horizontalLine.setAttribute('stroke-width', '2');
+                    horizontalLine.setAttribute('stroke-dasharray', '5,5');
+                    dynamicContent.appendChild(horizontalLine);
+
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', x_p);
+                    circle.setAttribute('cy', y_p);
+                    circle.setAttribute('r', '5');
+                    circle.setAttribute('fill', '#ffffff');
+                    circle.setAttribute('stroke', '#ef4444');
+                    circle.setAttribute('stroke-width', '2');
+                    dynamicContent.appendChild(circle);
+
+                    const infoGroup = document.getElementById('infoGroup');
+                    const tempText = document.getElementById('tempText');
+                    const tempTextContent = document.getElementById('tempTextContent');
+                    const percentageText = document.getElementById('percentageText');
+
+                    const gasName = gasSelect.options[gasSelect.selectedIndex].text.split(' ')[0];
+
+                    tempText.setAttribute('x', x_p - 50);
+                    tempText.setAttribute('y', y_p - 45);
+                    tempTextContent.textContent = ` = ${T} K 时，${gasName}分子的最概然速率为 ${v_p.toFixed(1)} m/s`;
+
+                    percentageText.setAttribute('x', x_p - 50);
+                    percentageText.setAttribute('y', y_p - 15);
+                    percentageText.textContent = `${(v_p - interval/2).toFixed(1)} ~ ${(v_p + interval/2).toFixed(1)} m/s 速率区间分子占分子总数的 ${(percentage*interval).toFixed(1)}%`;
+                }
+            }
+        }
+
+        // 添加事件监听器，实现实时更新
+        document.addEventListener('DOMContentLoaded', function () {
+            // 获取元素
+            const temperatureSlider = document.getElementById('temperatureSlider');
+            const temperatureValue = document.getElementById('temperatureValue');
+            const gasSelect = document.getElementById('gasSelect');
+            const molarMassValue = document.getElementById('molarMassValue');
+            const intervalSlider = document.getElementById('intervalSlider');
+            const intervalValue = document.getElementById('intervalValue');
+            const showHistogram = document.getElementById('showHistogram');
+            const showSmoothCurve = document.getElementById('showSmoothCurve');
+
+            // 绘制函数，根据当前状态绘制分布
+            function updateDistribution() {
+                const T = parseFloat(temperatureSlider.value);
+                const M = parseFloat(gasSelect.value);
+                const interval = parseFloat(intervalSlider.value);
+                const histogramVisible = showHistogram.checked;
+                const curveVisible = showSmoothCurve.checked;
+
+                drawDistribution(T, M, histogramVisible, curveVisible, interval);
+            }
+
+            // 温度滑块事件监听
+            temperatureSlider.addEventListener('input', function () {
+                const T = parseFloat(this.value);
+                temperatureValue.textContent = T;
+                updateDistribution();
+            });
+
+            // 气体选择下拉框事件监听
+            gasSelect.addEventListener('change', function () {
+                const M = parseFloat(this.value);
+                molarMassValue.textContent = parseFloat((M * 1000).toPrecision(2));
+                updateDistribution();
+            });
+
+            // 速率范围滑块事件监听
+            intervalSlider.addEventListener('input', function () {
+                const interval = parseFloat(this.value);
+                intervalValue.textContent = interval;
+                updateDistribution();
+            });
+
+            // 显示直方图复选框事件监听
+            showHistogram.addEventListener('change', updateDistribution);
+
+            // 显示平滑曲线复选框事件监听
+            showSmoothCurve.addEventListener('change', updateDistribution);
+
+            // 设置初始状态，绘制初始分布曲线
+            const initialT = 273;
+            const initialM = parseFloat(gasSelect.value);
+            updateDistribution();
+
+            // 重置按钮事件监听
+            const resetButton = document.getElementById('btn-reset');
+            resetButton.addEventListener('click', function () {
+                // 重置温度和气体选择
+                temperatureSlider.value = initialT;
+                temperatureValue.textContent = initialT;
+                gasSelect.value = '0.0319988'; // 重置为氧气
+                molarMassValue.textContent = '32';
+                intervalSlider.value = '100'; // 重置速率为100
+                intervalValue.textContent = '100';
+                showHistogram.checked = true;
+                showSmoothCurve.checked = false;
+
+                // 重新绘制初始分布曲线
+                updateDistribution();
+            });
+        });
+    </script>
+</body>
+
+</html>
