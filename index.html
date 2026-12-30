@@ -1526,7 +1526,16 @@ function miniArt(kind){
    inside+='<path fill="#f4d6c5" d="M67 74q7-2 14 0t14 0l6 9H61z"/>';
    inside+=line('M73 61H89M75 61V65L60 82Q57 87 64 87H98Q105 87 102 82L87 65V61',a,1.85)+line('M67 74q7-2 14 0t14 0',b,1.6);
  }else
- if(kind==='apparatus'){
+ if(kind==='doublependulum'){
+   // Equal masses, length ratio 46:40. Angles are measured from the downward vertical.
+   // The thin curve is the second mass's recent trajectory, integrated with RK4.
+   inside+=`<g stroke="#207274" stroke-width="1.85"><path d="M102.9,91.4 103.7,91.3 104.0,90.6 104.1,89.3 103.7,87.7 103.1,85.7 102.3,83.7 101.3,81.6 100.1,79.5 98.9,77.4 97.5,75.4 96.1,73.5 94.7,71.7 93.2,70.0 91.7,68.4 90.2,66.9 88.7,65.5 87.2,64.3 85.8,63.1 84.3,62.1 82.9,61.2 81.5,60.5 80.1,59.8 78.7,59.3 77.3,58.9 76.0,58.6 74.7,58.4 73.4,58.4 72.1,58.5 70.8,58.7 69.5,59.0 68.2,59.4 66.9,59.9 65.5,60.6 64.2,61.3 62.8,62.1 61.4,63.1 60.0,64.1 58.6,65.2 57.1,66.4 55.6,67.7 54.1,69.0 52.6,70.4 51.0,71.9 49.4,73.5 47.8,75.1 46.2,76.7 44.5,78.3 42.8,80.0 41.1,81.6 39.4,83.1 37.7,84.5 36.0,85.6 34.4,86.4 33.0,86.8 31.9,86.5 31.1,85.7 30.8,84.3 31.0,82.6 31.4,80.7 32.2,78.6 33.1,76.5 34.3,74.5 35.5,72.5 36.9,70.5 38.4,68.7 39.9,66.9 41.4,65.3 43.0,63.8 44.6,62.3 46.2,61.0 47.8,59.8 49.4,58.7 50.9,57.8 52.5,56.9 54.0,56.2 55.5,55.6 56.9,55.1 58.3,54.7 59.7,54.5 61.1,54.3 62.4,54.3 63.7,54.4 65.0,54.6 66.3,55.0 67.5,55.4 68.8,56.0 70.1,56.7 71.4,57.5 72.7,58.4 74.0,59.4 75.3,60.5" stroke="#709c9b" stroke-width="1.05" opacity=".65"/>
+     <path d="M56 11h34m-30-1l4-4m4 4l4-4m4 4l4-4m4 4l4-4" stroke-width="1.5"/>
+     <path d="M73 11v37M109.25 39.32v39" stroke="#709c9b" stroke-width="1.25" stroke-dasharray="3 3"/>
+     <path d="M73.00 26.00 A15 15 0 0 0 84.82 20.23" stroke="#cf6437" stroke-width="1.6"/><text x="83.52" y="35.57" stroke="none" fill="#207274" font-family="Georgia,serif" font-size="11" text-anchor="middle" font-style="italic">θ₁</text><path d="M109.25 54.32 A15 15 0 0 1 96.53 47.27" stroke="#cf6437" stroke-width="1.6"/><text x="97.61" y="63.31" stroke="none" fill="#207274" font-family="Georgia,serif" font-size="11" text-anchor="middle" font-style="italic">θ₂</text>
+     <path d="M73 11L109.25 39.32L75.33 60.52" stroke-width="2.15"/>
+     <circle cx="73" cy="11" r="2.9" fill="#207274"/><circle cx="109.25" cy="39.32" r="4.8" fill="#207274" stroke="none"/><circle cx="75.33" cy="60.52" r="5.5" fill="#cf6437" stroke="none"/></g>`;
+ }else if(kind==='apparatus'){
    inside+=line('M16 87H56M31 87V12M24 17H94M31 36L50 17',a,2.4);
    inside+=line('M80 17V78M80 17L48 68',o,1.25,'stroke-dasharray="3 3"');
    inside+=line('M48 68A60.2 60.2 0 0 0 112 68',o,1.45,'stroke-dasharray="3 3"');
@@ -1964,7 +1973,7 @@ function subjectPage(section,id,all){
   return page(parent,`
    <div class="subject-index ${section}-index">${items.map(([key,unit])=>`
     <a href="#${section}/${key}" class="subject-entry" aria-label="${unit.title}">
-     ${miniArt(unit.art)}
+     ${miniArt(section==='general'&&key==='mechanics'&&unit.art==='tangent'?'doublependulum':unit.art)}
      <div><h2>${unit.title}</h2><p>${unit.desc}</p></div>
     </a>`).join('')}</div>`,'wide subject-home');
  }
