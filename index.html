@@ -1040,6 +1040,134 @@ body:has(.q-player) #header,body:has(.q-player)>footer{display:none}
 @media(max-width:890px){.head .hamburger{margin-right:0}}
 @media(min-width:891px) and (max-width:1200px){.head:lang(en) .hamburger{margin-right:0}}
 
+/* Lecture notes */
+.gp-wrap{width:min(91%,1320px);margin:0 auto}
+.gp-route,.gp-back,.gp-tabs,.gp-open,.gp-stamp,.gp-side-title,.gp-find,.gp-path,.gp-top,.gp-appx-src{display:flex;align-items:center}
+.gp-route{gap:clamp(1.45rem,3.5vw,3.5rem);border-bottom:1px solid var(--rule);font-size:.98rem;min-height:62px}
+.gp-back{gap:.36rem;white-space:nowrap;color:var(--teal)}
+.gp-tabs{gap:clamp(1rem,2.6vw,2.8rem);flex-wrap:wrap}
+.gp-tabs a,.gp-tabs>span{padding:.97rem 0;color:var(--sub);white-space:nowrap;border-bottom:2px solid transparent}
+.gp-tabs a[aria-current],.gp-tabs a:hover,.gp-tabs>span{border-color:var(--teal);color:var(--teal);font-weight:600}
+.gp-open{display:none}
+.gp-grid{display:grid;grid-template-columns:clamp(265px,23.5vw,325px) minmax(0,1fr);gap:clamp(2rem,4.85vw,5rem);padding-bottom:3rem}
+.gp-slot{min-width:0;border-inline-end:1px solid var(--rule)}
+.gp-side{position:sticky;top:0;display:flex;flex-direction:column;min-height:0;max-height:calc(100dvh - 1rem);padding:1.9rem 1.22rem 1rem 0}
+.gp-stamp{color:var(--teal);gap:.52rem;font-size:.92rem;letter-spacing:.04em}
+.gp-side-title{margin:.47rem 0 1.15rem;justify-content:space-between;gap:.5rem}
+.gp-side-title strong{font:700 1.65rem/1.32 var(--serif);color:var(--deep)}
+.gp-side-title small{font-size:.86rem;color:var(--sub);white-space:nowrap}
+.gp-find{padding:0 .7rem;height:41px;gap:.62rem;color:#627e7d;background:#f6f9f8;border:1px solid var(--rule);border-radius:7px}
+.gp-find:focus-within{border-color:var(--teal)}
+.gp-find input{padding:0;border:none;outline:none;color:var(--ink);width:100%;min-width:0;font:inherit;font-size:.92rem;background:transparent}
+.gp-find input::placeholder{color:#657b7a}
+.gp-tree{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cfddda transparent;padding:.4rem .18rem .3rem 0;margin:.7rem -.15rem .2rem 0;font-size:.94rem}
+.gp-tree button,.gp-tree .gp-link{border-radius:6px;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:.65rem;line-height:1.6;padding:.54rem .55rem;overflow-wrap:anywhere;text-align:left;color:var(--body)}
+.gp-tree button svg{align-self:center}
+.gp-tree button[aria-expanded=true] svg{transform:rotate(90deg)}
+.gp-d0>button{color:#204446;font-weight:600;font-size:1rem}
+.gp-tree button[aria-expanded=true]{color:var(--teal)}
+.gp-tree button span:first-child,.gp-tree .gp-link span:first-child{font-family:var(--roman);font-weight:400;font-size:.86rem;letter-spacing:.015em;color:#617f7c;min-width:1.05rem}
+.gp-tree .gp-link{grid-template-columns:auto minmax(0,1fr);padding:.48rem .65rem}
+.gp-tree .gp-link:hover,.gp-tree button:hover{background:var(--soft);color:var(--teal)}
+.gp-tree .gp-link[aria-current]{background:#e7f3f0;color:#0d635f;font-weight:600}
+.gp-tree .gp-link[aria-current] span:first-child{color:inherit}
+.gp-group{padding-left:.45rem;margin-left:.8rem;border-left:1px solid var(--rule)}
+.gp-d1 .gp-group{margin-left:.65rem;padding-left:.35rem;font-size:.9rem}
+.gp-match{margin-bottom:.7rem}
+.gp-match small{color:var(--sub);display:block;margin:0 .6rem;line-height:1.6;font-size:.76rem}
+.gp-tree p{color:var(--sub);padding:.7rem}
+.gp-extra{margin-top:.65rem;padding:.75rem .55rem 0;border-top:1px solid var(--rule);display:grid;gap:.55rem;font-size:.9rem}
+.gp-extra a{display:flex;align-items:center;justify-content:space-between}
+.gp-extra span{font-size:.82rem;color:var(--sub)}
+.gp-page{padding:2.15rem 0 2rem;min-width:0;width:min(100%,845px);outline:none;overflow-wrap:anywhere}
+.gp-path{gap:.42rem;flex-wrap:wrap;color:var(--teal);font-size:.93rem;line-height:1.55}
+.gp-path svg{color:#7f9c98}
+.gp-page h1{margin:.5rem 0 1.6rem;padding:0 0 1.17rem;font:700 clamp(1.8rem,2.46vw,2.55rem)/1.38 var(--serif);color:var(--deep);border-bottom:1px solid var(--rule);text-wrap:pretty}
+.gp-page h1 span{font:400 .77em/1.3 var(--roman);margin-right:.65em;color:var(--teal);font-variant-numeric:lining-nums}
+.gp-body{color:#263f40;font-size:1.075rem;line-height:1.96;min-width:0}
+.gp-body p{margin:.88rem 0}
+.gp-body h2{color:var(--deep);margin:1.7rem 0 .6rem;font:600 1.31rem/1.5 var(--serif)}
+.gp-body ol,.gp-body ul{padding-left:1.55em;margin:.8rem 0}
+.gp-body li{padding-inline-start:.23rem}
+.gp-body li::marker{color:var(--teal)}
+.gp-body .gp-inline{display:inline-block;vertical-align:middle;line-height:1.65;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;margin:-.18em -.09em 0;padding:.13em 0}
+.gp-body .gp-inline .katex{display:inline-block;padding:0 .22em;font-size:1.055em}
+.gp-equation{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1.2rem;margin:.72rem 0;color:#182e32;scroll-margin-top:20vh}
+.gp-number{font:400 .92rem/1.4 var(--roman);color:var(--sub);font-variant-numeric:lining-nums}
+.gp-block{display:block;width:max-content;margin:0 auto}
+.gp-flow{min-width:0;max-width:100%;padding:.48rem .15rem .52rem;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#b6ccc7 transparent;line-height:1.45}
+.gp-equation:has(>.gp-flow:only-child){grid-template-columns:minmax(0,1fr)}
+.gp-body .gp-block .katex{font-size:1.15em}
+.gp-body .katex .mord.cjk_fallback{font-family:system-ui,sans-serif;font-size:.9em}
+.gp-body .katex{overflow-wrap:normal}
+.gp-target{background:#fff6df;box-shadow:0 0 0 5px #fff6df;border-radius:4px}
+.gp-note{margin:1.35rem 0;padding:1rem 1.35rem;background:var(--soft);border-left:3px solid #73a7a2;border-radius:0 7px 7px 0;color:var(--body)}
+.gp-note b{color:var(--teal);font-weight:600}
+.gp-note p{margin:.24rem 0}
+.gp-body .gp-footnotes{margin-top:1.6rem;padding-top:.85rem;font-size:.91rem;border-top:1px solid var(--rule);color:var(--sub)}
+.gp-fn{color:var(--teal);font-size:.76em}
+.gp-ref{font-weight:500;text-decoration:underline;text-decoration-color:#8bb6b0}
+.gp-fig{margin:1.72rem 0 1.9rem;text-align:center}
+.gp-figures{display:flex;align-items:center;justify-content:center;gap:1rem}
+.gp-picture{display:block;max-width:100%;width:var(--pic);min-width:0;cursor:zoom-in}
+.gp-picture img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}
+.gp-fig figcaption,.gp-fig p{font-size:.92rem;line-height:1.7;color:var(--sub);margin:.85rem 0 0}
+.gp-table{margin:1.2rem auto}
+.gp-table table{border-collapse:collapse;margin:0 auto;font-size:.95rem;white-space:nowrap}
+.gp-table th,.gp-table td{padding:.7rem .95rem;border:1px solid var(--rule);text-align:center}
+.gp-table th{font-weight:500;background:var(--soft);color:var(--teal)}
+.gp-pager{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;border-top:1px solid var(--rule);margin-top:2.1rem;padding-top:1.3rem}
+.gp-pager a{display:grid;gap:.3rem;font-weight:500;align-content:start}
+.gp-pager small{font-size:.84rem;color:var(--sub);font-weight:400}
+.gp-next{text-align:right}
+.gp-pager a:hover,.gp-extra a:hover,.gp-appx a:hover b,.gp-back:hover{text-decoration:underline}
+.gp-appx{margin:1.9rem 0 3rem}
+.gp-appx-src{color:var(--teal);gap:.6rem}
+.gp-appx h2{margin:.4rem 0 1.2rem;font-size:1.52rem;color:var(--deep)}
+.gp-appx a{padding:1.25rem .3rem;border-top:1px solid var(--rule);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:1rem}
+.gp-appx a:last-child{border-bottom:1px solid var(--rule)}
+.gp-appx span{font:400 1.25rem var(--roman)}
+.gp-appx b{display:block;font:600 1.17rem/1.6 var(--serif);color:var(--deep)}
+.gp-appx small{display:block;margin-top:.25rem;font-size:.96rem;color:var(--sub)}
+.gp-top{justify-content:space-between;padding:.5rem 1.15rem;gap:.8rem;border-bottom:1px solid var(--rule);color:var(--deep)}
+.gp-top button{width:39px;height:39px;color:var(--teal)}
+body:has(.gp-wrap dialog[open]){overflow:hidden}
+.gp-wrap dialog{padding:0;border:0;background:white;color:var(--ink)}
+.gp-wrap dialog::backdrop{background:#0e2d3380}
+.gp-drawer{width:min(90vw,370px);max-width:none;max-height:none;height:100dvh;margin:0;overflow:hidden}
+.gp-drawer[open]{display:flex;flex-direction:column}
+.gp-drawer .gp-side{padding:.9rem 1.12rem 1rem;position:static;flex:1;max-height:none}
+.gp-drawer .gp-side-title{margin:.35rem 0 .7rem}
+.gp-zoom{border-radius:9px;max-width:96vw;max-height:95dvh;margin:auto}
+.gp-zoom>div:last-child{max-height:calc(95dvh - 60px);overflow:auto}
+.gp-zoom img{display:block;max-width:94vw;max-height:calc(95dvh - 60px);width:auto;height:auto;object-fit:contain}
+.gp-pending,.gp-retry{color:var(--teal);padding:1.1rem 0}
+@media(max-width:1100px){
+ .gp-wrap{width:94%}.gp-grid{gap:2.1rem}.gp-route{flex-wrap:wrap;gap:.2rem 1.5rem}.gp-tabs{column-gap:1.45rem}
+ .gp-grid .gp-side{padding-right:.9rem}.gp-body{font-size:1.03rem}
+}
+@media(max-width:850px){
+ .gp-wrap{width:100%}.gp-grid{display:block;padding:0 0 1rem}.gp-slot{display:none}
+ .gp-route{position:sticky;top:0;z-index:1;display:flex;flex-wrap:nowrap;gap:1rem;background:white;padding:0 5%;font-size:.9rem;min-height:50px}
+ .gp-tabs{min-width:0;overflow-x:auto;flex:1;flex-wrap:nowrap;scrollbar-width:none;gap:1.25rem}
+ .gp-tabs a,.gp-tabs>span{padding:.8rem 0}
+ .gp-open{display:flex;gap:.4rem;color:var(--teal);min-height:44px;flex:none}
+ .gp-back{gap:.14rem}.gp-page{width:90%;margin:auto;padding-top:1.35rem}.gp-path{font-size:.85rem}
+ .gp-page h1{margin:.45rem 0 1.05rem;font-size:clamp(1.55rem,5vw,1.85rem);padding-bottom:.85rem}
+ .gp-body{font-size:1.015rem;line-height:1.9}.gp-equation{gap:.5rem}.gp-number{font-size:.8rem}
+ .gp-body .gp-block .katex{font-size:1.075em}.gp-body h2{font-size:1.18rem}.gp-note{padding:.9rem}
+ .gp-tree button,.gp-tree .gp-link{min-height:43px}.gp-figures{flex-wrap:wrap}
+ .gp-pager{font-size:.95rem}.gp-find input{font-size:1rem}
+}
+@media(max-width:530px){
+ .gp-tabs a:not([aria-current]){display:none}.gp-tabs a{overflow:hidden;text-overflow:ellipsis}
+ .gp-route{gap:.7rem}.gp-back:lang(en){font-size:.83rem}
+ .gp-body .gp-equation.gp-wide{display:block}.gp-wide .gp-number{display:block;width:max-content;margin-left:auto;text-align:right}
+}
+@media print{
+ .gp-route,.gp-slot,.gp-pager{display:none}.gp-grid{display:block}.gp-page,.gp-wrap{width:100%}.gp-flow{overflow:visible}.gp-equation,.gp-fig{break-inside:avoid}
+}
+
 </style>
 <!-- Font license
 Files: *
@@ -1370,11 +1498,11 @@ function generalSubjects(){
  return {
   mechanics:{
    title:t('力学','Mechanics'),art:'tangent',
-   desc:t('圆周运动与单摆','Circular motion and pendulums'),notes:['tangent','period']
+   desc:t('质点运动、刚体、连续介质、振动与波','Particles, rigid bodies, continua and waves'),notes:['tangent','period']
   },
   thermal:{
    title:t('热学','Thermal Physics'),art:'thermal',
-   desc:t('理想气体与热力学第一定律','Ideal gases and the first law'),
+   desc:t('热平衡、热力学定律与相变','Equilibrium, thermodynamics and phases'),
    question:t('气体向真空自由膨胀，温度一定会降低吗？','Does free expansion into a vacuum always cool a gas?'),
    body:t('绝热刚性容器被隔板分成两半，一边装有理想气体，另一边是真空。抽掉隔板后，气体占据整个容器。','A partition divides a rigid, insulated vessel into two chambers. One holds an ideal gas and the other is a vacuum. Remove the partition and let the gas fill the vessel.'),
    formula:'ΔU = Q − W = 0',
@@ -1382,7 +1510,7 @@ function generalSubjects(){
   },
   electromagnetism:{
    title:t('电磁学','Electromagnetism'),art:'flux',
-   desc:t('磁通量与感生电场','Magnetic flux and induced fields'),notes:['flux']
+   desc:t('静电场、稳恒电流与电磁感应','Electrostatics, currents and induction'),notes:['flux']
   },
   optics:{
    title:t('光学','Optics'),art:'optics',
@@ -1402,7 +1530,7 @@ function generalSubjects(){
   },
   atomic:{
    title:t('原子物理','Atomic Physics'),art:'atomic',
-   desc:t('氢原子能级与光谱','Hydrogen energy levels and spectra'),
+   desc:t('原子的精细结构与电子自旋','Fine structure and electron spin'),
    question:t('氢原子为什么会发出一条红色谱线？','Why does hydrogen produce a red spectral line?'),
    body:t('氢原子的能级近似为 Eₙ = −13.6 eV / n²。电子从 n = 3 能级跃迁到 n = 2 能级时，两能级之差就是发射光子的能量。','The energy levels of hydrogen are approximately Eₙ = −13.6 eV / n². For a transition from n = 3 to n = 2, the energy difference is carried by the emitted photon.'),
    formula:'hc / λ = E₃ − E₂ ≈ 1.89 eV',
@@ -1410,6 +1538,183 @@ function generalSubjects(){
   }
  };
 }
+// 《理论物理基础》 · one original passage per hash, loaded by subject.
+const gpReader=(()=>{
+ const courses={"general/mechanics":{"name":"力学","file":"gp-general-mechanics.json","chapters":9,"points":77},"general/thermal":{"name":"热学","file":"gp-general-thermal.json","chapters":6,"points":48},"general/electromagnetism":{"name":"电磁学","file":"gp-general-electromagnetism.json","chapters":6,"points":56},"general/atomic":{"name":"原子物理","file":"gp-general-atomic.json","chapters":1,"points":4},"core/mechanics":{"name":"理论力学","file":"gp-core-mechanics.json","chapters":7,"points":51},"core/electrodynamics":{"name":"电动力学","file":"gp-core-electrodynamics.json","chapters":4,"points":33},"core/statistical":{"name":"统计力学","file":"gp-core-statistical.json","chapters":4,"points":42},"math/appendix":{"name":"附录","file":"gp-math-appendix.json","chapters":1,"points":2}};
+ const txt=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+ const cache=new Map(),memo=new Map(),assets=new Map();
+ const book=t1=>t('理论物理基础','Foundations of Theoretical Physics');
+ const source=()=>t('苗乘　·　2022 年 8 月','Cheng Miao  ·  August 2022');
+ const chev=(d='next',s=16)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${d==='prev'?'M15 5 8 12l7 7':'M9 5l7 7-7 7'}"/></svg>`;
+ const keyFor=(section,id)=>section+'/'+id;
+ function has(route){return Object.hasOwn(courses,route)}
+ function asset(style){
+  const file=style?'gp-katex.css':'gp-katex.js';
+  if(!assets.has(file))assets.set(file,new Promise((yes,no)=>{
+   const node=document.createElement(style?'link':'script');
+   if(style){node.rel='stylesheet';node.href=file}else node.src=file;
+   node.onload=()=>yes();node.onerror=()=>{node.remove();assets.delete(file);no(Error(file))};
+   document.head.append(node);
+  }));
+  return assets.get(file)
+ }
+ function data(route){
+  if(!cache.has(route))cache.set(route,fetch(courses[route].file).then(r=>{
+   if(!r.ok)throw Error(r.status);return r.json()
+  }).then(d=>{
+   d.all=[];
+   const add=(node,parents=[])=>{
+    if(node.body)d.all.push({...node,parents});
+    for(const c of node.children)add(c,parents.concat([node.title]));
+   };
+   d.tree.forEach(v=>add(v));
+   return d
+  }).catch(e=>{cache.delete(route);throw e}));
+  return cache.get(route)
+ }
+ function appendix(){
+  return `<section class="gp-appx"><div class="gp-appx-src">${icon('book',18)}${book()} · ${t('附录','Appendix')}</div><h2>${t('数学基础','Mathematical foundations')}</h2>
+  ${[['1.1',t('矢量代数','Vector algebra'),t('梯度、散度、旋度与坐标系','Gradient, divergence, curl and coordinates')],['1.2',t('张量代数','Tensor algebra'),t('并矢、张量乘法与微分','Dyadics, products and differentiation')]].map(([key,name,desc])=>`<a href="#math/appendix/${key}"><span>${key}</span><div><b>${name}</b><small>${desc}</small></div>${chev()}</a>`).join('')}</section>`
+ }
+ function shell(section,id,catalog){
+  const route=keyFor(section,id),unit=courses[route],isMath=section==='math';
+  const title=isMath?t('数学基础','Mathematical foundations'):catalog[id].title;
+  const tabs=isMath?'':Object.entries(catalog).map(([k,item])=>`<a href="#${section}/${k}" ${k===id?'aria-current="page"':''}>${item.title}</a>`).join('');
+  return `<div class="gp-wrap">
+  <div class="gp-route">
+   <a class="gp-back" href="#${section}">${chev('prev',15)}${menuItems()[section]}</a>
+   <div class="gp-tabs">${tabs||`<span>${t('数学基础','Mathematical foundations')}</span>`}</div>
+   <button class="gp-open" aria-haspopup="dialog">${icon('book',18)}${t('目录','Contents')}</button>
+  </div>
+  <div class="gp-grid">
+   <aside class="gp-slot" aria-label="${t('章节目录','Contents')}">
+    <div class="gp-side">
+     <div class="gp-side-main">
+      <div class="gp-stamp">${icon('book',17)}${book()}</div>
+      <div class="gp-side-title"><strong>${title}</strong><small>${isMath?t('附录','Appendix'):t(unit.chapters+' 章',unit.chapters+' chapters')}</small></div>
+      <label class="gp-find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle r="7.5" cx="10" cy="10"/><path d="m16 16 5 5"/></svg><input type="search" aria-label="${t('搜索本课程目录','Search contents')}" placeholder="${t('搜索本课程目录','Search contents')}"></label>
+     </div>
+     <div class="gp-tree"></div>
+     <div class="gp-extra">${isMath?'':`<a href="#${route}/related">${t('相关笔记','Related notes')}${chev()}</a>`}<span>${source()}</span></div>
+    </div>
+   </aside>
+   <article class="gp-page" aria-busy="true" tabindex="-1"><div class="gp-pending" role="status">${t('正在加载讲义…','Loading notes…')}</div></article>
+  </div>
+  <dialog class="gp-drawer" aria-label="${t('章节目录','Contents')}"><div class="gp-top"><b>${t('章节目录','Contents')}</b><button aria-label="${t('关闭目录','Close contents')}">${icon('close',19)}</button></div></dialog>
+  <dialog class="gp-zoom" aria-label="${t('查看插图','Figure viewer')}"><div class="gp-top"><a target="_blank" rel="noopener">${t('打开原图','Original image')} ↗</a><button aria-label="${t('关闭插图','Close figure')}">${icon('close',19)}</button></div><div><img alt=""></div></dialog>
+  </div>`
+ }
+ function typeset(scope){
+  for(const node of scope.querySelectorAll('.gp-tex')){
+   const isBlock=node.parentElement.classList.contains('gp-flow')&&node.parentElement.parentElement.classList.contains('gp-equation');
+   node.innerHTML=window.gpMath(node.textContent,isBlock);
+   node.className=isBlock?'gp-block':'gp-inline'
+  }
+ }
+ let layout;
+ function fit(area){
+  if(layout)layout.disconnect();
+  const tabs=area.closest('.gp-wrap').querySelector('.gp-tabs'),current=tabs.querySelector('[aria-current]');
+  const rows=[...area.querySelectorAll('.gp-equation')].map(e=>[e,e.querySelector('.gp-block'),e.querySelector('.gp-number')]);
+  const resize=()=>{
+   if(!area.isConnected)return;
+   if(current&&tabs.scrollWidth>tabs.clientWidth){
+    tabs.scrollLeft+=current.getBoundingClientRect().left-tabs.getBoundingClientRect().left+(current.offsetWidth-tabs.clientWidth)/2;
+   }
+   if(!matchMedia('(max-width:530px)').matches)return;
+   const wide=rows.map(([e,b,n])=>n&&b.offsetWidth+n.getBoundingClientRect().width+16>e.clientWidth);
+   rows.forEach(([e],i)=>e.classList.toggle('gp-wide',!!wide[i]));
+  };
+  layout=new ResizeObserver((entries,self)=>{if(!area.isConnected){self.disconnect();return}resize()});
+  layout.observe(area);
+  document.fonts.ready.then(resize);
+ }
+ function renderPage(d,item,route,area,anchor){
+  let i=d.all.indexOf(item);
+  const crumb=item.parents.length?item.parents:[courses[route].name];
+  const code=item.code;
+  const pager=(p,dir)=>p?`<a href="#${route}/${p.code}" class="gp-${dir}"><small>${dir==='prev'?t('上一节','Previous'):t('下一节','Next')}</small><span>${txt(p.title)}${p.children.length?' · '+t('引言','Intro'):''}</span></a>`:'<div></div>';
+  area.innerHTML=`<div class="gp-path">${crumb.map(txt).join(chev('next',13))}</div>
+   <h1><span>${code}</span> ${txt(item.title)}</h1>
+   <div class="gp-body" lang="zh-CN">${d.rows[code]}</div>
+   <div class="gp-pager">${pager(d.all[i-1],'prev')}${pager(d.all[i+1],'next')}</div>`;
+  typeset(area);
+  fit(area);
+  document.title=item.title+' · '+courses[route].name+' · 苗乘';
+  area.setAttribute('aria-busy','false');
+  const target=anchor&&/^eq-\d+\.\d+\.\d+$/.test(anchor)?document.getElementById(anchor):null;
+  if(target){target.classList.add('gp-target');document.fonts.ready.then(()=>{if(target.isConnected)target.scrollIntoView({block:'center'})})}
+ }
+ function directory(d,item,route,root){
+  const get=q=>root.querySelector(q),tree=get('.gp-tree'),input=get('.gp-find input'),drawer=get('.gp-drawer'),side=get('.gp-side'),slot=get('.gp-slot'),zoom=get('.gp-zoom');
+  const state=memo.get(route)||{open:new Set(),filter:'',scroll:0};
+  memo.set(route,state);
+  const active=code=>item.code===code||item.code.startsWith(code+'.');
+  const leaf=(n,intro=false)=>`<a class="gp-link" href="#${route}/${n.code}" ${item.code===n.code?'aria-current="location"':''}><span>${intro?'·':n.code}</span><span>${intro?t('引言','Introduction'):txt(n.title)}</span></a>`;
+  const row=(n,depth=0)=>{
+   if(!n.children.length)return leaf(n);
+   if(active(n.code))state.open.add(n.code);
+   const on=state.open.has(n.code);
+   return `<div class="gp-folder gp-d${depth}"><button data-code="${n.code}" aria-expanded="${on}"><span>${n.code}</span><span>${txt(n.title)}</span>${chev('next',14)}</button><div class="gp-group" ${on?'':'hidden'}>${n.body?leaf(n,true):''}${n.children.map(c=>row(c,depth+1)).join('')}</div></div>`
+  };
+  function paint(){
+   const q=state.filter.trim().toLowerCase();
+   const results=d.all.filter(n=>(n.code+' '+n.parents.join(' ')+' '+n.title).toLowerCase().includes(q));
+   tree.innerHTML=q?(results.map(n=>`<div class="gp-match"><small>${n.parents.map(txt).join(' / ')}</small>${leaf(n)}</div>`).join('')||`<p>${t('没有匹配的章节','No matching sections')}</p>`):d.tree.map(c=>row(c)).join('');
+  }
+  function position(){
+   tree.scrollTop=state.scroll;
+   const current=tree.querySelector('[aria-current]');
+   if(!current||!tree.clientHeight)return;
+   const r=current.getBoundingClientRect(),v=tree.getBoundingClientRect();
+   if(r.top<v.top||r.bottom>v.bottom)tree.scrollTop+=r.top-v.top-tree.clientHeight*.32
+  }
+  function close(){if(drawer.open){state.scroll=tree.scrollTop;drawer.close();slot.appendChild(side)}}
+  input.value=state.filter;paint();
+  input.oninput=()=>{state.filter=input.value;state.scroll=0;paint();tree.scrollTop=0};
+  tree.onscroll=()=>{if(tree.clientHeight&&root.isConnected)state.scroll=tree.scrollTop};
+  tree.onclick=e=>{
+   const button=e.target.closest('button[data-code]'),a=e.target.closest('a');
+   if(button){
+    const code=button.dataset.code,open=button.getAttribute('aria-expanded')!=='true';
+    button.setAttribute('aria-expanded',String(open));button.nextElementSibling.hidden=!open;
+    if(open)state.open.add(code);else state.open.delete(code);
+   }
+   if(a){state.scroll=tree.scrollTop;close()}
+  };
+  get('.gp-open').onclick=()=>{drawer.appendChild(side);drawer.showModal();position()};
+  get('.gp-drawer .gp-top button').onclick=close;
+  drawer.oncancel=e=>{e.preventDefault();close()};
+  drawer.onclick=e=>{if(e.target===drawer)close()};
+  get('.gp-zoom button').onclick=()=>zoom.close();
+  zoom.onclick=e=>{if(e.target===zoom)zoom.close()};
+  get('.gp-body').onclick=e=>{
+   const pic=e.target.closest('a.gp-picture');if(!pic||e.ctrlKey||e.metaKey||e.shiftKey)return;
+   e.preventDefault();get('.gp-zoom a').href=pic.href;get('.gp-zoom img').src=pic.href;
+   get('.gp-zoom img').alt=pic.querySelector('img').alt;zoom.showModal();
+  };
+  position()
+ }
+ async function mount(section,id,code,anchor){
+  const route=keyFor(section,id),root=main.querySelector('.gp-wrap');
+  if(!root)return;
+  const area=root.querySelector('.gp-page');
+  try{
+   const [d]=await Promise.all([data(route),asset(true),asset(false)]);
+   if(!root.isConnected)return;
+   const item=d.all.find(x=>x.code===code)||d.all[0];
+   renderPage(d,item,route,area,anchor);
+   directory(d,item,route,root)
+  }catch(error){
+   if(!root.isConnected)return;
+   area.innerHTML=`<p>${t('暂时无法加载这篇讲义。','Could not load these notes.')}</p><button class="gp-retry">${t('重新加载','Retry')}</button>`;
+   area.querySelector('button').onclick=()=>mount(section,id,code,anchor);
+   area.setAttribute('aria-busy','false')
+  }
+ }
+ return {has,shell,mount,appendix}
+})();
+
 function subjectPage(section,id,all){
  const items=Object.entries(all),parent=menuItems()[section];
  const related=section==='research'?['papers',t('论文与手稿','Papers and manuscripts')]:['lab',menuItems().lab];
@@ -1433,6 +1738,7 @@ function subjectPage(section,id,all){
   <div class="subject-tabs ${section}-tabs" role="group" aria-label="${parent}${t('子栏目',' topics')}">
     ${items.map(([key,v])=>`<a href="#${section}/${key}" ${id===key?'aria-current="page"':''}>${v.title}</a>`).join('')}
   </div>
+  ${gpReader.has(section+'/'+id)?`<a class="course-note" href="#${section}/${id}">${icon('book',18)}${t('返回《理论物理基础》讲义','Return to lecture notes')}</a>`:''}
   ${body}
   ${endLinks([[section,t('全部子栏目','All topics')],related])}
  </article>`;
@@ -1440,6 +1746,7 @@ function subjectPage(section,id,all){
 function math(){
  const geometry=reading().basis.group;
  return page(menuItems().math,`
+  ${gpReader.appendix()}
   <section class="area math-notes"><h2>${geometry}</h2>${notesList(['basis'])}</section>
   ${endLinks([['research/gr',t('广义相对论','General Relativity')]])}`);
 }
@@ -1514,21 +1821,21 @@ function coreSubjects(){
  return {
   mechanics:{
    title:t('理论力学','Classical Mechanics'),art:'period',
-   desc:t('单摆的振幅与周期','Pendulum amplitude and period'),
+   desc:t('运动方程、守恒定律与正则方程','Equations of motion, invariants and Hamiltonian systems'),
    question:t('单摆的周期为什么会随振幅变化？','Why does the period of a pendulum depend on amplitude?'),
    body:t('转动方程保留了 sin θ。把它换成 θ 后，单摆才成为简谐振子，周期也随之失去了对振幅的依赖。','The equation of motion contains sin θ. Replacing it with θ turns the pendulum into a harmonic oscillator whose period is independent of amplitude.'),
    formula:'d²θ/dt² + (g/L) sin θ = 0',note:'period'
   },
   electrodynamics:{
    title:t('电动力学','Electrodynamics'),art:'flux',
-   desc:t('感生电场与边界条件','Induced fields and boundary conditions'),
+   desc:t('场的能动量、电磁波与辐射','Energy, momentum, waves and radiation'),
    question:t('给定磁场的变化率，能唯一确定电场吗？','Does the rate of change of the magnetic field determine the electric field?'),
    body:t('法拉第定律给出了电场的旋度。加上一个无旋场后，旋度保持不变。还需结合电荷分布与边界条件来确定电场。','Faraday’s law fixes the curl of the electric field. Adding a curl-free field preserves that curl. Charge distributions and boundary conditions also matter.'),
    formula:'∇ × <b>E</b> = −∂<b>B</b>/∂t',note:'flux'
   },
   statistical:{
    title:t('热力学与统计物理','Thermodynamics and Statistical Physics'),art:'distribution',
-   desc:t('热平衡与能量均分','Equilibrium and equipartition'),
+   desc:t('统计分布、量子统计与系综理论','Distributions, quantum statistics and ensembles'),
    question:t('热平衡下，经典谐振子的平均能量是多少？','What is the mean energy of a classical harmonic oscillator in thermal equilibrium?'),
    body:t('一维经典谐振子的动能和势能各含一个独立的平方项。根据能量均分定理，每项平均贡献 k<sub>B</sub>T/2。取势能最低点为能量零点，两项相加得到','A one-dimensional classical oscillator has a quadratic kinetic term and a quadratic potential term. Each contributes k<sub>B</sub>T/2 by equipartition. Taking zero energy at the potential minimum gives'),
    formula:'⟨E⟩ = k<sub>B</sub>T'
@@ -2776,6 +3083,7 @@ function render(mode='route'){
  if(key==='lab'&&id&&!virtualLab.has(id)){
   history.replaceState(null,'','#lab');id=undefined;
  }
+ const inGP=gpReader.has(key+'/'+id)&&part!=='related';
  const inCourse=key==='teaching' && id && Object.hasOwn(schoolSubjects(),id);
  const schoolLesson=inCourse && schoolCourse.lesson(id,part);
  schoolCourse.remember(inCourse?id:'');
@@ -2794,6 +3102,7 @@ function render(mode='route'){
  document.title=(name==='home'?'':title+' · ')+'苗乘 · Cheng Miao';
  head.innerHTML=header(sectionFor(name,id));
  if(inCourse)schoolCourse.show(main,id,part,Object.fromEntries(Object.entries(catalog).map(([k,v])=>[k,v.title])),mode);
+ else if(inGP)main.innerHTML=gpReader.shell(key,id,catalog);
  else main.innerHTML=gr?grReader(gr):catalog?subjectPage(name,id,catalog):routes[name]();
  document.querySelector('footer').innerHTML=`<div class="wrap foot"><span>© 2026 Cheng Miao</span><a href="mailto:${mail}">${icon('mail',17)}${mail}</a></div>`;
  head.querySelector('.hamburger').onclick=e=>showNav(e.currentTarget.getAttribute('aria-expanded')!=='true');
@@ -2805,6 +3114,7 @@ function render(mode='route'){
  if(mode==='route'){main.focus({preventScroll:true});window.scrollTo(0,0)}
  if(name==='lab')virtualLab.mount(id);
  if(name==='games')mountCampus();
+ if(inGP)gpReader.mount(key,id,part,at);
  if(inGR&&!gr)restoreGr();
  if(inCourse){
   if(mode==='route')document.getElementById('m20').focus({preventScroll:true});
