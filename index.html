@@ -1039,11 +1039,7 @@ function schoolSubjects(){
   mechanics:{
    title:t('力','Mechanics'),art:'motion',
    desc:t('运动、力与振动','Motion, forces and oscillations'),
-   exercises:['circular','pendulum'],
-   question:t('小球到达最高点时，加速度也为零吗？','Does the acceleration vanish at the top of a vertical toss?'),
-   body:t('把小球竖直向上抛出，忽略空气阻力。取竖直向上为正方向。到达最高点的瞬间，小球的速度恰好为零，重力仍然竖直向下。','Throw a ball vertically upwards and neglect air resistance. Take upwards as positive. At the highest point its velocity is zero, and gravity still acts downwards.'),
-   formula:'v = 0 &nbsp;&nbsp; a = −g',
-   answer:t('在最高点前后各取一小段相同的时间。小球的速度先从正值减到零，再从零变为负值。两段时间内，速度的变化量相同。','Consider two equal time intervals, one just before the top and one just after it. The velocity drops from a positive value to zero and then becomes negative. It changes by the same amount in both intervals.')
+   content:()=>''
   },
   electromagnetism:{
    title:t('电磁','Electromagnetism'),art:'plates',
@@ -1201,7 +1197,7 @@ function lab(){
  <div class="formula">d²θ/dt² = −(g/L) sin θ</div>
  <p>${t('动画用四阶龙格–库塔法积分。周期由完全椭圆积分计算，使用算术几何平均算法求值。小角近似把 sin θ 换成 θ，得到 T₀ = 2π√(L/g)。','The animation uses fourth-order Runge–Kutta integration. The period is evaluated independently using the complete elliptic integral and the arithmetic–geometric mean. Replacing sin θ by θ gives T₀ = 2π√(L/g).')}</p>
  </details>
- ${endLinks([['notes/period',t('阅读周期推导','Derive the period')],['teaching/mechanics',t('课堂问题','Classroom questions')]])}`)}
+ ${endLinks([['notes/period',t('阅读周期推导','Derive the period')],['teaching/mechanics',t('中学物理 · 力','Secondary School Physics · Mechanics')]])}`)}
  `,'wide');
 }
 // Each entry contains the source ID, Chinese and English titles, and the two PDF page numbers.
@@ -1433,8 +1429,6 @@ function papers(){
 }
 function classroom(key){
  const exercises={
-  circular:[t('绳断之后，小球会沿半径飞出吗？','Does a ball fly radially when the string breaks?'),t('在光滑水平桌面上画出小球的圆形轨道，并标出断线的位置。请同学分别画出断线前一刻的速度、加速度，再画出之后一秒内的轨迹。','Draw the circular path of a ball on a smooth horizontal table. Mark the point where the string breaks. Draw velocity and acceleration just before that instant, then the path over the next second.'),t('如果小球到圆心的距离一直在增加，能据此判断它受到了向外的力吗？','If the distance from the centre keeps increasing, is that enough to infer an outward force?'),'notes/tangent',t('阅读受力分析','Read the force analysis'),t('力学 · 圆周运动','Mechanics · Circular motion')],
-  pendulum:[t('怎样检验单摆的等时性？','How could we test whether swings take equal time?'),t('让两组同学选取相同摆长，分别从 10° 和 60° 静止释放。先用小角公式预测十个周期的总时间，再用虚拟实验核对。','Use equal lengths and release angles of 10° and 60°. First predict the duration of ten swings from the small-angle formula. Then check the prediction in the interactive experiment.'),t('若希望周期增幅不超过 1%，初始角应控制在多大范围内？','How small should the angle be to keep the increase within 1%?'),'lab',t('打开单摆实验','Open the pendulum lab'),t('力学 · 机械振动','Mechanics · Oscillations')],
   induction:[t('为什么线圈外也会有感生电场？','Why is there an induced field outside a solenoid?'),t('画出理想长螺线管的横截面，再画两个半径不同的同轴圆环。一个圆环完全在管内，另一个在管外。比较它们所围区域的磁通量变化率。','Sketch a cross section of an ideal long solenoid and two concentric circles, one inside and one outside. Compare the time derivatives of the flux through the two circles.'),t('在管外继续增大圆环半径，环路电动势和电场大小将分别怎样变化？','As the outer circle grows, what happens to the electromotive force and to the field strength?'),'notes/flux',t('查看法拉第定律的应用','Apply Faraday’s law'),t('电磁学 · 电磁感应','Electromagnetism · Induction')]
  };
  const [title,body,question,url,link,meta]=exercises[key];
