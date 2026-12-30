@@ -1168,6 +1168,44 @@ body:has(.gp-wrap dialog[open]){overflow:hidden}
  .gp-route,.gp-slot,.gp-pager{display:none}.gp-grid{display:block}.gp-page,.gp-wrap{width:100%}.gp-flow{overflow:visible}.gp-equation,.gp-fig{break-inside:avoid}
 }
 
+.gp-side-title{margin:.36rem 0 .8rem;flex-wrap:wrap;gap:.12rem .5rem}
+.gp-side-title strong{font-size:1.46rem}
+.gp-side-title small{font-size:.8rem}
+.gp-stamp{font-size:.85rem}
+.gp-tree{margin-top:.15rem;scroll-padding-block:1.6rem}
+.gp-tools{display:flex;gap:.25rem;align-items:center;justify-content:space-between;padding:.55rem 0 .3rem;font-size:.8rem;color:var(--teal)}
+.gp-tools button{padding:.3rem 0;min-height:31px;line-height:1.5}
+.gp-tools button:hover{text-decoration:underline;text-underline-offset:4px}
+.gp-only span{font-size:.78rem;color:#89522b;font-variant-numeric:tabular-nums}
+.gp-only[aria-pressed="true"]{font-weight:600;color:#934917;text-decoration:underline;text-underline-offset:5px}
+.gp-part{color:#637d78;font-size:.78rem;font-weight:500;letter-spacing:.06em;margin:1rem .3rem .35rem;display:flex;align-items:center;gap:.7rem}
+.gp-part:after{content:"";height:1px;flex:1;background:var(--rule)}
+.gp-part:first-child{margin-top:.35rem}
+.gp-tree .gp-d0>button{padding:.55rem .35rem}
+.gp-tree .gp-link{padding:.45rem .5rem;gap:.5rem}
+.gp-ed{display:inline-block;vertical-align:middle;font:500 .79rem/1.7 system-ui,sans-serif;border-radius:4px;margin-left:.85rem;letter-spacing:.07em;padding:.02rem .5rem;background:#fbf1e3;color:#89522b;white-space:nowrap}
+.gp-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#bd7646;vertical-align:.28em;margin-left:.4rem}
+.gp-extra span{font-size:.78rem}
+@media(max-width:1100px){.gp-tools{font-size:.76rem}.gp-tree button{gap:.42rem}.gp-group{margin-left:.48rem}}
+@media(max-width:850px){.gp-tools button{min-height:38px}.gp-tools{font-size:.85rem}.gp-side-title{margin:.2rem 0 .4rem}}
+@media(max-height:620px){.gp-drawer .gp-stamp,.gp-extra span{display:none}.gp-drawer .gp-side-title{margin:.2rem 0}.gp-tools{padding:.2rem 0}}
+
+.gp-only span{margin-left:.22em}
+.gp-body .gp-table .gp-inline{max-width:none;overflow:visible;margin:0}
+.gp-body .gp-table .gp-inline .katex{padding:0}
+@media(max-width:640px){
+ .gp-constants{margin:.9rem 0;padding:0}
+ .gp-constants table,.gp-constants tbody{display:block;margin:0;width:100%}
+ .gp-constants tr{display:grid;grid-template-columns:auto 1fr;gap:.1rem .7rem;align-items:center;padding:.75rem .85rem;border-bottom:1px solid var(--rule)}
+ .gp-constants tr:nth-child(even){background:var(--soft)}
+ .gp-constants tr:first-child{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0}
+ .gp-constants tr td,.gp-constants tr th{padding:0;border:none;text-align:left;background:none}
+ .gp-constants tr td:nth-child(2){color:var(--teal)}
+ .gp-constants tr td:last-child{grid-column:1 / -1;min-width:0}
+ .gp-body .gp-constants tr td:last-child .gp-inline{max-width:100%;overflow-x:auto;overflow-y:hidden}
+ .gp-body .gp-constants tr td:last-child .katex{font-size:1em}
+}
+
 </style>
 <!-- Font license
 Files: *
@@ -1502,7 +1540,7 @@ function generalSubjects(){
   },
   thermal:{
    title:t('热学','Thermal Physics'),art:'thermal',
-   desc:t('热平衡、热力学定律与相变','Equilibrium, thermodynamics and phases'),
+   desc:t('热力学定律、输运现象与相变','Thermodynamics, transport and phases'),
    question:t('气体向真空自由膨胀，温度一定会降低吗？','Does free expansion into a vacuum always cool a gas?'),
    body:t('绝热刚性容器被隔板分成两半，一边装有理想气体，另一边是真空。抽掉隔板后，气体占据整个容器。','A partition divides a rigid, insulated vessel into two chambers. One holds an ideal gas and the other is a vacuum. Remove the partition and let the gas fill the vessel.'),
    formula:'ΔU = Q − W = 0',
@@ -1530,7 +1568,7 @@ function generalSubjects(){
   },
   atomic:{
    title:t('原子物理','Atomic Physics'),art:'atomic',
-   desc:t('原子的精细结构与电子自旋','Fine structure and electron spin'),
+   desc:t('原子光谱、电子自旋与能级分裂','Atomic spectra, spin and level splitting'),
    question:t('氢原子为什么会发出一条红色谱线？','Why does hydrogen produce a red spectral line?'),
    body:t('氢原子的能级近似为 Eₙ = −13.6 eV / n²。电子从 n = 3 能级跃迁到 n = 2 能级时，两能级之差就是发射光子的能量。','The energy levels of hydrogen are approximately Eₙ = −13.6 eV / n². For a transition from n = 3 to n = 2, the energy difference is carried by the emitted photon.'),
    formula:'hc / λ = E₃ − E₂ ≈ 1.89 eV',
@@ -1540,11 +1578,11 @@ function generalSubjects(){
 }
 // 《理论物理基础》 · one original passage per hash, loaded by subject.
 const gpReader=(()=>{
- const courses={"general/mechanics":{"name":"力学","file":"gp-general-mechanics.json","chapters":9,"points":77},"general/thermal":{"name":"热学","file":"gp-general-thermal.json","chapters":6,"points":48},"general/electromagnetism":{"name":"电磁学","file":"gp-general-electromagnetism.json","chapters":6,"points":56},"general/atomic":{"name":"原子物理","file":"gp-general-atomic.json","chapters":1,"points":4},"core/mechanics":{"name":"理论力学","file":"gp-core-mechanics.json","chapters":7,"points":51},"core/electrodynamics":{"name":"电动力学","file":"gp-core-electrodynamics.json","chapters":4,"points":33},"core/statistical":{"name":"统计力学","file":"gp-core-statistical.json","chapters":4,"points":42},"math/appendix":{"name":"附录","file":"gp-math-appendix.json","chapters":1,"points":2}};
+ const courses={"general/mechanics":{"name":"力学","file":"gp-general-mechanics.json","chapters":9,"points":87,"added":10},"general/thermal":{"name":"热学","file":"gp-general-thermal.json","chapters":7,"points":55,"added":7},"general/electromagnetism":{"name":"电磁学","file":"gp-general-electromagnetism.json","chapters":6,"points":62,"added":6},"general/atomic":{"name":"原子物理","file":"gp-general-atomic.json","chapters":4,"points":14,"added":10},"core/mechanics":{"name":"理论力学","file":"gp-core-mechanics.json","chapters":7,"points":55,"added":4},"core/electrodynamics":{"name":"电动力学","file":"gp-core-electrodynamics.json","chapters":5,"points":40,"added":7},"core/statistical":{"name":"统计力学","file":"gp-core-statistical.json","chapters":5,"points":45,"added":3},"math/appendix":{"name":"附录","file":"gp-math-appendix.json","chapters":3,"points":6,"added":4}};
  const txt=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const cache=new Map(),memo=new Map(),assets=new Map();
  const book=t1=>t('理论物理基础','Foundations of Theoretical Physics');
- const source=()=>t('苗乘　·　2022 年 8 月','Cheng Miao  ·  August 2022');
+ const source=()=>t('苗乘　·　原稿于 2022 年 8 月','Cheng Miao  ·  Original, August 2022');
  const chev=(d='next',s=16)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${d==='prev'?'M15 5 8 12l7 7':'M9 5l7 7-7 7'}"/></svg>`;
  const keyFor=(section,id)=>section+'/'+id;
  function has(route){return Object.hasOwn(courses,route)}
@@ -1559,7 +1597,7 @@ const gpReader=(()=>{
   return assets.get(file)
  }
  function data(route){
-  if(!cache.has(route))cache.set(route,fetch(courses[route].file).then(r=>{
+  if(!cache.has(route))cache.set(route,fetch(courses[route].file,{cache:'no-cache'}).then(r=>{
    if(!r.ok)throw Error(r.status);return r.json()
   }).then(d=>{
    d.all=[];
@@ -1573,17 +1611,17 @@ const gpReader=(()=>{
   return cache.get(route)
  }
  function appendix(){
-  return `<section class="gp-appx"><div class="gp-appx-src">${icon('book',18)}${book()} · ${t('附录','Appendix')}</div><h2>${t('数学基础','Mathematical foundations')}</h2>
-  ${[['1.1',t('矢量代数','Vector algebra'),t('梯度、散度、旋度与坐标系','Gradient, divergence, curl and coordinates')],['1.2',t('张量代数','Tensor algebra'),t('并矢、张量乘法与微分','Dyadics, products and differentiation')]].map(([key,name,desc])=>`<a href="#math/appendix/${key}"><span>${key}</span><div><b>${name}</b><small>${desc}</small></div>${chev()}</a>`).join('')}</section>`
+  return `<section class="gp-appx"><div class="gp-appx-src">${icon('book',18)}${book()} · ${t('附录','Appendix')}</div><h2>${t('数学基础、常量与单位','Mathematics, constants and units')}</h2>
+  ${[['1.1',t('矢量代数','Vector algebra'),t('梯度、散度、旋度与坐标系','Gradient, divergence, curl and coordinates')],['1.2',t('张量代数','Tensor algebra'),t('并矢、张量乘法与微分','Dyadics, products and differentiation')],['2.1',t('物理常量表','Physical constants'),t('定义常量、实验值与常用精度','Defining constants and measured values')],['3.1',t('单位制','Systems of units'),t('基本单位、量纲与常见换算','Base units, dimensions and conversions')]].map(([key,name,desc])=>`<a href="#math/appendix/${key}"><span>${key}</span><div><b>${name}</b><small>${desc}</small></div>${chev()}</a>`).join('')}</section>`
  }
  function shell(section,id,catalog){
   const route=keyFor(section,id),unit=courses[route],isMath=section==='math';
-  const title=isMath?t('数学基础','Mathematical foundations'):catalog[id].title;
+  const title=isMath?t('数学附录','Appendix'):catalog[id].title;
   const tabs=isMath?'':Object.entries(catalog).map(([k,item])=>`<a href="#${section}/${k}" ${k===id?'aria-current="page"':''}>${item.title}</a>`).join('');
   return `<div class="gp-wrap">
   <div class="gp-route">
    <a class="gp-back" href="#${section}">${chev('prev',15)}${menuItems()[section]}</a>
-   <div class="gp-tabs">${tabs||`<span>${t('数学基础','Mathematical foundations')}</span>`}</div>
+   <div class="gp-tabs">${tabs||`<span>${t('数学附录','Appendix')}</span>`}</div>
    <button class="gp-open" aria-haspopup="dialog">${icon('book',18)}${t('目录','Contents')}</button>
   </div>
   <div class="gp-grid">
@@ -1591,8 +1629,9 @@ const gpReader=(()=>{
     <div class="gp-side">
      <div class="gp-side-main">
       <div class="gp-stamp">${icon('book',17)}${book()}</div>
-      <div class="gp-side-title"><strong>${title}</strong><small>${isMath?t('附录','Appendix'):t(unit.chapters+' 章',unit.chapters+' chapters')}</small></div>
+      <div class="gp-side-title"><strong>${title}</strong><small>${t(unit.chapters+' 章 · '+unit.points+' 节',unit.chapters+' ch · '+unit.points+' sections')}</small></div>
       <label class="gp-find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle r="7.5" cx="10" cy="10"/><path d="m16 16 5 5"/></svg><input type="search" aria-label="${t('搜索本课程目录','Search contents')}" placeholder="${t('搜索本课程目录','Search contents')}"></label>
+      <div class="gp-tools"><button class="gp-locate" type="button">${t('定位当前节','Locate')}</button><button class="gp-only" type="button" aria-pressed="false">${t('只看补写','Added')} <span>${unit.added}</span></button><button class="gp-toggle" type="button"></button></div>
      </div>
      <div class="gp-tree"></div>
      <div class="gp-extra">${isMath?'':`<a href="#${route}/related">${t('相关笔记','Related notes')}${chev()}</a>`}<span>${source()}</span></div>
@@ -1635,7 +1674,7 @@ const gpReader=(()=>{
   const code=item.code;
   const pager=(p,dir)=>p?`<a href="#${route}/${p.code}" class="gp-${dir}"><small>${dir==='prev'?t('上一节','Previous'):t('下一节','Next')}</small><span>${txt(p.title)}${p.children.length?' · '+t('引言','Intro'):''}</span></a>`:'<div></div>';
   area.innerHTML=`<div class="gp-path">${crumb.map(txt).join(chev('next',13))}</div>
-   <h1><span>${code}</span> ${txt(item.title)}</h1>
+   <h1><span>${item.num||code}</span> ${txt(item.title)}${item.added?`<small class="gp-ed">${t('补写','Added')}</small>`:''}</h1>
    <div class="gp-body" lang="zh-CN">${d.rows[code]}</div>
    <div class="gp-pager">${pager(d.all[i-1],'prev')}${pager(d.all[i+1],'next')}</div>`;
   typeset(area);
@@ -1650,18 +1689,40 @@ const gpReader=(()=>{
   const state=memo.get(route)||{open:new Set(),filter:'',scroll:0};
   memo.set(route,state);
   const active=code=>item.code===code||item.code.startsWith(code+'.');
-  const leaf=(n,intro=false)=>`<a class="gp-link" href="#${route}/${n.code}" ${item.code===n.code?'aria-current="location"':''}><span>${intro?'·':n.code}</span><span>${intro?t('引言','Introduction'):txt(n.title)}</span></a>`;
+  const toggle=get('.gp-toggle'),only=get('.gp-only'),locate=get('.gp-locate');
+  const groups=[];
+  function collect(xs){for(const n of xs)if(n.children.length){groups.push(n.code);collect(n.children)}}
+  collect(d.tree);
+  const follow=()=>groups.filter(active).forEach(c=>state.open.add(c));
+  follow();
+  const leaf=(n,intro=false)=>`<a class="gp-link" href="#${route}/${n.code}" ${item.code===n.code?'aria-current="location"':''}><span>${intro?'·':n.num||n.code}</span><span>${intro?t('引言','Introduction'):txt(n.title)}${n.added&&!state.added?`<small class="gp-dot" aria-label="${t('补写','Added')}" title="${t('补写','Added')}"></small>`:''}</span></a>`;
   const row=(n,depth=0)=>{
    if(!n.children.length)return leaf(n);
-   if(active(n.code))state.open.add(n.code);
+
    const on=state.open.has(n.code);
-   return `<div class="gp-folder gp-d${depth}"><button data-code="${n.code}" aria-expanded="${on}"><span>${n.code}</span><span>${txt(n.title)}</span>${chev('next',14)}</button><div class="gp-group" ${on?'':'hidden'}>${n.body?leaf(n,true):''}${n.children.map(c=>row(c,depth+1)).join('')}</div></div>`
+   return `<div class="gp-folder gp-d${depth}"><button data-code="${n.code}" aria-expanded="${on}"><span>${n.num||n.code}</span><span>${txt(n.title)}</span>${chev('next',14)}</button><div class="gp-group" ${on?'':'hidden'}>${n.body?leaf(n,true):''}${n.children.map(c=>row(c,depth+1)).join('')}</div></div>`
   };
+  function label(){
+   only.setAttribute('aria-pressed',String(!!state.added));
+   toggle.textContent=(state.filter||state.added)?t('全部目录','All sections'):state.open.size?t('全部收起','Collapse all'):t('全部展开','Expand all');
+  }
   function paint(){
    const q=state.filter.trim().toLowerCase();
-   const results=d.all.filter(n=>(n.code+' '+n.parents.join(' ')+' '+n.title).toLowerCase().includes(q));
-   tree.innerHTML=q?(results.map(n=>`<div class="gp-match"><small>${n.parents.map(txt).join(' / ')}</small>${leaf(n)}</div>`).join('')||`<p>${t('没有匹配的章节','No matching sections')}</p>`):d.tree.map(c=>row(c)).join('');
+   label();
+   if(q||state.added){
+    const results=d.all.filter(n=>(!state.added||n.added)&&[(n.num||n.code),...n.parents,n.title,n.alias||''].join(' ').toLowerCase().includes(q));
+    tree.innerHTML=results.map(n=>`<div class="gp-match"><small>${n.parents.map(txt).join(' / ')}</small>${leaf(n)}</div>`).join('')||`<p>${t('没有匹配的章节','No matching sections')}</p>`;
+   }else tree.innerHTML=d.tree.map(c=>(c.group?`<div class="gp-part">${txt(c.group)}</div>`:'')+row(c)).join('');
   }
+  function all(){state.filter=input.value='';state.added=false;state.scroll=0}
+  only.onclick=()=>{state.added=!state.added;state.scroll=0;if(!state.added)follow();paint();tree.scrollTop=0};
+  toggle.onclick=()=>{
+   if(state.filter||state.added){all();follow()}
+   else if(state.open.size)state.open.clear();
+   else groups.forEach(c=>state.open.add(c));
+   paint();tree.scrollTop=0
+  };
+  locate.onclick=()=>{all();follow();paint();position()};
   function position(){
    tree.scrollTop=state.scroll;
    const current=tree.querySelector('[aria-current]');
@@ -1678,7 +1739,7 @@ const gpReader=(()=>{
    if(button){
     const code=button.dataset.code,open=button.getAttribute('aria-expanded')!=='true';
     button.setAttribute('aria-expanded',String(open));button.nextElementSibling.hidden=!open;
-    if(open)state.open.add(code);else state.open.delete(code);
+    if(open)state.open.add(code);else state.open.delete(code);label();
    }
    if(a){state.scroll=tree.scrollTop;close()}
   };
@@ -1828,7 +1889,7 @@ function coreSubjects(){
   },
   electrodynamics:{
    title:t('电动力学','Electrodynamics'),art:'flux',
-   desc:t('场的能动量、电磁波与辐射','Energy, momentum, waves and radiation'),
+   desc:t('场的边值问题、电磁波与辐射','Boundary problems, waves and radiation'),
    question:t('给定磁场的变化率，能唯一确定电场吗？','Does the rate of change of the magnetic field determine the electric field?'),
    body:t('法拉第定律给出了电场的旋度。加上一个无旋场后，旋度保持不变。还需结合电荷分布与边界条件来确定电场。','Faraday’s law fixes the curl of the electric field. Adding a curl-free field preserves that curl. Charge distributions and boundary conditions also matter.'),
    formula:'∇ × <b>E</b> = −∂<b>B</b>/∂t',note:'flux'
