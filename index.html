@@ -1201,6 +1201,20 @@ body:has(.gp-wrap dialog[open]){overflow:hidden}
  .gp-body .gp-constants tr td:last-child .katex{font-size:1em}
 }
 
+.gp-tree .gp-link span:last-child,.gp-tree button span:nth-child(2),.gp-pager a span{text-wrap:balance}
+.gp-tree .gp-d1>button{font-weight:500;padding:.46rem .38rem;gap:.54rem}
+.gp-d1>.gp-group{padding:0 0 .52rem .38rem;margin-left:.5rem}
+.gp-kind{display:flex;align-items:center;gap:.65rem;font-size:.78rem;letter-spacing:.06em;color:#547674;font-weight:500;padding:.5rem .48rem .29rem}
+.gp-kind:after{content:"";background:var(--rule);height:1px;flex:1}
+.gp-tree .gp-link{line-height:1.65;gap:.56rem;color:#364c50}
+.gp-tree .gp-link span:first-child{font-variant-numeric:tabular-nums lining-nums;min-width:1.24rem}
+.gp-tree .gp-link[aria-current]{background:var(--tint,#e7f3f0);box-shadow:inset 3px 0 var(--teal);color:#075c57}
+.gp-tree :is(button,a):focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.gp-page h1 span{display:inline-block;white-space:nowrap;font-size:.68em}
+.gp-match small{overflow-wrap:anywhere}
+@media(max-width:850px){.gp-drawer .gp-side{min-width:0}.gp-tree .gp-link{font-size:.94rem}}
+@media(max-height:450px){.gp-side .gp-stamp,.gp-side .gp-extra,.gp-side-title{display:none}.gp-side{padding-top:.3rem}.gp-tree{scroll-padding:0}}
+
 </style>
 <!-- Font license
 Files: *
@@ -1573,7 +1587,7 @@ function generalSubjects(){
 }
 // 《理论物理基础》 · one original passage per hash, loaded by subject.
 const gpReader=(()=>{
- const courses={"general/mechanics":{"name":"力学","file":"gp-general-mechanics.json","chapters":9,"points":87},"general/thermal":{"name":"热学","file":"gp-general-thermal.json","chapters":7,"points":55},"general/electromagnetism":{"name":"电磁学","file":"gp-general-electromagnetism.json","chapters":6,"points":62},"general/atomic":{"name":"原子物理","file":"gp-general-atomic.json","chapters":4,"points":14},"core/mechanics":{"name":"理论力学","file":"gp-core-mechanics.json","chapters":7,"points":55},"core/electrodynamics":{"name":"电动力学","file":"gp-core-electrodynamics.json","chapters":5,"points":40},"core/statistical":{"name":"统计力学","file":"gp-core-statistical.json","chapters":5,"points":45},"math/appendix":{"name":"附录","file":"gp-math-appendix.json","chapters":3,"points":6}};
+ const courses={"general/mechanics":{"name":"力学","file":"gp-general-mechanics.json?v=275bea4d2826","chapters":9,"points":235},"general/thermal":{"name":"热学","file":"gp-general-thermal.json?v=f698dd0ff45d","chapters":7,"points":132},"general/electromagnetism":{"name":"电磁学","file":"gp-general-electromagnetism.json?v=2a3bf83716ec","chapters":6,"points":149},"general/atomic":{"name":"原子物理","file":"gp-general-atomic.json?v=515ae23cd400","chapters":4,"points":35},"core/mechanics":{"name":"理论力学","file":"gp-core-mechanics.json?v=97933c011a7b","chapters":7,"points":176},"core/electrodynamics":{"name":"电动力学","file":"gp-core-electrodynamics.json?v=547004079159","chapters":5,"points":112},"core/statistical":{"name":"统计力学","file":"gp-core-statistical.json?v=658438811d96","chapters":5,"points":130},"math/appendix":{"name":"附录","file":"gp-math-appendix.json?v=3604ee1fe333","chapters":3,"points":25}};
  const txt=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const cache=new Map(),memo=new Map(),assets=new Map();
  const book=t1=>t('理论物理基础','Foundations of Theoretical Physics');
@@ -1595,12 +1609,18 @@ const gpReader=(()=>{
   if(!cache.has(route))cache.set(route,fetch(courses[route].file,{cache:'no-cache'}).then(r=>{
    if(!r.ok)throw Error(r.status);return r.json()
   }).then(d=>{
-   d.all=[];
-   const add=(node,parents=[])=>{
-    if(node.body)d.all.push({...node,parents});
-    for(const c of node.children)add(c,parents.concat([node.title]));
+   d.all=[];d.byCode=new Map();
+   const add=(node,parents=[],ancestry=[])=>{
+    if(node.body){
+     const terms=[node.num,node.ref,node.kind,node.title,node.alias,...parents].join(' ').normalize('NFKC').toLowerCase();
+     const item={...node,parents,ancestry,terms};
+     d.all.push(item);d.byCode.set(item.code,item);
+    }else{
+     for(const c of node.children)add(c,[...parents,node.title],[...ancestry,node.code]);
+    }
    };
    d.tree.forEach(v=>add(v));
+   if(!d.all.length||!d.anchors||!d.jump)throw Error('Incomplete reader data');
    return d
   }).catch(e=>{cache.delete(route);throw e}));
   return cache.get(route)
@@ -1624,9 +1644,9 @@ const gpReader=(()=>{
     <div class="gp-side">
      <div class="gp-side-main">
       <div class="gp-stamp">${icon('book',17)}${book()}</div>
-      <div class="gp-side-title"><strong>${title}</strong><small>${t(unit.chapters+' 章 · '+unit.points+' 节',unit.chapters+' ch · '+unit.points+' sections')}</small></div>
-      <label class="gp-find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle r="7.5" cx="10" cy="10"/><path d="m16 16 5 5"/></svg><input type="search" aria-label="${t('搜索本课程目录','Search contents')}" placeholder="${t('搜索本课程目录','Search contents')}"></label>
-      <div class="gp-tools"><button class="gp-locate" type="button">${t('定位当前节','Locate')}</button><button class="gp-toggle" type="button"></button></div>
+      <div class="gp-side-title"><strong>${title}</strong><small>${t(unit.chapters+' 章 · '+unit.points+' 条',unit.chapters+' ch · '+unit.points+' items')}</small></div>
+      <label class="gp-find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle r="7.5" cx="10" cy="10"/><path d="m16 16 5 5"/></svg><input type="search" aria-label="${t('搜索知识点和例题','Search contents')}" placeholder="${t('搜索知识点和例题','Search contents')}"></label>
+      <div class="gp-tools"><button class="gp-locate" type="button">${t('定位当前条目','Locate')}</button><button class="gp-toggle" type="button"></button></div>
      </div>
      <div class="gp-tree"></div>
      <div class="gp-extra">${isMath?'':`<a href="#${route}/related">${t('相关笔记','Related notes')}${chev()}</a>`}<span>${source()}</span></div>
@@ -1667,7 +1687,7 @@ const gpReader=(()=>{
   let i=d.all.indexOf(item);
   const crumb=item.parents.length?item.parents:[courses[route].name];
   const code=item.code;
-  const pager=(p,dir)=>p?`<a href="#${route}/${p.code}" class="gp-${dir}"><small>${dir==='prev'?t('上一节','Previous'):t('下一节','Next')}</small><span>${txt(p.title)}${p.children.length?' · '+t('引言','Intro'):''}</span></a>`:'<div></div>';
+  const pager=(p,dir)=>p?`<a href="#${route}/${p.code}" class="gp-${dir}"><small>${dir==='prev'?t('上一条','Previous'):t('下一条','Next')}</small><span>${txt(p.title)}${p.children.length?' · '+t('引言','Intro'):''}</span></a>`:'<div></div>';
   area.innerHTML=`<div class="gp-path">${crumb.map(txt).join(chev('next',13))}</div>
    <h1><span>${item.num||code}</span> ${txt(item.title)}</h1>
    <div class="gp-body" lang="zh-CN">${d.rows[code]}</div>
@@ -1676,36 +1696,40 @@ const gpReader=(()=>{
   fit(area);
   document.title=item.title+' · '+courses[route].name+' · 苗乘';
   area.setAttribute('aria-busy','false');
-  const target=anchor&&/^eq-\d+\.\d+\.\d+$/.test(anchor)?document.getElementById(anchor):null;
+  const target=anchor&&d.anchors[anchor]===code?document.getElementById(anchor):null;
   if(target){target.classList.add('gp-target');document.fonts.ready.then(()=>{if(target.isConnected)target.scrollIntoView({block:'center'})})}
  }
  function directory(d,item,route,root){
   const get=q=>root.querySelector(q),tree=get('.gp-tree'),input=get('.gp-find input'),drawer=get('.gp-drawer'),side=get('.gp-side'),slot=get('.gp-slot'),zoom=get('.gp-zoom');
   const state=memo.get(route)||{open:new Set(),filter:'',scroll:0};
   memo.set(route,state);
-  const active=code=>item.code===code||item.code.startsWith(code+'.');
+  const active=code=>item.ancestry.includes(code);
   const toggle=get('.gp-toggle'),locate=get('.gp-locate');
   const groups=[];
   function collect(xs){for(const n of xs)if(n.children.length){groups.push(n.code);collect(n.children)}}
   collect(d.tree);
   const follow=()=>groups.filter(active).forEach(c=>state.open.add(c));
   follow();
-  const leaf=(n,intro=false)=>`<a class="gp-link" href="#${route}/${n.code}" ${item.code===n.code?'aria-current="location"':''}><span>${intro?'·':n.num||n.code}</span><span>${intro?t('引言','Introduction'):txt(n.title)}</span></a>`;
+  const kind=k=>k==='例题'?t('例题','Examples'):t('知识点','Concepts');
+  const leaf=n=>`<a class="gp-link" href="#${route}/${n.code}" ${item.code===n.code?'aria-current="location"':''}><span>${txt(n.index)}</span><span>${txt(n.title)}</span></a>`;
+  const entries=nodes=>['知识点','例题'].map(k=>{
+   const leaves=nodes.filter(n=>n.kind===k);
+   return leaves.length?`<div class="gp-kind" role="heading" aria-level="3">${kind(k)}</div>${leaves.map(leaf).join('')}`:'';
+  }).join('');
   const row=(n,depth=0)=>{
-   if(!n.children.length)return leaf(n);
-
    const on=state.open.has(n.code);
-   return `<div class="gp-folder gp-d${depth}"><button data-code="${n.code}" aria-expanded="${on}"><span>${n.num||n.code}</span><span>${txt(n.title)}</span>${chev('next',14)}</button><div class="gp-group" ${on?'':'hidden'}>${n.body?leaf(n,true):''}${n.children.map(c=>row(c,depth+1)).join('')}</div></div>`
+   const contents=depth===1?entries(n.children):n.children.map(c=>row(c,depth+1)).join('');
+   return `<div class="gp-folder gp-d${depth}"><button type="button" data-code="${txt(n.code)}" aria-expanded="${on}"><span>${txt(n.num)}</span><span>${txt(n.title)}</span>${chev('next',14)}</button><div class="gp-group" ${on?'':'hidden'}>${contents}</div></div>`
   };
   function label(){
    toggle.textContent=state.filter?t('全部目录','All sections'):state.open.size?t('全部收起','Collapse all'):t('全部展开','Expand all');
   }
   function paint(){
-   const q=state.filter.trim().toLowerCase();
+   const q=state.filter.normalize('NFKC').trim().toLowerCase();
    label();
    if(q){
-    const results=d.all.filter(n=>[(n.num||n.code),...n.parents,n.title,n.alias||''].join(' ').toLowerCase().includes(q));
-    tree.innerHTML=results.map(n=>`<div class="gp-match"><small>${n.parents.map(txt).join(' / ')}</small>${leaf(n)}</div>`).join('')||`<p>${t('没有匹配的章节','No matching sections')}</p>`;
+    const words=q.split(/\s+/),results=d.all.filter(n=>words.every(w=>n.terms.includes(w)));
+    tree.innerHTML=results.map(n=>`<div class="gp-match"><small>${[...n.parents,kind(n.kind)].map(txt).join(' / ')}</small>${leaf(n)}</div>`).join('')||`<p>${t('没有匹配的条目','No matching items')}</p>`;
    }else tree.innerHTML=d.tree.map(c=>(c.group?`<div class="gp-part">${txt(c.group)}</div>`:'')+row(c)).join('');
   }
   function all(){state.filter=input.value='';state.scroll=0}
@@ -1724,6 +1748,7 @@ const gpReader=(()=>{
    if(r.top<v.top||r.bottom>v.bottom)tree.scrollTop+=r.top-v.top-tree.clientHeight*.32
   }
   function close(){if(drawer.open){state.scroll=tree.scrollTop;drawer.close();slot.appendChild(side)}}
+  if(state.filter&&!state.filter.normalize('NFKC').trim().toLowerCase().split(/\s+/).every(w=>item.terms.includes(w)))all();
   input.value=state.filter;paint();
   input.oninput=()=>{state.filter=input.value;state.scroll=0;paint();tree.scrollTop=0};
   tree.onscroll=()=>{if(tree.clientHeight&&root.isConnected)state.scroll=tree.scrollTop};
@@ -1734,7 +1759,7 @@ const gpReader=(()=>{
     button.setAttribute('aria-expanded',String(open));button.nextElementSibling.hidden=!open;
     if(open)state.open.add(code);else state.open.delete(code);label();
    }
-   if(a){state.scroll=tree.scrollTop;close()}
+   if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){state.scroll=tree.scrollTop;close()}
   };
   get('.gp-open').onclick=()=>{drawer.appendChild(side);drawer.showModal();position()};
   get('.gp-drawer .gp-top button').onclick=close;
@@ -1756,7 +1781,7 @@ const gpReader=(()=>{
   try{
    const [d]=await Promise.all([data(route),asset(true),asset(false)]);
    if(!root.isConnected)return;
-   const item=d.all.find(x=>x.code===code)||d.all[0];
+   const item=d.byCode.get(d.anchors[anchor])||d.byCode.get(code)||d.byCode.get(d.jump[code])||d.all[0];
    renderPage(d,item,route,area,anchor);
    directory(d,item,route,root)
   }catch(error){
