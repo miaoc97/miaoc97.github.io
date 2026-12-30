@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>v-t图像</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* 可自定义尺寸的容器 */
+        .app-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            min-width: 160px;
+            min-height: 90px;
+        }
+
+        #app {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1920px;
+            height: 1080px;
+            transform-origin: 0 0;
+            overflow: hidden;
+            /* 初始居中 */
+            transform: translate(calc(50% - 960px), calc(50% - 540px));
+        }
+
+        .main-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            justify-content: center;
+            /* 水平居中 */
+            align-items: center;
+            /* 垂直居中 */
+        }
+
+        .graph-container {
+            height: 100%;
+            aspect-ratio: 1 / 1;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow: hidden;
+            display: flex;
+        }
+
+        #svg-container {
+            width: 90%;
+            height: 90%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #vt-graph {
+            width: 100%;
+            height: 100%;
+        }
+
+        .control-panel {
+            width: 500px;
+            padding: 0px 0px 0px 0px;
+            display: flex;
+            flex-direction: column;
+            font-size: 1.8rem;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #34495e;
+            font-size: 1.1rem;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+            width: 100%;
+        }
+
+        /* 固定宽度 + 弹性布局 */
+        .slider-label {
+            flex: 0 0 120px;
+            /* 固定宽度 */
+            font-weight: 500;
+            white-space: nowrap;
+            margin-right: 15px;
+        }
+
+        /* 滑块占据中间空间 */
+        input[type="range"] {
+            flex: 1;
+            /* 占据剩余空间 */
+            min-width: 150px;
+            /* 最小宽度 */
+            height: 8px;
+            border-radius: 4px;
+            background: #e0e0e0;
+            outline: none;
+            margin: 0 15px;
+        }
+
+        /* 数值显示固定宽度 */
+        .value-display {
+            flex: 0 0 120px;
+            /* 固定宽度 */
+            text-align: center;
+            font-weight: 600;
+            color: #2c3e50;
+            white-space: nowrap;
+        }
+
+        .results {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 10px;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #ccc;
+        }
+
+        .result-item:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .result-label {
+            font-weight: 500;
+            color: #5d6d7e;
+        }
+
+        .result-value {
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .displacement {
+            color: #e74c3c;
+        }
+
+        .draggable-point {
+            cursor: pointer;
+            transition: r 0.2s ease;
+        }
+
+        .draggable-point:hover {
+            r: 6;
+        }
+
+        .dashed-line {
+            stroke-dasharray: 5, 5;
+            stroke-width: 1;
+        }
+
+        .positive-acc {
+            color: #005c8b;
+        }
+
+        .negative-acc {
+            color: #dc3545;
+        }
+
+        .zero-acc {
+            color: #6c757d;
+        }
+
+        /* 右下角导航图标 */
+        .menu-link {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: #005c8b;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            text-decoration: none;
+        }
+
+        .menu-link:hover {
+            background: #0077a8;
+            transform: scale(1.1);
+        }
+
+        .menu-link svg {
+            width: 30px;
+            height: 30px;
+        }
+    </style>
+<script>
+(()=>{let last=0,target;
+document.addEventListener("wheel",e=>{
+ const t=e.target;
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
+ e.preventDefault();
+ if(t===target&&performance.now()-last<65)return;
+ target=t;last=performance.now();
+ const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
+ if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
+ else if(sign>0)t.stepUp(n);else t.stepDown(n);
+ if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
+},{passive:false});
+})();
+</script></head>
+
+<body>
+    <!-- 可自定义尺寸的容器 -->
+    <div class="app-container" id="app-container">
+        <div id="app">
+            <div class="main-container">
+                <div class="graph-container">
+                    <div id="svg-container">
+                        <!-- 嵌入SVG -->
+                        <svg id="vt-graph" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 400">
+                            <defs>
+                                <style>
+                                    .axis {
+                                        fill: none;
+                                        stroke: #000;
+                                        stroke-width: 1.5;
+                                        stroke-linecap: round;
+                                    }
+
+                                    .vt-line {
+                                        stroke: #005c8b;
+                                        stroke-width: 3;
+                                        stroke-linecap: round;
+                                        fill: none;
+                                    }
+
+                                    .shadow-area {
+                                        fill-opacity: 0.2;
+                                        transition: all 0.5s ease;
+                                    }
+
+                                    .dashed-line {
+                                        stroke-dasharray: 5, 5;
+                                        stroke-width: 1;
+                                        stroke: #005c8b;
+                                        opacity: 0.6;
+                                    }
+
+                                    .axis-label {
+                                        font-family: 'Times New Roman', Times, serif;
+                                        font-size: 18px;
+                                        fill: #333;
+                                    }
+
+                                    .axis-title {
+                                        font-family: 'Times New Roman', Times, serif;
+                                        font-size: 18px;
+                                        fill: #333;
+                                    }
+
+                                    .draggable-point {
+                                        cursor: pointer;
+                                        transition: r 0.2s ease;
+                                        fill: #f15a24;
+                                    }
+
+                                    .draggable-point:hover {
+                                        r: 6;
+                                    }
+
+                                    .tick {
+                                        stroke: #000;
+                                        stroke-width: 1;
+                                    }
+                                input[type="range"]{touch-action:none}</style>
+                            </defs>
+
+                            <!-- 坐标轴 -->
+                            <!-- X轴 -->
+                            <line class="axis" x1="25" y1="375" x2="360" y2="375" />
+                            <polygon points="365,375 345,370 350,375 345,380" fill="#000" />
+
+                            <!-- Y轴 -->
+                            <line class="axis" x1="25" y1="45" x2="25" y2="375" />
+                            <polygon points="25,30 20,50 25,45 30,50" fill="#000" />
+
+                            <!-- 坐标轴刻度 -->
+                            <!-- X轴刻度 （共6个刻度）-->
+                            <line class="tick" x1="75" y1="375" x2="75" y2="369" />
+                            <line class="tick" x1="125" y1="375" x2="125" y2="369" />
+                            <line class="tick" x1="175" y1="375" x2="175" y2="369" />
+                            <line class="tick" x1="225" y1="375" x2="225" y2="369" />
+                            <line class="tick" x1="275" y1="375" x2="275" y2="369" />
+                            <line class="tick" x1="325" y1="375" x2="325" y2="369" />
+
+                            <!-- Y轴刻度（共6个刻度） -->
+                            <line class="tick" x1="31" y1="325" x2="25" y2="325" />
+                            <line class="tick" x1="31" y1="275" x2="25" y2="275" />
+                            <line class="tick" x1="31" y1="225" x2="25" y2="225" />
+                            <line class="tick" x1="31" y1="175" x2="25" y2="175" />
+                            <line class="tick" x1="31" y1="125" x2="25" y2="125" />
+                            <line class="tick" x1="31" y1="75" x2="25" y2="75" />
+
+                            <!-- 坐标轴标签 -->
+                            <!-- X轴标签（1-6，共6个数字） -->
+                            <text class="axis-label" x="72" y="395">1</text>
+                            <text class="axis-label" x="122" y="395">2</text>
+                            <text class="axis-label" x="172" y="395">3</text>
+                            <text class="axis-label" x="222" y="395">4</text>
+                            <text class="axis-label" x="272" y="395">5</text>
+                            <text class="axis-label" x="322" y="395">6</text>
+
+                            <!-- Y轴标签（1-6，共6个数字） -->
+                            <text class="axis-label" x="8" y="329">1</text>
+                            <text class="axis-label" x="8" y="279">2</text>
+                            <text class="axis-label" x="8" y="229">3</text>
+                            <text class="axis-label" x="8" y="179">4</text>
+                            <text class="axis-label" x="8" y="129">5</text>
+                            <text class="axis-label" x="8" y="79">6</text>
+
+                            <!-- 坐标轴标题 -->
+                            <text class="axis-title" x="355" y="395">
+                                <tspan font-style="italic">t</tspan> / s
+                            </text>
+                            <text class="axis-title" x="40" y="40">
+                                <tspan font-style="italic" font-family="Book Antiqua">v</tspan> / m·s⁻¹
+                            </text>
+
+                            <!-- 原点标记 -->
+                            <text class="axis-label" x="5" y="395">
+                                <tspan font-style="italic">O</tspan>
+                            </text>
+
+                            <!-- 速度线 (将动态更新) -->
+                            <line id="vt-line" class="vt-line" x1="25" y1="375" x2="325" y2="25" />
+
+                            <!-- 位移阴影区域 (将动态更新) -->
+                            <polygon id="shadow-area" class="shadow-area" fill="#005c8b" points="" />
+
+                            <!-- 点2的辅助虚线 (将动态更新) -->
+                            <line id="helper-line-h" class="dashed-line" x1="25" y1="25" x2="325" y2="75" />
+                            <line id="helper-line-v" class="dashed-line" x1="325" y1="25" x2="325" y2="375" />
+
+                            <!-- 可拖动的点 -->
+                            <circle id="point-v0" class="draggable-point" cx="25" cy="375" r="3" />
+                            <circle id="point-t" class="draggable-point" cx="325" cy="375" r="3" />
+                            <circle id="point-v" class="draggable-point" cx="325" cy="75" r="3" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <div class="control-group">
+                        <div class="slider-container">
+                            <span class="slider-label">初速度 <span
+                                    style="font-family: 'Book Antiqua', serif; font-style: italic;">v</span><span
+                                    style="font-family: 'Times New Roman', Times, serif"><sub>0</sub></span></span>
+                            <input type="range" id="v0-slider" min="0" max="6" step="0.1" value="0">
+                            <span class="value-display" id="v0-value">0.0 m/s</span>
+                        </div>
+                        <div class="slider-container">
+                            <span class="slider-label">加速度 <span
+                                    style="font-family: 'Times New Roman', Times, serif; font-style: italic;">a</span></span>
+                            <!-- 修改加速度范围从-6到6 -->
+                            <input type="range" id="a-slider" min="-6" max="6" step="0.1" value="1">
+                            <span class="value-display" id="a-value">1.0 m/s²</span>
+                        </div>
+                        <div class="slider-container">
+                            <span class="slider-label">时间 <span
+                                    style="font-family: 'Times New Roman', Times, serif; font-style: italic;">t</span></span>
+                            <!-- 修改时间最小值为1 -->
+                            <input type="range" id="t-slider" min="1" max="6" step="0.1" value="5">
+                            <span class="value-display" id="t-value">5.0 s</span>
+                        </div>
+                    </div>
+
+                    <div class="results">
+                        <div class="result-item">
+                            <span class="result-label">末速度 <span
+                                    style="font-family: 'Book Antiqua', serif; font-style: italic;">v</span>:</span>
+                            <span class="result-value" id="final-velocity">5.0 m/s</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">位移 <span
+                                    style="font-family: 'Times New Roman', Times, serif; font-style: italic;">x</span>:</span>
+                            <span class="result-value displacement" id="displacement">12.5 m</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右下角说明文档图标 -->
+            <a href="https://enjoyphysics.cn/Article3635" class="menu-link" title="查看说明文档">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="8" y1="13" x2="16" y2="13"></line>
+                    <line x1="8" y1="17" x2="16" y2="17"></line>
+                </svg>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const app = document.getElementById('app');
+            const appContainer = document.getElementById('app-container');
+
+            // 初始缩放
+            updateScale();
+
+            // 监听容器大小变化
+            const resizeObserver = new ResizeObserver(updateScale);
+            resizeObserver.observe(appContainer);
+
+            // 更新缩放比例和位置
+            function updateScale() {
+                const containerWidth = appContainer.clientWidth;
+                const containerHeight = appContainer.clientHeight;
+
+                // 计算缩放比例
+                const scaleX = containerWidth / 1920;
+                const scaleY = containerHeight / 1080;
+                const scale = Math.min(scaleX, scaleY);
+
+                // 计算居中偏移
+                const scaledWidth = 1920 * scale;
+                const scaledHeight = 1080 * scale;
+                const offsetX = (containerWidth - scaledWidth) / 2;
+                const offsetY = (containerHeight - scaledHeight) / 2;
+
+                // 应用变换
+                app.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+
+                init();
+            }
+        });
+
+        // 初始数据点 - 根据新坐标调整
+        let points = {
+            "point-v0": { x: 25, y: 375, v: 0, t: 0 },     // 起始点 (t=0, v=0) - 原点(25,375)
+            "point-v": { x: 325, y: 75, v: 6, t: 6 },    // 结束点 (t=6, v=6)
+            "point-t": { x: 325, y: 375, t: 6 }          // 时间控制点 (t=6)
+        };
+
+        // 从SVG中获取标度线的实际坐标
+        // X轴标度线坐标（间隔50，从25到375，共7个）
+        const xAxisTicks = {
+            tick1: 75,    // 对应标签"1"的标度线
+            tick2: 125,   // 对应标签"2"的标度线
+            tick3: 175,   // 对应标签"3"的标度线
+            tick4: 225,   // 对应标签"4"的标度线
+            tick5: 275,   // 对应标签"5"的标度线
+            tick6: 325    // 对应标签"6"的标度线
+        };
+
+        // Y轴标度线坐标（间隔50，从25到375，共7个）
+        const yAxisTicks = {
+            tick1: 325,   // 对应标签"1"的标度线
+            tick2: 275,   // 对应标签"2"的标度线
+            tick3: 225,   // 对应标签"3"的标度线
+            tick4: 175,   // 对应标签"4"的标度线
+            tick5: 125,   // 对应标签"5"的标度线
+            tick6: 75     // 对应标签"6"的标度线
+        };
+
+        // 根据标度线确定拖动范围
+        const dragRange = {
+            // X轴范围：从原点(25)到标度线6(325)
+            xMin: 25,     // 原点X坐标
+            xMax: xAxisTicks.tick6, // 标度线6的X坐标
+
+            // Y轴范围：从标度线6(25)到原点(375)
+            yMin: yAxisTicks.tick6, // 标度线6的Y坐标（速度最大）
+            yMax: 375     // 原点Y坐标（速度最小）
+        };
+
+        // 物理参数范围
+        const vRange = { min: 0, max: 6 }; // m/s
+        const tRange = { min: 1, max: 6 }; // s (最小1秒，修改为1)
+
+        // 计算t=1对应的X坐标（基于标度线范围）
+        const minTimeX = dragRange.xMin + (tRange.min / tRange.max) * (dragRange.xMax - dragRange.xMin);
+
+        // 当前被拖动的点
+        let activePoint = null;
+
+        // 初始化函数
+        function init() {
+            // 确保点-v和点-t的x坐标相同
+            points["point-v"].x = points["point-t"].x;
+
+            // 初始化图形
+            updateGraph();
+
+            // 更新滑块
+            updateSlidersFromPoints();
+
+            // 计算物理量
+            calculatePhysics();
+
+            // 添加事件监听器
+            addEventListeners();
+        }
+
+        // 添加事件监听器
+        function addEventListeners() {
+            const svg = document.getElementById('vt-graph');
+
+            // 鼠标按下事件
+            svg.addEventListener('mousedown', startDrag);
+            svg.addEventListener('touchstart', startDrag);
+
+            // 鼠标移动事件
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('touchmove', drag);
+
+            // 鼠标释放事件
+            document.addEventListener('mouseup', endDrag);
+            document.addEventListener('touchend', endDrag);
+
+            // 滑块事件
+            document.getElementById('v0-slider').addEventListener('input', function () {
+                const v0 = parseFloat(this.value);
+                updatePointFromSliders('point-v0', 'v', v0);
+            });
+
+            document.getElementById('a-slider').addEventListener('input', function () {
+                const t = points["point-t"].t;
+                const v1 = points["point-v0"].v;
+                let a = parseFloat(this.value);
+                
+                // 计算理论末速度
+                let v2 = v1 + a * t;
+                
+                // 计算边界加速度
+                // 计算可以让v=0的最小加速度
+                const minAcceleration = (vRange.min - v1) / t;
+                // 计算可以让v=6的最大加速度
+                const maxAcceleration = (vRange.max - v1) / t;
+                
+                // 根据加速度方向和理论末速度限制滑块值
+                if (a < 0 && v2 < vRange.min) {
+                    // 当a<0且v<0时，限制滑块的最小值为minAcceleration
+                    a = minAcceleration;
+                    this.value = a.toFixed(1);
+                } else if (a > 0 && v2 > vRange.max) {
+                    // 当a>0且v>6时，限制滑块的最大值为maxAcceleration
+                    a = maxAcceleration;
+                    this.value = a.toFixed(1);
+                }
+                
+                updateFromAcceleration(a);
+            });
+
+            document.getElementById('t-slider').addEventListener('input', function () {
+                const t = parseFloat(this.value);
+                updatePointFromSliders('point-t', 't', t);
+            });
+
+        }
+
+        // 开始拖动
+        function startDrag(e) {
+            e.preventDefault();
+
+            // 获取目标元素
+            let target;
+            if (e.type === 'mousedown') {
+                target = e.target;
+            } else {
+                target = e.touches[0].target;
+            }
+
+            // 检查是否点击了可拖动的点
+            if (target.classList.contains('draggable-point')) {
+                activePoint = target.id;
+
+                // 添加活动类
+                target.classList.add('active');
+            }
+        }
+
+        // 拖动点
+        function drag(e) {
+            if (!activePoint) return;
+
+            e.preventDefault();
+
+            // 获取SVG和鼠标位置
+            const svg = document.getElementById('vt-graph');
+            const pt = svg.createSVGPoint();
+
+            if (e.type === 'mousemove') {
+                pt.x = e.clientX;
+                pt.y = e.clientY;
+            } else {
+                pt.x = e.touches[0].clientX;
+                pt.y = e.touches[0].clientY;
+            }
+
+            // 转换为SVG坐标
+            const svgP = pt.matrixTransform(svg.getScreenCTM().inverse());
+
+            // 根据点类型限制移动
+            let newX = svgP.x;
+            let newY = svgP.y;
+
+            if (activePoint === 'point-v0') {
+                // 点-v0只能在Y轴移动
+                newX = dragRange.xMin; // X坐标固定在原点
+                newY = Math.max(dragRange.yMin, Math.min(dragRange.yMax, newY));
+            } else if (activePoint === 'point-v') {
+                // 点-v自由移动，但X坐标必须与点-t相同
+                newX = points["point-t"].x; // X坐标与点-t相同
+                newY = Math.max(dragRange.yMin, Math.min(dragRange.yMax, newY));
+            } else if (activePoint === 'point-t') {
+                // 点-t只能在X轴移动
+                // 限制X坐标：不小于最小时间对应的位置，不大于标度线6
+                newX = Math.max(minTimeX, Math.min(dragRange.xMax, newX));
+                newY = dragRange.yMax; // Y坐标固定在原点的Y坐标
+
+                // 点-v的X坐标也必须更新
+                points["point-v"].x = newX;
+            }
+
+            // 更新点位置
+            updatePointPosition(activePoint, newX, newY);
+
+            // 更新滑块和计算结果
+            updateSlidersFromPoints();
+            calculatePhysics();
+        }
+
+        // 结束拖动
+        function endDrag() {
+            if (activePoint) {
+                // 移除活动类
+                const pointElement = document.getElementById(activePoint);
+                if (pointElement) {
+                    pointElement.classList.remove('active');
+                }
+
+                activePoint = null;
+            }
+        }
+
+        // 更新点位置
+        function updatePointPosition(pointId, x, y) {
+            // 更新点坐标
+            points[pointId].x = x;
+            points[pointId].y = y;
+
+            // 根据坐标计算物理值
+            updatePhysicsValuesFromCoordinates(pointId);
+
+            // 更新图形
+            updateGraph();
+        }
+
+        // 根据坐标计算物理值
+        function updatePhysicsValuesFromCoordinates(pointId) {
+            // 将Y坐标转换为速度值 (Y越小，速度越大)
+            const y = points[pointId].y;
+            let v = vRange.max - ((y - dragRange.yMin) / (dragRange.yMax - dragRange.yMin)) * (vRange.max - vRange.min);
+
+            if (pointId === 'point-v0' || pointId === 'point-v') {
+                // 确保速度精确达到边界值
+                if (v >= vRange.max) {
+                    v = vRange.max;
+                } else if (v <= vRange.min) {
+                    v = vRange.min;
+                }
+                points[pointId].v = v;
+            }
+
+            // 将X坐标转换为时间值 (只对点-t)
+            if (pointId === 'point-t') {
+                const x = points[pointId].x;
+                const t = ((x - dragRange.xMin) / (dragRange.xMax - dragRange.xMin)) * tRange.max;
+                // 确保时间不小于最小值
+                points[pointId].t = Math.max(tRange.min, Math.min(tRange.max, t));
+
+                // 点-v的时间与点-t相同
+                points["point-v"].t = points["point-t"].t;
+            }
+
+            // 点-v的X坐标必须与点-t相同
+            if (pointId === 'point-v' || pointId === 'point-t') {
+                points["point-v"].x = points["point-t"].x;
+            }
+
+            // 更新点2的Y坐标以反映速度
+            if (pointId === 'point-v0' || pointId === 'point-v') {
+                // 确保Y坐标精确达到边界值
+                if (points["point-v"].v >= vRange.max) {
+                points["point-v"].y = dragRange.yMin; // 精确的最大速度位置
+            } else if (points["point-v"].v <= vRange.min) {
+                points["point-v"].y = dragRange.yMax; // 精确的最小速度位置（x轴）
+            } else {
+                // 普通计算
+                points["point-v"].y = dragRange.yMin + ((vRange.max - points["point-v"].v) / (vRange.max - vRange.min)) * (dragRange.yMax - dragRange.yMin);
+                }
+            }
+
+            // 点-t的Y坐标固定
+            points["point-t"].y = dragRange.yMax;
+        }
+
+        // 根据物理值更新点坐标
+        function updateCoordinatesFromPhysicsValues() {
+            // 点-v0 (起始点，只能在Y轴移动)
+            points["point-v0"].t = 0;
+            points["point-v0"].x = dragRange.xMin;
+            // 确保点-v0的Y坐标精确达到边界值
+            if (points["point-v0"].v >= vRange.max) {
+                points["point-v0"].y = dragRange.yMin; // 精确的最大速度位置
+            } else if (points["point-v0"].v <= vRange.min) {
+                points["point-v0"].y = dragRange.yMax; // 精确的最小速度位置（x轴）
+            } else {
+                // 普通计算
+                points["point-v0"].y = dragRange.yMin + ((vRange.max - points["point-v0"].v) / (vRange.max - vRange.min)) * (dragRange.yMax - dragRange.yMin);
+            }
+
+            // 点-t (时间控制点，只能在X轴移动)
+            points["point-t"].x = dragRange.xMin + (points["point-t"].t / tRange.max) * (dragRange.xMax - dragRange.xMin);
+            // 确保x不小于最小值对应的位置
+            points["point-t"].x = Math.max(minTimeX, points["point-t"].x);
+            points["point-t"].y = dragRange.yMax;
+
+            // 点-v (结束点，自由移动但X坐标与点-t相同)
+            points["point-v"].t = points["point-t"].t;
+            points["point-v"].x = points["point-t"].x;
+            // 确保点2的Y坐标精确达到边界值
+            if (points["point-v"].v >= vRange.max) {
+                points["point-v"].y = dragRange.yMin; // 精确的最大速度位置
+            } else if (points["point-v"].v <= vRange.min) {
+                points["point-v"].y = dragRange.yMax; // 精确的最小速度位置（x轴）
+            } else {
+                // 普通计算
+                points["point-v"].y = dragRange.yMin + ((vRange.max - points["point-v"].v) / (vRange.max - vRange.min)) * (dragRange.yMax - dragRange.yMin);
+                }
+        }
+
+        // 更新图形
+        function updateGraph() {
+            // 更新速度线
+            const vtLine = document.getElementById('vt-line');
+            vtLine.setAttribute('x1', points["point-v0"].x);
+            vtLine.setAttribute('y1', points["point-v0"].y);
+            vtLine.setAttribute('x2', points["point-v"].x);
+            vtLine.setAttribute('y2', points["point-v"].y);
+
+            // 根据加速度方向设置颜色
+            const acceleration = (points["point-v"].v - points["point-v0"].v) / points["point-v"].t;
+            if (acceleration >= 0) {
+                vtLine.setAttribute('stroke', '#005c8b'); // 加速或匀速 - 蓝色
+            } else {
+                vtLine.setAttribute('stroke', '#dc3545'); // 减速 - 红色
+            }
+
+            // 更新点
+            document.getElementById('point-v0').setAttribute('cx', points["point-v0"].x);
+            document.getElementById('point-v0').setAttribute('cy', points["point-v0"].y);
+
+            document.getElementById('point-v').setAttribute('cx', points["point-v"].x);
+            document.getElementById('point-v').setAttribute('cy', points["point-v"].y);
+
+            document.getElementById('point-t').setAttribute('cx', points["point-t"].x);
+            document.getElementById('point-t').setAttribute('cy', points["point-t"].y);
+
+            // 更新点-v的辅助虚线
+            // 水平虚线：从Y轴到点-v的水平线
+            document.getElementById('helper-line-h').setAttribute('x1', dragRange.xMin);
+            document.getElementById('helper-line-h').setAttribute('y1', points["point-v"].y);
+            document.getElementById('helper-line-h').setAttribute('x2', points["point-v"].x);
+            document.getElementById('helper-line-h').setAttribute('y2', points["point-v"].y);
+
+            // 垂直虚线：从点-v到X轴的垂直线
+            document.getElementById('helper-line-v').setAttribute('x1', points["point-v"].x);
+            document.getElementById('helper-line-v').setAttribute('y1', points["point-v"].y);
+            document.getElementById('helper-line-v').setAttribute('x2', points["point-v"].x);
+            document.getElementById('helper-line-v').setAttribute('y2', dragRange.yMax);
+
+            // 更新位移阴影区域 (梯形)
+            const areaPoints = `
+                ${points["point-v0"].x},${points["point-v0"].y} 
+                ${points["point-v"].x},${points["point-v"].y} 
+                ${points["point-v"].x},${dragRange.yMax} 
+                ${points["point-v0"].x},${dragRange.yMax}
+            `;
+
+            const shadowArea = document.getElementById('shadow-area');
+            shadowArea.setAttribute('points', areaPoints);
+
+            // 根据加速度方向改变阴影颜色
+            if (acceleration >= 0) {
+                shadowArea.setAttribute('fill', '#005c8b'); // 加速或匀速 - 淡蓝色
+                shadowArea.setAttribute('fill-opacity', '0.2');
+            } else {
+                shadowArea.setAttribute('fill', '#dc3545'); // 减速 - 淡红色
+                shadowArea.setAttribute('fill-opacity', '0.2');
+            }
+
+            // 更新辅助虚线颜色
+            const helperLines = document.querySelectorAll('.dashed-line');
+            helperLines.forEach(line => {
+                line.setAttribute('stroke', acceleration >= 0 ? '#005c8b' : '#dc3545');
+            });
+        }
+
+        // 更新滑块
+        function updateSlidersFromPoints() {
+            // 速度滑块
+            document.getElementById('v0-slider').value = points["point-v0"].v.toFixed(1);
+
+            // 计算并设置加速度滑块
+            const acceleration = (points["point-v"].v - points["point-v0"].v) / points["point-t"].t;
+            document.getElementById('a-slider').value = acceleration.toFixed(1);
+
+            // 时间滑块
+            document.getElementById('t-slider').value = points["point-t"].t.toFixed(1);
+
+            // 显示值
+            document.getElementById('v0-value').textContent = `${points["point-v0"].v.toFixed(1)} m/s`;
+            document.getElementById('a-value').textContent = `${acceleration.toFixed(1)} m/s²`;
+            document.getElementById('t-value').textContent = `${points["point-t"].t.toFixed(1)} s`;
+        }
+
+        // 从滑块更新点
+        function updatePointFromSliders(pointId, type, value) {
+            if (type === 'v') {
+                points[pointId].v = value;
+            } else if (type === 't') {
+                // 确保时间不小于最小值
+                points[pointId].t = Math.max(tRange.min, value);
+
+                // 点-v的时间与点-t相同
+                if (pointId === 'point-t') {
+                    points["point-v"].t = points["point-t"].t;
+                }
+            }
+
+            // 更新坐标
+            updateCoordinatesFromPhysicsValues();
+
+            // 更新图形
+            updateGraph();
+
+            // 更新其他滑块
+            updateSlidersFromPoints();
+
+            // 计算物理量
+            calculatePhysics();
+        }
+
+        // 从加速度更新
+        function updateFromAcceleration(a) {
+            const t = points["point-t"].t;
+            const v1 = points["point-v0"].v;
+            let v2 = v1 + a * t;
+            points["point-v"].v = Math.max(vRange.min, Math.min(vRange.max, v2));
+            if (a < 0 && v2 < vRange.min) {
+                points["point-v"].v = vRange.min; 
+            } else if (a > 0 && v2 > vRange.max) {
+                points["point-v"].v = vRange.max; 
+            }
+            const displayAcceleration = (points["point-v"].v - v1) / t;
+            updateCoordinatesFromPhysicsValues();
+            updateGraph();
+            document.getElementById('a-value').textContent = `${displayAcceleration.toFixed(1)} m/s²`;
+            calculatePhysics();
+        }
+
+        // 计算物理量
+        function calculatePhysics() {
+            const v1 = points["point-v0"].v;
+            const v2 = points["point-v"].v;
+            const t = points["point-t"].t;
+
+            // 加速度
+            const acceleration = (v2 - v1) / t;
+
+            // 位移 (梯形面积)
+            const displacement = ((v1 + v2) / 2) * t;
+
+            // 更新显示
+            document.getElementById('final-velocity').textContent = `${v2.toFixed(2)} m/s`;
+            document.getElementById('displacement').textContent = `${displacement.toFixed(2)} m`;
+
+            // 更新加速度滑块显示颜色
+            const aValue = document.getElementById('a-value');
+            if (acceleration > 0) {
+                aValue.className = 'value-display positive-acc';
+            } else if (acceleration < 0) {
+                aValue.className = 'value-display negative-acc';
+            } else {
+                aValue.className = 'value-display zero-acc';
+            }
+
+            return { acceleration, displacement, finalVelocity: v2 };
+        }
+    </script>
+</body>
+
+</html>

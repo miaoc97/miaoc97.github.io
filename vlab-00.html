@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src data: blob:; frame-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>平行四边形定则 - 力的合成演示</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    /* 可自定义尺寸的容器 */
+    #app-container {
+      position: relative;
+      width: 100vw;
+      /* 可以按需修改尺寸 */
+      height: 100vh;
+      overflow: hidden;
+      /* 允许调整大小 */
+      min-width: 160px;
+      min-height: 90px;
+      background-color: rgb(244, 243, 236);
+    }
+
+    #app {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 0 0;
+      overflow: hidden;
+      /* 初始居中 */
+      transform: translate(calc(50% - 960px), calc(50% - 540px));
+    }
+
+    /* 全页面 */
+    #main-container {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      padding: 20px;
+      gap: 20px;
+    }
+
+    /* 左侧内容页 */
+    #content-page {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: white;
+      overflow: hidden;
+      border-radius: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+    }
+
+    svg {
+      max-width: 100%;
+      max-height: 100%;
+      height: auto;
+      width: auto;
+      display: block;
+      overflow: visible;
+      margin: auto;
+    }
+
+    /* 右侧控制页 */
+    #control-page {
+      width: 600px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      font-size: 24px;
+    }
+
+    .vector-arrow {
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .dashed-line {
+      stroke-dasharray: 8, 6;
+      stroke-width: 2;
+      opacity: 0.6;
+    }
+
+    .control-card {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 25px 35px;
+      border-radius: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: linear-gradient(to right, #4472C4, #4472C4);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #4472C4;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(68, 114, 196, 0.4);
+      transition: all 0.2s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+      box-shadow: 0 4px 12px rgba(68, 114, 196, 0.6);
+    }
+
+    .value-container {
+      margin-top: 20px;
+      text-align: end;
+    }
+
+    .value-display {
+      margin-top: 20px;
+      font-weight: 600;
+      font-size: 32px;
+      color: #FF5600;
+    }
+
+    .text-N {
+      margin-top: 20px;
+      font-weight: 600;
+      font-size: 32px;
+    }
+
+    /* 右下角说明文档图标 */
+    .menu-link {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      width: 60px;
+      height: 60px;
+      background: #005c8b;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: all 0.3s ease;
+      z-index: 1000;
+      text-decoration: none;
+    }
+
+    .menu-link:hover {
+      background: #0077a8;
+      transform: scale(1.1);
+    }
+
+    .menu-link svg {
+      width: 30px;
+      height: 30px;
+    }
+  input[type="range"]{touch-action:none}</style>
+<script>
+(()=>{let last=0,target;
+document.addEventListener("wheel",e=>{
+ const t=e.target;
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||!e.deltaY||!t.matches?.('input:is([type=range],[type=number]):enabled')||t.readOnly)return;
+ e.preventDefault();
+ if(t===target&&performance.now()-last<65)return;
+ target=t;last=performance.now();
+ const old=t.value,n=e.shiftKey?5:1,sign=e.deltaY<0?1:-1;
+ if(t.step==='any'){const a=+(t.min||0),b=+(t.max||100);t.value=Math.min(b,Math.max(a,+old+sign*n*(b-a)/100)).toFixed(5)}
+ else if(sign>0)t.stepUp(n);else t.stepDown(n);
+ if(t.value!==old)for(const type of ['input','change'])t.dispatchEvent(new Event(type,{bubbles:true}));
+},{passive:false});
+})();
+</script></head>
+
+<body>
+  <div id="app-container">
+    <div id="app">
+      <div id="main-container">
+        <!-- 左侧内容页 -->
+        <div id="content-page">
+          <!-- Canvas绘制区域 -->
+          <svg id="svg" viewBox="0 0 1000 1000">
+            <defs>
+              <!-- 箭头标记 -->
+              <marker id="arrowF1" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"
+                markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L9,3 z" fill="#4472C4" />
+              </marker>
+              <marker id="arrowF2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"
+                markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L9,3 z" fill="#4472C4" />
+              </marker>
+              <marker id="arrowResultant" markerWidth="12" markerHeight="12" refX="10" refY="3" orient="auto"
+                markerUnits="strokeWidth">
+                <path d="M0,0 L0,6 L10,3 z" fill="#ED7D31" />
+              </marker>
+            </defs>
+
+            <!-- 原点 -->
+            <circle id="origin" cx="500" cy="500" r="6" fill="#0C0302" />
+            <text x="480" y="530" text-anchor="middle" font-size="28" font-family="Times New Roman" font-style="italic"
+              fill="#000000">O</text>
+
+            <!-- 力向量组 -->
+            <g id="vectorGroup">
+              <!-- 夹角圆弧 -->
+              <path id="angleArc" fill="none" stroke="#000000" stroke-width="2" opacity="0.7" />
+              <text id="angleLabel" font-size="28" font-weight="600" fill="#000000" text-anchor="middle" dominant-baseline="middle">θ</text>
+
+              <!-- 直角符号 -->
+              <line id="rightAngleLine1" stroke="#000000" stroke-width="2" opacity="0" />
+              <line id="rightAngleLine2" stroke="#000000" stroke-width="2" opacity="0" />
+
+              <!-- 分力F1 -->
+              <line id="force1" class="vector-arrow" stroke="#4472C4" marker-end="url(#arrowF1)"
+                style="transition: stroke-width 0.2s ease;" />
+              <text id="force1Label" font-size="32" font-weight="600" fill="#4472C4" dominant-baseline="middle" text-anchor="middle">
+                <tspan font-family="Times New Roman" font-style="italic">F</tspan>
+                <tspan font-family="Times New Roman" dx="-0.2em" dy="0.3em" font-size="0.7em">1</tspan>
+              </text>
+
+              <!-- 分力F2 -->
+              <line id="force2" class="vector-arrow" stroke="#4472C4" marker-end="url(#arrowF2)"
+                style="transition: stroke-width 0.2s ease;" />
+              <text id="force2Label" font-size="32" font-weight="600" fill="#4472C4" dominant-baseline="middle" text-anchor="middle">
+                <tspan font-family="Times New Roman" font-style="italic">F</tspan>
+                <tspan font-family="Times New Roman" dx="-0.2em" dy="0.3em" font-size="0.7em">2</tspan>
+              </text>
+
+              <!-- 平行四边形辅助线 -->
+              <line id="parallel1" class="dashed-line" stroke="#74706E" opacity="1" />
+              <line id="parallel2" class="dashed-line" stroke="#74706E" opacity="1" />
+
+              <!-- 合力 -->
+              <line id="resultant" class="vector-arrow" stroke="#ED7D31" stroke-width="4"
+                marker-end="url(#arrowResultant)" opacity="1" />
+              <text id="resultantLabel" font-size="32" font-weight="700" fill="#ED7D31" opacity="1" dominant-baseline="middle" text-anchor="middle">
+                <tspan font-family="Times New Roman" font-style="italic">F</tspan>
+                <tspan font-family="SimSun" dx="-0.2em" dy="0.3em" font-size="0.7em">合</tspan>
+              </text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 右侧控制页 -->
+        <div id="control-page">
+          <div class="control-card">
+            <h3>分力 <span style="font-style: italic;">F</span><sub>1</sub> 的大小</h3>
+            <div>
+              <div>
+                <input type="range" id="force1Slider" min="1" max="10" step="0.5" value="5">
+                <div class="value-container">
+                  <span class="value-display" id="force1Value">5.0</span>
+                  <span class="text-N"> N</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 分力F1控制 -->
+          <div class="control-card">
+            <h3>分力 <span style="font-style: italic;">F</span><sub>2</sub> 的大小</h3>
+            <div>
+              <div>
+                <input type="range" id="force2Slider" min="1" max="10" step="0.5" value="4">
+                <div class="value-container">
+                  <span class="value-display" id="force2Value">4.0</span>
+                  <span class="text-N"> N</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 夹角控制 -->
+          <div class="control-card">
+            <h3><span style="font-style: italic;">F</span><sub>1</sub> 与 <span
+                style="font-style: italic;">F</span><sub>2</sub> 的夹角</h3>
+            <div>
+              <input type="range" id="angleSlider" min="0" max="180" step="5" value="60">
+              <div class="value-container">
+                <span class="value-display" id="angleValue">60</span>
+                <span class="text-N"> °</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 合力显示 -->
+          <div class="control-card" style="border: 2px solid #FF5600">
+            <h3>合力 <span style="font-style: italic;">F</span> 的大小</h3>
+            <div class="value-container" style="text-align: center;">
+              <span class="value-display" style="font-size: 40px;" id="resultantValue">6.2</span>
+              <span class="text-N" style="font-size: 40px;">N</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <!-- 右下角说明文档图标 -->
+      <a href="https://enjoyphysics.cn/Article3638" class="menu-link" title="查看说明文档">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="8" y1="13" x2="16" y2="13"></line>
+          <line x1="8" y1="17" x2="16" y2="17"></line>
+        </svg>
+      </a>
+    </div>
+  </div>
+
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const app = document.getElementById('app');
+      const appContainer = document.getElementById('app-container');
+
+      // 配置参数
+      const config = {
+        // SVG配置
+        origin: { x: 500, y: 500 },
+        scale: 40, // 1N = 40px
+        viewBox: { width: 1000, height: 1000 },
+
+        // 力向量配置
+        force: {
+          min: 1,
+          max: 10,
+          step: 0.5
+        },
+
+        // 拖动配置
+        drag: {
+          arrowThreshold: 30 // 箭头头部点击阈值
+        },
+
+        // 夹角圆弧配置
+        angle: {
+          arcRadius: 50
+        },
+
+        // 标签偏移量
+        label: {
+          offset: 30
+        }
+      };
+
+      // 更新缩放比例和位置
+      function updateScale() {
+        const containerWidth = appContainer.clientWidth;
+        const containerHeight = appContainer.clientHeight;
+
+        // 计算缩放比例
+        const scaleX = containerWidth / 1920;
+        const scaleY = containerHeight / 1080;
+        const scale = Math.min(scaleX, scaleY);
+
+        // 计算居中偏移
+        const scaledWidth = 1920 * scale;
+        const scaledHeight = 1080 * scale;
+        const offsetX = (containerWidth - scaledWidth) / 2;
+        const offsetY = (containerHeight - scaledHeight) / 2;
+
+        // 应用变换
+        app.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+      }
+
+      // 获取DOM元素
+      const elements = {
+        force1Slider: document.getElementById('force1Slider'),
+        force2Slider: document.getElementById('force2Slider'),
+        angleSlider: document.getElementById('angleSlider'),
+        force1Value: document.getElementById('force1Value'),
+        force2Value: document.getElementById('force2Value'),
+        angleValue: document.getElementById('angleValue'),
+        resultantValue: document.getElementById('resultantValue'),
+
+
+        force1Line: document.getElementById('force1'),
+        force2Line: document.getElementById('force2'),
+        force1Label: document.getElementById('force1Label'),
+        force2Label: document.getElementById('force2Label'),
+        parallel1: document.getElementById('parallel1'),
+        parallel2: document.getElementById('parallel2'),
+        resultant: document.getElementById('resultant'),
+        resultantLabel: document.getElementById('resultantLabel'),
+        angleArc: document.getElementById('angleArc'),
+        angleLabel: document.getElementById('angleLabel'),
+        rightAngleLine1: document.getElementById('rightAngleLine1'),
+        rightAngleLine2: document.getElementById('rightAngleLine2'),
+
+        svg: document.getElementById('svg')
+      };
+
+      // 状态变量
+      let state = {
+        force1: 6,
+        force2: 6.5,
+        angle: 60,
+        force1Angle: 0
+      };
+
+      // 初始缩放
+      updateScale();
+
+      // 监听容器大小变化
+      const resizeObserver = new ResizeObserver(updateScale);
+      resizeObserver.observe(appContainer);
+
+      // 计算向量终点
+      function calculateEndPoint(force, angle) {
+        const length = force * config.scale;
+        const rad = angle * Math.PI / 180;
+        return {
+          x: config.origin.x + length * Math.cos(rad),
+          y: config.origin.y - length * Math.sin(rad)
+        };
+      }
+
+      // 计算两个向量的夹角，确保结果不超过180度
+      function calculateAngleBetweenVectors() {
+        let angle = state.angle - (state.force1Angle || 0);
+        if (angle < 0) angle += 360;
+        if (angle > 360) angle -= 360;
+        // 习惯上夹角不超过180度
+        if (angle > 180) angle = 360 - angle;
+        return angle;
+      }
+
+      // 计算合力
+      function calculateResultant() {
+        const f1 = state.force1;
+        const f2 = state.force2;
+        const angleBetween = calculateAngleBetweenVectors();
+        const theta = angleBetween * Math.PI / 180;
+
+        // 使用余弦定理计算合力大小
+        const resultant = Math.sqrt(f1 * f1 + f2 * f2 + 2 * f1 * f2 * Math.cos(theta));
+        return resultant;
+      }
+
+      // 更新显示
+      function updateDisplay() {
+        // 更新数值显示
+        elements.force1Value.textContent = state.force1.toFixed(1);
+        elements.force2Value.textContent = state.force2.toFixed(1);
+
+        // 计算并显示不超过180度的夹角
+        const angleBetween = calculateAngleBetweenVectors();
+        elements.angleValue.textContent = Math.round(angleBetween);
+
+        const resultant = calculateResultant();
+        elements.resultantValue.textContent = resultant.toFixed(1);
+
+        // 计算向量终点
+        const f1End = calculateEndPoint(state.force1, state.force1Angle || 0);
+        const f2End = calculateEndPoint(state.force2, state.angle);
+
+        // 更新F1
+        elements.force1Line.setAttribute('x1', config.origin.x);
+        elements.force1Line.setAttribute('y1', config.origin.y);
+        elements.force1Line.setAttribute('x2', f1End.x);
+        elements.force1Line.setAttribute('y2', f1End.y);
+
+        // F1标签：以F1矢量的末端为出发点，沿矢量方向移动30px
+        const f1Angle = state.force1Angle * Math.PI / 180;
+        const f1LabelX = f1End.x + config.label.offset * Math.cos(f1Angle);
+        const f1LabelY = f1End.y - config.label.offset * Math.sin(f1Angle);
+        elements.force1Label.setAttribute('x', f1LabelX);
+        elements.force1Label.setAttribute('y', f1LabelY);
+
+        // 更新F2
+        elements.force2Line.setAttribute('x1', config.origin.x);
+        elements.force2Line.setAttribute('y1', config.origin.y);
+        elements.force2Line.setAttribute('x2', f2End.x);
+        elements.force2Line.setAttribute('y2', f2End.y);
+
+        // F2标签：以F2矢量的末端为出发点，沿矢量方向移动30px
+        const f2Rad = state.angle * Math.PI / 180;
+        const f2LabelX = f2End.x + config.label.offset * Math.cos(f2Rad);
+        const f2LabelY = f2End.y - config.label.offset * Math.sin(f2Rad);
+        elements.force2Label.setAttribute('x', f2LabelX);
+        elements.force2Label.setAttribute('y', f2LabelY);
+
+        // 更新夹角圆弧
+        updateAngleArc();
+
+        // 计算平行四边形的第四个顶点
+        const parallelEnd = {
+          x: f1End.x + (f2End.x - config.origin.x),
+          y: f1End.y + (f2End.y - config.origin.y)
+        };
+
+        // 更新平行四边形辅助线
+        elements.parallel1.setAttribute('x1', f1End.x);
+        elements.parallel1.setAttribute('y1', f1End.y);
+        elements.parallel1.setAttribute('x2', parallelEnd.x);
+        elements.parallel1.setAttribute('y2', parallelEnd.y);
+
+        elements.parallel2.setAttribute('x1', f2End.x);
+        elements.parallel2.setAttribute('y1', f2End.y);
+        elements.parallel2.setAttribute('x2', parallelEnd.x);
+        elements.parallel2.setAttribute('y2', parallelEnd.y);
+
+        // 更新合力（对角线）
+        elements.resultant.setAttribute('x1', config.origin.x);
+        elements.resultant.setAttribute('y1', config.origin.y);
+        elements.resultant.setAttribute('x2', parallelEnd.x);
+        elements.resultant.setAttribute('y2', parallelEnd.y);
+
+        // 合力标签：以合力矢量的末端为出发点，沿矢量方向移动30px
+        const resultantAngle = Math.atan2(config.origin.y - parallelEnd.y, parallelEnd.x - config.origin.x);
+        const resultantLabelX = parallelEnd.x + config.label.offset * Math.cos(resultantAngle);
+        const resultantLabelY = parallelEnd.y - config.label.offset * Math.sin(resultantAngle);
+        elements.resultantLabel.setAttribute('x', resultantLabelX);
+        elements.resultantLabel.setAttribute('y', resultantLabelY);
+      }
+
+      // 更新夹角圆弧
+      function updateAngleArc() {
+        const arcRadius = config.angle.arcRadius; // 圆弧半径
+        let startAngle = state.force1Angle || 0; // F1的角度
+        let endAngle = state.angle; // F2的角度
+
+        // 计算实际夹角（可能大于180度）
+        let actualAngle = endAngle - startAngle;
+        if (actualAngle < 0) actualAngle += 360;
+        if (actualAngle > 360) actualAngle -= 360;
+
+        // 习惯上夹角不超过180度
+        const angleBetween = actualAngle > 180 ? 360 - actualAngle : actualAngle;
+
+        // 判断是否为直角（使用误差范围，避免浮点数精度问题）
+        const isRightAngle = Math.abs(angleBetween - 90) < 0.5;
+
+        // 根据是否为直角显示/隐藏弧线
+        if (isRightAngle) {
+          elements.angleArc.setAttribute('opacity', '0');
+        } else {
+          elements.angleArc.setAttribute('opacity', '0.7');
+        }
+
+        // 如果实际夹角大于180度，交换起点和终点，并使用相反的方向绘制圆弧
+        let largeArcFlag = 0;
+        if (actualAngle > 180) {
+          // 交换起点和终点
+          [startAngle, endAngle] = [endAngle, startAngle];
+        }
+
+        // 转换为弧度
+        const startRad = startAngle * Math.PI / 180;
+        const endRad = endAngle * Math.PI / 180;
+
+        // 计算圆弧起点和终点
+        const startX = config.origin.x + arcRadius * Math.cos(startRad);
+        const startY = config.origin.y - arcRadius * Math.sin(startRad);
+        const endX = config.origin.x + arcRadius * Math.cos(endRad);
+        const endY = config.origin.y - arcRadius * Math.sin(endRad);
+
+        // 构建SVG路径
+        const pathData = `M ${startX} ${startY} A ${arcRadius} ${arcRadius} 0 ${largeArcFlag} 0 ${endX} ${endY}`;
+        elements.angleArc.setAttribute('d', pathData);
+
+        // 更新角度标签位置（以圆弧中间为参考点，沿原点指向中间位置的方向平移30px）
+        const midAngle = startAngle + angleBetween / 2;
+        const midRad = midAngle * Math.PI / 180;
+        const labelRadius = arcRadius + config.label.offset;
+        const labelX = config.origin.x + labelRadius * Math.cos(midRad);
+        const labelY = config.origin.y - labelRadius * Math.sin(midRad);
+
+        elements.angleLabel.setAttribute('x', labelX);
+        elements.angleLabel.setAttribute('y', labelY);
+        elements.angleLabel.textContent = Math.round(angleBetween) + '°';
+
+        // 绘制直角符号
+        if (isRightAngle) {
+          // 计算F1和F2的单位方向
+          const startRad = startAngle * Math.PI / 180;
+          const endRad = endAngle * Math.PI / 180;
+
+          // 直角符号的长度
+          const rightAngleLength = 30;
+
+          // 计算F1和F2的单位方向向量（考虑SVG坐标系y轴向下）
+          const f1UnitX = Math.cos(startRad);
+          const f1UnitY = -Math.sin(startRad); // 符号取反，考虑y轴向下
+          const f2UnitX = Math.cos(endRad);
+          const f2UnitY = -Math.sin(endRad); // 符号取反，考虑y轴向下
+
+          // 第一根线起点：从原点沿F1箭头方向平移30px
+          const line1StartX = config.origin.x + 30 * f1UnitX;
+          const line1StartY = config.origin.y + 30 * f1UnitY;
+
+          // 第一根线终点：起点沿F2箭头方向移动30px
+          const line1EndX = line1StartX + 30 * f2UnitX;
+          const line1EndY = line1StartY + 30 * f2UnitY;
+
+          // 第二根线起点：第一根线的终点
+          const line2StartX = line1EndX;
+          const line2StartY = line1EndY;
+
+          // 第二根线终点：起点沿F1箭头反方向移动30px
+          const line2EndX = line2StartX - 30 * f1UnitX;
+          const line2EndY = line2StartY - 30 * f1UnitY;
+
+          // 存储计算结果以便设置属性
+          let rightAngleStartX = line1StartX;
+          let rightAngleStartY = line1StartY;
+          // 设置直角边的属性
+          elements.rightAngleLine1.setAttribute('x1', line1StartX);
+          elements.rightAngleLine1.setAttribute('y1', line1StartY);
+          elements.rightAngleLine1.setAttribute('x2', line1EndX);
+          elements.rightAngleLine1.setAttribute('y2', line1EndY);
+          elements.rightAngleLine1.setAttribute('stroke-width', '2'); 
+
+          elements.rightAngleLine2.setAttribute('x1', line2StartX);
+          elements.rightAngleLine2.setAttribute('y1', line2StartY);
+          elements.rightAngleLine2.setAttribute('x2', line2EndX);
+          elements.rightAngleLine2.setAttribute('y2', line2EndY);
+          elements.rightAngleLine2.setAttribute('stroke-width', '2'); 
+
+          // 显示直角符号
+          elements.rightAngleLine1.setAttribute('opacity', '1');
+          elements.rightAngleLine2.setAttribute('opacity', '1');
+        } else {
+          // 隐藏直角符号
+          elements.rightAngleLine1.setAttribute('opacity', '0');
+          elements.rightAngleLine2.setAttribute('opacity', '0');
+        }
+      }
+      // 事件监听
+      elements.force1Slider.addEventListener('input', (e) => {
+        state.force1 = parseFloat(e.target.value);
+        updateDisplay();
+      });
+
+      elements.force2Slider.addEventListener('input', (e) => {
+        state.force2 = parseFloat(e.target.value);
+        updateDisplay();
+      });
+
+      elements.angleSlider.addEventListener('input', (e) => {
+        // 角度滑块控制的是F1和F2之间的夹角
+        const angleBetween = parseInt(e.target.value);
+        // F2的角度应该是F1的角度加上夹角
+        state.angle = Math.round((state.force1Angle || 0) + angleBetween);
+        // 确保角度在0-360范围内
+        if (state.angle >= 360) state.angle -= 360;
+        if (state.angle < 0) state.angle += 360;
+        updateDisplay();
+      });
+
+      // 拖动功能
+      let dragState = {
+        isDragging: false,
+        target: null
+      };
+
+      function getMousePosition(evt) {
+        const CTM = elements.svg.getScreenCTM();
+        return {
+          x: (evt.clientX - CTM.e) / CTM.a,
+          y: (evt.clientY - CTM.f) / CTM.d
+        };
+      }
+
+      function getTouchPosition(evt) {
+        const CTM = elements.svg.getScreenCTM();
+        const touch = evt.touches[0];
+        return {
+          x: (touch.clientX - CTM.e) / CTM.a,
+          y: (touch.clientY - CTM.f) / CTM.d
+        };
+      }
+
+      function isNearArrowHead(pos, endPoint) {
+        const dx = pos.x - endPoint.x;
+        const dy = pos.y - endPoint.y;
+        return Math.sqrt(dx * dx + dy * dy) < config.drag.arrowThreshold;
+      }
+
+      function startDrag(evt) {
+        evt.preventDefault();
+        const pos = evt.type.includes('touch') ? getTouchPosition(evt) : getMousePosition(evt);
+
+        const f1End = calculateEndPoint(state.force1, state.force1Angle || 0);
+        const f2End = calculateEndPoint(state.force2, state.angle);
+
+        if (isNearArrowHead(pos, f1End)) {
+          dragState.isDragging = true;
+          dragState.target = 'force1';
+        } else if (isNearArrowHead(pos, f2End)) {
+          dragState.isDragging = true;
+          dragState.target = 'force2';
+        }
+      }
+
+      function drag(evt) {
+        if (!dragState.isDragging) return;
+        evt.preventDefault();
+
+        const pos = evt.type.includes('touch') ? getTouchPosition(evt) : getMousePosition(evt);
+
+        // 计算相对于原点的向量
+        const dx = pos.x - config.origin.x;
+        const dy = config.origin.y - pos.y; // SVG y轴向下，物理y轴向上
+
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        let angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
+        // 确保角度在0-360范围内
+        if (angle < 0) angle += 360;
+
+        if (dragState.target === 'force1') {
+          // 拖动F1：改变大小和角度
+          state.force1 = Math.max(config.force.min, Math.min(config.force.max, distance / config.scale));
+          state.force1Angle = Math.round(angle);
+          elements.force1Slider.value = state.force1;
+
+          // 更新夹角滑块，显示F1和F2之间的夹角
+          const angleBetween = calculateAngleBetweenVectors();
+          elements.angleSlider.value = angleBetween;
+        } else if (dragState.target === 'force2') {
+          // 拖动F2：改变大小和角度
+          state.force2 = Math.max(config.force.min, Math.min(config.force.max, distance / config.scale));
+          state.angle = Math.round(angle);
+          // 确保角度在0-360范围内
+          if (state.angle >= 360) state.angle -= 360;
+          if (state.angle < 0) state.angle += 360;
+          elements.force2Slider.value = state.force2;
+
+          // 更新夹角滑块，显示F1和F2之间的夹角
+          const angleBetween = calculateAngleBetweenVectors();
+          elements.angleSlider.value = angleBetween;
+        }
+
+        updateDisplay();
+      }
+
+      function endDrag(evt) {
+        if (dragState.isDragging) {
+          evt.preventDefault();
+          dragState.isDragging = false;
+          dragState.target = null;
+        }
+      }
+
+      // 事件节流函数
+      function throttle(func, delay) {
+        let lastCall = 0;
+        return function (...args) {
+          const now = Date.now();
+          if (now - lastCall >= delay) {
+            lastCall = now;
+            func.apply(this, args);
+          }
+        };
+      }
+
+      function updateCursor(evt) {
+        if (dragState.isDragging) return;
+
+        const pos = getMousePosition(evt);
+        const f1End = calculateEndPoint(state.force1, state.force1Angle || 0);
+        const f2End = calculateEndPoint(state.force2, state.angle);
+
+        if (isNearArrowHead(pos, f1End) || isNearArrowHead(pos, f2End)) {
+          elements.svg.style.cursor = 'pointer';
+        } else {
+          elements.svg.style.cursor = 'default';
+        }
+      }
+
+      // 优化拖动视觉反馈
+      function updateDragVisualFeedback() {
+        if (dragState.target === 'force1') {
+          elements.force1Line.style.strokeWidth = '5';
+          elements.force2Line.style.strokeWidth = '3';
+        } else if (dragState.target === 'force2') {
+          elements.force2Line.style.strokeWidth = '5';
+          elements.force1Line.style.strokeWidth = '3';
+        } else {
+          elements.force1Line.style.strokeWidth = '3';
+          elements.force2Line.style.strokeWidth = '3';
+        }
+      }
+
+      // 鼠标事件
+      elements.svg.addEventListener('mousedown', startDrag);
+      elements.svg.addEventListener('mousemove', throttle((evt) => {
+        drag(evt);
+        updateCursor(evt);
+        updateDragVisualFeedback();
+      }, 16)); // 约60fps
+      elements.svg.addEventListener('mouseup', endDrag);
+      elements.svg.addEventListener('mouseleave', (evt) => {
+        endDrag(evt);
+        elements.svg.style.cursor = 'default';
+        updateDragVisualFeedback();
+      });
+
+      // 触摸事件
+      elements.svg.addEventListener('touchstart', startDrag);
+      elements.svg.addEventListener('touchmove', throttle((evt) => {
+        drag(evt);
+        updateDragVisualFeedback();
+      }, 16)); // 约60fps
+      elements.svg.addEventListener('touchend', (evt) => {
+        endDrag(evt);
+        updateDragVisualFeedback();
+      });
+      elements.svg.addEventListener('touchcancel', (evt) => {
+        endDrag(evt);
+        updateDragVisualFeedback();
+      });
+
+      // 初始化滑块值与state一致
+      elements.force1Slider.value = state.force1;
+      elements.force2Slider.value = state.force2;
+      elements.angleSlider.value = calculateAngleBetweenVectors();
+
+      // 初始化显示
+      updateDisplay();
+    });
+  </script>
+</body>
+
+</html>
