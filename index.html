@@ -1437,9 +1437,8 @@ body:has(.q-player) #header,body:has(.q-player)>footer{display:none}
 @media(max-width:890px){.head .hamburger{margin-right:0}}
 @media(min-width:891px) and (max-width:1200px){.head:lang(en) .hamburger{margin-right:0}}
 
-.wp .wp-entries button.wp-respond{font-size:.88rem;color:var(--teal);display:inline-flex;gap:.32rem;align-items:center;font-weight:500;padding:.18rem 0;min-height:30px}
-.wp .wp-entries button.wp-respond::before{content:"";width:14px;height:14px;background:currentColor;mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='M9 5l-6 6 6 6M3 11h11c4 0 7 3 7 8'/%3E%3C/svg%3E")}
-.wp .wp-entries article>.wp-respond{grid-column:1/-1;justify-self:start}
+.wp .wp-entries button.wp-respond{display:flex;width:fit-content;min-width:44px;min-height:30px;align-items:center;justify-content:flex-end;margin-inline-start:auto;padding:.18rem 0;font-size:.88rem;font-weight:500;color:var(--teal)}
+.wp .wp-entries article>.wp-respond{grid-column:1/-1;justify-self:end}
 .wp .wp-target{display:flex;align-items:center;gap:.45rem;color:var(--deep);font-size:.92rem;padding-bottom:.65rem}
 .wp .wp-target span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--teal);padding-left:.65rem}
 .wp .wp-target button{font-size:.87rem}
