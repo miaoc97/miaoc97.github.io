@@ -994,7 +994,48 @@ main:has(> .hero){min-height:0}
 .hp-body .hp-well{display:flex;flex-direction:column;flex:1;width:100%;margin:0;padding:0}
 .hp-well-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
 .hp-well h3{font-size:1.22rem;letter-spacing:.025em;color:#153e40}
-.hp-well .hp-swap{font-size:.93rem;min-height:35px;padding:0 0 0 .5rem}
+.home-previews [data-preview=lab] .labhead{justify-content:flex-start;gap:1rem}
+.home-previews [data-preview=lab] h3{flex:1;min-width:0;font-size:1.22rem;overflow-wrap:anywhere;text-wrap:balance}
+.home-previews .labhead .hp-lab-pager,.home-previews .labhead .hp-lab-actions{gap:.5rem}
+.hp-lab-pager .hlp-no{min-width:2.15rem;text-align:right}
+.hp-lab-pager .round,.hp-lab-actions .round{width:34px;height:34px;flex:none}
+.hp-body .lab-controls,.hp-body .lab-controls>div,.hp-body .lab-controls label{min-width:0}
+.hp-body .lab-controls label{flex-wrap:wrap;line-height:1.38}
+.hp-body .labfooter .readout{min-width:0}
+.hp-body .labfooter .readout strong{font-size:clamp(.91rem,4.2cqw,1.23rem);white-space:normal;overflow-wrap:anywhere}
+.hp-body .labfooter{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hp-body .labfooter .readout:nth-child(2){justify-self:center}
+.hp-body .labfooter .readout:last-child{justify-self:end}
+.hp-body .hp-well .hp-list{margin-top:.35rem;max-height:10.5rem;min-height:3.3rem;overflow:auto;scrollbar-width:thin}
+.hp-body .hp-list .wp-status:not(:empty){padding:.66rem 0 .56rem;text-align:left;font-size:.9rem}
+.hp-body .hp-well .wp-form{margin-top:.64rem}
+.hp-body .hp-well .wp-caption{margin-top:.45rem}
+.hp-body .hp-well textarea{min-height:4.7rem}
+.hp-body .hp-well .wp-send{margin-top:.7rem}
+.hp-body .hp-well .wp-refresh{padding:.25rem .12rem}
+.hp-body .hp-well .wp-entries article{padding:.48rem .35rem .63rem 0;gap:.25rem .5rem;font-size:.93rem}
+.hp-body .hp-well .wp-reply{margin:.2rem 0 0;padding:.45rem .75rem}
+.hp-body .hp-well .wp-entries time{font-size:.79rem}
+.hp-body .hbill{align-content:space-between}
+@container(max-width:455px){
+ .home-previews [data-preview=lab] .labhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.38rem .28rem}
+ .home-previews [data-preview=lab] h3{font-size:1.11rem}
+ .hp-lab-pager{grid-column:2;grid-row:1}
+ .hp-lab-actions{justify-self:end;grid-column:2;grid-row:2}
+ .hp-body .lab-body{margin-top:-1.25rem}
+ .hp-body .lab-controls{padding-top:1.38rem}
+ .hp-body .lab-controls output{font-size:.84rem}
+ .hp-body .labfooter .readout strong{font-size:clamp(.86rem,4.45cqw,1.12rem)}
+ .hp-body .labfooter .readout{font-size:.79rem}
+}
+@container(max-width:302px){
+ .hp-body .lab-controls{padding-top:0}
+ .hp-body .lab-body{margin-top:-.5rem}
+ .hp-body .labfooter .readout strong{font-size:.85rem}
+}
+.home-previews .hp-lab-pager .hlp-no,.home-previews .hlp-top .hlp-no{display:inline}
+@container(max-width:320px){.home-previews .hlp-top h3{font-size:1rem}.home-previews .hlp-top{gap:4px}.home-previews .hlp-top .hlp-no{font-size:.75rem}}
+
 .hp-well .wp-form{border:none;padding:0;display:flex;flex-direction:column;flex:1;margin-top:.88rem}
 .hp-well .wp-nick{flex-wrap:nowrap;gap:1rem}
 .hp-well .wp-nick input{max-width:none}
@@ -1062,7 +1103,7 @@ main:has(> .hero){min-height:0}
  .hlp-top{gap:6px}
  .hlp-foot output{font-size:16px}
 }
-@media(max-width:360px){.hlp-no{display:none}}
+@media(max-width:360px){.hlp-no{font-size:12px;margin-right:0}.hlp-top h3:lang(en){font-size:16px}}
 
 .hbill{display:grid;gap:.7rem;align-content:space-between;height:100%;min-width:0;color:var(--deep)}
 .hbill-head,.hbill-foot{display:flex;align-items:center;gap:.7rem}
@@ -1076,6 +1117,99 @@ main:has(> .hero){min-height:0}
 .hbill-shoot{background:var(--teal);color:white;border-radius:2rem;min-height:36px;padding:0 1.2rem;font-size:.94rem;margin-left:auto;white-space:nowrap}
 .hbill-shoot:hover{background:#0a5152;color:white}
 .hbill-shoot:disabled{opacity:.6;cursor:default}
+.hmine{width:min(100%,406px);margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem;color:var(--deep)}
+.hmine-tools{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.hmine-left{display:flex;align-items:center;gap:.38rem;color:var(--teal);font-weight:600;font-variant-numeric:tabular-nums}
+.hmine-reset,.hmine-mode{background:white;border:1px solid #c8dbd7;border-radius:2rem;color:var(--teal)}
+.hmine-reset{width:34px;height:34px;justify-self:end}
+.hmine-reset:hover,.hmine-mode button[aria-pressed=false]:hover{background:#eaf4f1}
+.hmine-mode{display:flex;padding:2px}
+.hmine-mode button{min-width:3.5rem;height:30px;padding-inline:.6rem;border-radius:2rem;font-size:.88rem}
+.hmine-mode button[aria-pressed=true]{color:white;background:var(--teal)}
+.hmine-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));width:100%;min-width:0;aspect-ratio:1.73;min-height:182px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hmine-grid button{border:1.5px solid transparent;background:linear-gradient(#b3dcd2,#a0d2c8) padding-box;box-shadow:inset 0 -2px #71b4a8;border-radius:6px;font:700 1rem/1 Arial,sans-serif;color:#225669;min-width:0}
+.hmine-grid button:focus-visible{outline-offset:0;z-index:1}
+.hmine-grid [data-state=open]{background:#e6f1ef padding-box;box-shadow:none}
+.hmine-grid [data-state=flag]{background:#f8e7ca padding-box;box-shadow:inset 0 -2px #e9ca98}
+.hmine-grid [data-state=mine]{background:#e4ece9 padding-box;box-shadow:none}
+.hmine-grid [data-state=hit],.hmine-grid [data-state=wrong]{background:#ef9e76 padding-box;box-shadow:none;color:#712e12}
+.hmine-grid [data-num="2"]{color:#218055}
+.hmine-grid [data-num="3"]{color:#b44922}
+.hmine-grid [data-num="4"]{color:#67478b}
+.hmine-grid [data-num="5"],.hmine-grid [data-num="6"]{color:#9c3450}
+.hmine-info{font-size:.87rem;line-height:1.45;color:var(--sub);text-align:center}
+.hmine[data-done] .hmine-grid button{cursor:default}
+.hmine[data-done=loss] .hmine-info{color:#a04425}
+.hmine[data-done=win] .hmine-info{color:var(--teal);font-weight:600}
+@media(hover:hover){.hmine:not([data-done]) .hmine-grid [data-state=closed]:hover{background:#85c2b5 padding-box}}
+@container(max-width:320px){.hmine-mode button{min-width:3rem;padding-inline:.4rem}.hmine-info{font-size:.81rem}.hmine-grid button{font-size:.89rem}}
+
+.hj-game{display:flex;align-items:center;justify-content:center;gap:1rem;container-type:normal}
+.hj-board{container-type:inline-size;position:relative;display:grid;flex:none;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(10,1fr);width:min(246px,58%);aspect-ratio:9/10;background:linear-gradient(130deg,#fbefcf,#f3deb0);border-radius:9px;box-shadow:0 1px 4px #4b2c1319,inset 0 0 0 1px #dac298}
+.hj-board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hj-board button{position:relative;border-radius:50%;min-width:0;touch-action:manipulation;opacity:1}
+.hj-board button:disabled{cursor:default}
+.hj-board span{position:absolute;inset:5%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 6.6cqw/1 var(--serif);background:#fff5d7;border:1px solid currentColor;box-shadow:0 1px 1px #62320044,inset 0 0 0 2px #ead8ae}
+.hj-board .red{color:#ae392b}
+.hj-board .black{color:#17494c}
+.hj-board .down span{background:currentColor;box-shadow:0 1px 2px #301a1533,inset 0 0 0 1px #fff7d580,inset 0 0 0 4px currentColor}
+.hj-board .down span:after{content:"";width:52%;height:52%;border-radius:50%;border:1px solid #ffedc382;background:#ffedc311}
+.hj-board .recent{background:#d592358f;box-shadow:inset 0 0 0 1px #c0883f}
+.hj-board .selected{box-shadow:0 0 0 2px #168c75;background:#c7f3cd}
+.hj-board .legal:after{content:"";position:absolute;inset:31%;background:#0b8170;border-radius:50%;box-shadow:0 0 0 3px #fff9}
+.hj-board .legal:not(.empty):after{inset:-1%;background:none;border:2px solid #119c7e;box-shadow:0 0 0 1px #fffc}
+.hj-info{min-width:0;color:var(--body);font-size:.86rem;line-height:1.65;max-width:16rem}
+.hj-info strong{font-size:1rem;color:#a63d29}
+.hj-last{margin-top:.2rem}
+.hj-rule{margin:.75rem 0 1rem;color:var(--sub)}
+.hj-actions{display:flex;gap:.6rem;flex-wrap:wrap}
+.hj-actions button{padding:.42rem .62rem;border:1px solid #bfd5ce;border-radius:7px;color:var(--teal);background:white;gap:.32rem;min-height:36px}
+.hj-actions .hj-zoom{color:white;background:var(--teal);border-color:var(--teal)}
+.hj-dialog{border:0;color:var(--ink);padding:1.25rem;max-width:96vw;max-height:96dvh;background:#f3f8f7;border-radius:14px;overflow:auto}
+.hj-dialog:not([open]),.hp-game-view[hidden]{display:none}
+.hj-dialog::backdrop{background:#0e2b31ad}
+body:has(.hj-dialog[open]){overflow:hidden}
+.hj-dialog .hj-board{width:min(58vw,76dvh,640px)}
+.hj-dialog .hj-info{font-size:1rem}
+@container(max-width:415px){
+ .hj-place .hj-game{flex-direction:column;gap:.72rem}
+ .hj-place .hj-board{width:min(246px,100%)}
+ .hj-place .hj-info{text-align:center;max-width:100%}
+ .hj-place .hj-actions{justify-content:center}
+ .hj-place .hj-rule{margin:.35rem 0 .55rem}
+ .hj-place .hj-last{display:inline;margin-left:.4rem}
+}
+@media(max-width:780px){
+ .hj-dialog{padding:.65rem}
+ .hj-dialog .hj-game{flex-direction:column;gap:.7rem}
+ .hj-dialog .hj-board{width:min(89vw,59dvh,520px)}
+ .hj-dialog .hj-info{font-size:.86rem;max-width:80vw;text-align:center}
+ .hj-dialog .hj-rule{margin:.38rem 0 .62rem}
+ .hj-dialog .hj-actions{justify-content:center}
+ .hj-dialog .hj-last{display:inline;margin-left:.6rem}
+}
+
+.hp-game-head,.hp-game-pager,.hp-game-score{display:flex;align-items:center;gap:.5rem}
+.hp-game-head{gap:1rem;justify-content:space-between;margin-bottom:.9rem}
+.hp-game-score[hidden],.hp-game-view[hidden]{display:none}
+.hp-game-head h3{margin:0 auto 0 0;font-size:1.22rem;color:#153e40;letter-spacing:.025em;line-height:1.38}
+.hp-game-head .round{width:34px;height:34px}
+.hp-game-view{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.hp-game-view .hbill{height:auto;flex:1;align-content:space-between;grid-template-rows:1fr auto;row-gap:1rem}
+.hp-game-view .hbill canvas{margin-block:auto}
+@container(max-width:385px){
+ .hp-game-head{gap:.54rem;flex-wrap:wrap}
+ .hp-game-head h3{font-size:1.12rem}
+ .hp-game-pager{gap:.38rem}
+ .hp-game-score{gap:.3rem}
+ .hp-game-score .hbill-score{font-size:.8rem}
+ .hp-game-head .hbill-restart{width:32px;height:32px}
+}
+@container(max-width:315px){
+ .hp-game-score{order:3;width:100%;justify-content:space-between}
+ .hp-game-head{margin-bottom:.6rem}
+}
+
 
 .hp-body>.hbill,.hp-body>.hlp-lesson{flex:1;height:auto}
 .hp-body .hlp-figure{max-height:150px}
@@ -2553,7 +2687,7 @@ const HomePendulum = (() => {
    for(const id of ['length','angle'])el(id).oninput=e=>{state[id]=Number(e.currentTarget.value);release()};
    setup();button();
    const view='IntersectionObserver' in window?new IntersectionObserver(([entry])=>{
-     if(!root.isConnected)return;
+     if(!root.isConnected||!arm.isConnected)return;
      onscreen=entry.isIntersecting;button();
    }):null;
    view?.observe(root);
@@ -2613,6 +2747,35 @@ function mountHomeLesson(root){
       path(`M106 13h12M106 ${13+L*85}h12`,sub,1.4)+label(96,(13+y)/2+5,'L')+
       path(`M154 13L${x} ${y}`,ink,2.3)+mark(154,13,3,ink)+mark(x,y,7)+
       label(245,61,'θ₀ = 7°')+label(245,83,'g = 9.8 m/s²'),`T ≈ ${(2*PI*Math.sqrt(L/9.8)).toFixed(2)} s`];
+   }],
+  ['thermal/x3-08/topic4',t('玻意耳定律',"Boyle’s law"),t('体积','Volume'),1,4,.1,2,' L',
+   t('一定质量的理想气体，温度不变时，压强与体积成反比。把体积压缩到一半，压强就变为原来的 2 倍。','For a fixed amount of ideal gas at constant temperature, halving the volume doubles the pressure.'),
+   V=>{
+    const w=27*V,x=176+33*V,y=107-84/V;
+    const dots=Array.from({length:18},(_,i)=>mark(15+w*((i%3)+.5+.19*sin(i*5))/3,34+10*Math.floor(i/3)+1.8*cos(i*8),2.2,i%5===0?hot:ink)).join('');
+    const curve=Array.from({length:61},(_,i)=>[209+1.65*i,107-84/(1+i/20)].join(' ')).join('L');
+    return [`<rect x="15" y="27" width="${w}" height="64" fill="#d7ece9" stroke="none"/>`+dots+
+     path('M141 26H14V92H141',ink,2.2)+path(`M${22+w} 59H144`,sub,4)+
+     `<rect x="${15+w}" y="28" width="7" height="62" rx="1.5" fill="${hot}" stroke="none"/>`+
+     label(78,116,'pV = 200 kPa·L')+
+     path('M176 10V107H321',sub,1.5)+arrow(176,10,0,-1,sub)+arrow(321,107,1,0,sub)+
+     label(160,20,'p')+label(321,126,'V')+
+     path(`M176 ${y}H${x}V107`,sub,1.3,'4 4')+path('M'+curve,ink,2.4)+mark(x,y,5),
+     `p ≈ ${(200/V).toFixed(1)} kPa`];
+   }],
+  ['modern/x3-31/topic2',t('半衰期','Half-life'),t('时间','Time'),0,4,1,2,' h',
+   t('若半衰期为 1 h，大量同种放射性原子核每过 1 h，未衰变的数目就约减半。单个原子核的衰变时刻无法预知。','With a one-hour half-life, about half the remaining nuclei decay each hour. An individual decay is unpredictable.'),
+   h=>{
+    const f=2**(-h),x=157+34*h,y=106-86*f,c=2*PI*37;
+    const curve=Array.from({length:81},(_,i)=>[157+1.7*i,106-86*2**(-i/20)].join(' ')).join('L');
+    const ticks=Array.from({length:5},(_,i)=>label(157+34*i,124,i)+mark(157+34*i,106-86*2**(-i),3,ink)).join('');
+    return [`<g transform="rotate(-90 65 63)" stroke-linecap="butt" stroke-width="9"><circle cx="65" cy="63" r="37" stroke="#d7e8e5"/><circle cx="65" cy="63" r="37" stroke="${ink}" stroke-dasharray="${c*f} ${c}"/></g>`+
+     label(65,68,100*f+'%')+label(65,124,t('剩余比例','Remaining'))+
+     path('M157 7V106H332',sub,1.5)+arrow(157,7,0,-1,sub)+arrow(332,106,1,0,sub)+
+     label(136,23,'N₀')+label(134,68,'N₀/2')+label(324,124,'t / h')+
+     path('M157 63H191V106',sub,1.2,'3 4')+path('M'+curve,ink,2.4)+ticks+
+     path(`M${x} ${y}V106`,hot,1.3,'3 3')+mark(x,y,5),
+     h===0?'N = N₀':`N ≈ N₀ / ${2**h}`];
    }]
  ];
  const available=typeof schoolSubjects==='function'?Object.keys(schoolSubjects()):null;
@@ -2643,6 +2806,350 @@ function mountHomeLesson(root){
   button.onclick=()=>{index=(index+Number(button.dataset.step)+deck.length)%deck.length;select()};
  }
  select();
+}
+
+function homeMinesHTML(){
+ const reset=t('重新开始','Restart');
+ return `<div class="hmine">
+  <div class="hmine-tools">
+   <span class="hmine-left"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="M12 2v20M2 12h20M5 5l14 14M5 19 19 5"/><circle cx="12" cy="12" r="6.6" fill="currentColor"/><circle cx="10" cy="10" r="1.4" fill="white" stroke="none"/></svg><output>10</output></span>
+   <div class="hmine-mode" role="group" aria-label="${t('操作方式','Action')}"><button type="button" aria-pressed="true">${t('翻开','Open')}</button><button type="button" aria-pressed="false">${t('插旗','Flag')}</button></div>
+   <button class="hmine-reset" type="button" title="${reset}" aria-label="${reset}"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.7 8"/></svg></button>
+  </div>
+  <div class="hmine-grid" role="group" aria-label="${t('扫雷棋盘，可用方向键移动，F 键插旗','Minefield. Move with arrow keys and press F to flag.')}"></div>
+  <p class="hmine-info" role="status"></p>
+ </div>`;
+}
+function mountHomeMines(root){
+ const el=root.querySelector('.hmine'),find=s=>el.querySelector(s);
+ const grid=find('.hmine-grid'),counter=find('output'),info=find('.hmine-info'),reset=find('.hmine-reset');
+ const modes=[...el.querySelectorAll('.hmine-mode button')],mineIcon=find('.hmine-left svg').outerHTML;
+ const flagIcon='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16m-4 0h10" stroke="#245758" stroke-width="2"/><path d="M7 3v11l13-5.5Z" fill="#d75e30" stroke="#b64823" stroke-width="1.1"/></svg>';
+ const w=10,n=70,total=10,cells=[],around=[];
+ const controller=new AbortController();
+ function on(node,event,fn){node.addEventListener(event,fn,{signal:controller.signal})}
+ let field,opened,count,active,flagging,primed,ended,hold,pointer,skip;
+ grid.replaceChildren();
+ for(let i=0;i<n;i++){
+  const b=document.createElement('button');
+  b.type='button';b.dataset.i=i;b.tabIndex=-1;cells.push(b);grid.append(b);
+  const near=[];
+  for(let j=Math.max(0,i-w-1);j<=Math.min(n-1,i+w+1);j++){
+   if(i!==j&&Math.abs(i%w-j%w)<=1)near.push(j);
+  }
+  around.push(near);
+ }
+ function hint(){
+  info.textContent=flagging?t('点按插旗或拔旗，切回「翻开」继续。','Tap to toggle flags. Select Open to reveal.'):
+   primed?t('数字表示周围的雷数，长按或右键插旗。','Numbers count nearby mines. Hold or right-click to flag.'):
+   t('第一步安全，长按或右键插旗。','First move is safe. Hold or right-click to flag.');
+ }
+ function mode(useFlags){
+  flagging=useFlags;
+  modes.forEach((b,i)=>b.setAttribute('aria-pressed',String(!!i===flagging)));
+  hint();
+ }
+ function paint(){
+  const won=ended&&opened===n-total;
+  cells.forEach((b,i)=>{
+   const s=field[i],r=Math.floor(i/w)+1,c=i%w+1;
+   let label=t('未翻开','Hidden'),state='closed',html='';
+   if(ended&&s.flag&&!s.mine){label=t('误标','Wrong flag');state='wrong';html='×'}
+   else if(s.flag){label=t('已插旗','Flagged');state='flag';html=flagIcon}
+   else if(ended&&s.mine){label=t('地雷','Mine');state=s.open?'hit':'mine';html=mineIcon}
+   else if(s.open){state='open';html=s.value?String(s.value):'';label=html||t('空白','Clear')}
+   if(b.dataset.state!==state){
+    b.dataset.state=state;b.innerHTML=html;
+    b.dataset.num=state==='open'?html:'';
+    b.setAttribute('aria-label',t('第'+r+'行第'+c+'列，','Row '+r+', column '+c+', ')+label);
+   }
+  });
+  counter.value=String(total-count);
+  counter.setAttribute('aria-label',t('剩余标记数','Flags left'));
+  if(ended){
+   info.textContent=won?t('全部排雷成功！','All clear! You won.'):t('踩到雷了，点击重置再试一次。','You hit a mine. Reset to try again.');
+   modes.forEach(b=>b.disabled=true);
+   el.dataset.done=won?'win':'loss';
+  }
+ }
+ function cancel(){clearTimeout(hold);pointer=null}
+ function start(){
+  cancel();skip=null;opened=count=0;primed=ended=false;delete el.dataset.done;
+  field=cells.map(()=>({open:false,flag:false,mine:false,value:0}));
+  if(active!==undefined)cells[active].tabIndex=-1;
+  active=0;cells[0].tabIndex=0;
+  modes.forEach(b=>b.disabled=false);mode(false);paint();
+ }
+ function seed(first){
+  const safe=new Set([first,...around[first]]);
+  const available=cells.map((_,i)=>i).filter(i=>!safe.has(i));
+  for(let k=0;k<total;k++){
+   const i=available.splice(Math.floor(Math.random()*available.length),1)[0];
+   field[i].mine=true;
+   for(const j of around[i])field[j].value++;
+  }
+  primed=true;
+ }
+ function mark(i){
+  const s=field[i];if(ended||s.open)return;
+  if(!s.flag&&count>=total){info.textContent=t('旗子已用完，先拔掉一面。','No flags left. Remove one first.');return}
+  s.flag=!s.flag;count+=s.flag?1:-1;hint();paint();
+ }
+ function open(i){
+  if(ended||field[i].flag)return;
+  if(!primed)seed(i);
+  const pending=[i];
+  if(field[i].open){
+   if(!field[i].value||field[i].value!==around[i].filter(j=>field[j].flag).length)return;
+   pending.push(...around[i]);
+  }
+  while(pending.length){
+   const j=pending.pop(),s=field[j];
+   if(s.open||s.flag)continue;
+   s.open=true;
+   if(s.mine){ended=true;break}
+   opened++;
+   if(!s.value)pending.push(...around[j]);
+  }
+  if(!ended&&opened===n-total){
+   ended=true;count=total;
+   for(const s of field)if(s.mine)s.flag=true;
+  }
+  hint();paint();
+ }
+ const index=e=>Number(e.target.closest('button')?.dataset.i);
+ function focus(i){cells[active].tabIndex=-1;active=i;cells[i].tabIndex=0}
+ on(reset,'click',start);
+ modes.forEach((b,i)=>on(b,'click',()=>mode(!!i)));
+ on(grid,'pointerdown',e=>{
+  const i=index(e);if(!Number.isInteger(i)||!e.isPrimary)return;
+  cancel();skip=null;focus(i);
+  if(ended||e.pointerType==='mouse'||e.button!==0)return;
+  pointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+  hold=setTimeout(()=>{skip=i;mark(i)},450);
+ });
+ on(grid,'pointermove',e=>{
+  if(pointer&&pointer.id===e.pointerId&&Math.hypot(pointer.x-e.clientX,pointer.y-e.clientY)>9)cancel();
+ });
+ for(const event of ['pointerup','pointercancel','pointerleave'])on(grid,event,cancel);
+ on(grid,'contextmenu',e=>{
+  e.preventDefault();
+  const i=index(e);if(Number.isInteger(i)&&!pointer&&skip!==i&&e.pointerType!=='touch')mark(i);
+ });
+ on(grid,'click',e=>{
+  const i=index(e);if(!Number.isInteger(i))return;
+  if(skip===i&&e.detail){skip=null;return}
+  if(flagging)mark(i);else open(i);
+ });
+ on(grid,'keydown',e=>{
+  const i=index(e);if(!Number.isInteger(i))return;
+  if(e.key.toLowerCase()==='f'){e.preventDefault();if(!e.repeat)mark(i);return}
+  const d=({ArrowLeft:-1,ArrowRight:1,ArrowUp:-w,ArrowDown:w})[e.key];
+  if(!d)return;
+  e.preventDefault();
+  const j=i+d;
+  if(j>=0&&j<n&&Math.abs(j%w-i%w)<=1){focus(j);cells[j].focus()}
+ });
+ start();
+ return ()=>{cancel();controller.abort()};
+}
+
+// Each side draws from its own shuffled bag on first move or concealed capture.
+// Unrevealed identities are neither encoded in the DOM nor passed to the AI.
+function makeJieqi(random=Math.random){
+ const files='RHEAKAEHR',ids='RRHHEEAACCPPPPP';
+ const value={K:2000,R:91,H:43,C:48,A:23,E:24,P:18};
+ const at=(x,y)=>y*9+x,X=i=>i%9,Y=i=>Math.floor(i/9);
+ let board,bags,turn,history,end,nQuiet,visits;
+ function reset(){
+  board=Array(90).fill(null);bags={};turn=1;history=[];end=0;nQuiet=0;visits=new Map();
+  for(const side of [-1,1]){
+   const put=(x,y,k)=>board[at(x,side<0?y:9-y)]={side,k,down:k!=='K'};
+   for(let f=0;f<9;f++)put(f,0,files[f]);
+   for(const f of [1,7])put(f,2,'C');
+   for(let f=0;f<9;f+=2)put(f,3,'P');
+   bags[side]=[...ids];
+  }
+  visits.set(key(),1)
+ }
+ function key(){return turn+':'+board.map(p=>p?(p.side===1?'r':'b')+(p.down?'?':p.k):'.').join('')}
+ function pseudo(b,i,j){
+  const p=b[i],victim=b[j];
+  if(!p||i===j||j<0||j>=90||victim?.side===p.side)return false;
+  const x=X(i),y=Y(i),u=X(j),v=Y(j),dx=u-x,dy=v-y,a=Math.abs(dx),d=Math.abs(dy),s=p.side;
+  const palace=u>=3&&u<=5&&(s===1?v>=7:v<=2);
+  const straight=()=>{
+   const step=dx?Math.sign(dx):9*Math.sign(dy);let count=0;
+   for(let n=i+step;n!==j;n+=step)if(b[n])count++;
+   return count;
+  };
+  switch(p.k){
+   case 'K':return (a+d===1&&palace)||(!a&&victim?.k==='K'&&straight()===0);
+   case 'R':return (!a||!d)&&straight()===0;
+   case 'C':return (!a||!d)&&straight()===(victim?1:0);
+   case 'H':return a*d===2&&!b[at(x+(a===2?Math.sign(dx):0),y+(d===2?Math.sign(dy):0))];
+   case 'A':return a===1&&d===1&&(!p.down||palace);
+   case 'E':return a===2&&d===2&&!b[at(x+dx/2,y+dy/2)]&&(!p.down||(s===1?v>=5:v<=4));
+   case 'P':return (dx===0&&dy===-s)||(d===0&&a===1&&(s===1?y<=4:y>=5));
+  }
+  return false
+ }
+ function attacked(b,target,side){
+  return b.some((p,i)=>p&&p.side!==side&&pseudo(b,i,target))
+ }
+ function check(b,s){
+  const i=b.findIndex(p=>p?.k==='K'&&p.side===s);
+  return i<0||attacked(b,i,s)
+ }
+ function options(b,s,start=-1){
+  const ans=[];
+  for(let i=0;i<90;i++){
+   if((start>=0&&start!==i)||b[i]?.side!==s)continue;
+   for(let j=0;j<90;j++){
+    if(!pseudo(b,i,j))continue;
+    const after=b.slice();after[j]=b[i];after[i]=null;
+    if(!check(after,s))ans.push([i,j]);
+   }
+  }
+  return ans
+ }
+ function draw(side){
+  const deck=bags[side];return deck.splice(Math.floor(random()*deck.length),1)[0]
+ }
+ const worth=p=>p?(p.down?36:value[p.k]):0;
+ const validIndex=i=>Number.isInteger(i)&&i>=0&&i<90;
+ function play(i,j){
+  if(!validIndex(i)||!validIndex(j))return false;
+  if(end||!options(board,turn,i).some(m=>m[1]===j))return false;
+  const p=board[i],taken=board[j];
+  if(taken?.down)draw(-turn);
+  const unit=p.down?{side:turn,k:draw(turn),down:false}:p;
+  board[j]=unit;board[i]=null;
+  history.push({i,j,side:turn,k:unit.k,reveal:p.down,captured:!!taken});
+  nQuiet=(taken||p.down)?0:nQuiet+1;turn=-turn;
+  const hash=key(),repeats=(visits.get(hash)||0)+1;visits.set(hash,repeats);
+  if(taken?.k==='K'||!options(board,turn).length)end=-turn;
+  else if(nQuiet>=120||repeats>=3)end=2;
+  return true;
+ }
+ function computer(){
+  if(turn!==-1||end)return;
+  let best=-Infinity,choice;
+  for(const [i,j] of options(board,-1)){
+   const p=board[i],after=board.slice();after[i]=null;after[j]=p;
+   let score=worth(board[j])+(p.down?9:0)+random()*5+(Y(j)-Y(i))*.65;
+   if(attacked(after,j,-1))score-=worth(p)*.78;
+   if(attacked(board,i,-1)&&p.k!=='K')score+=worth(p)*.32;
+   if(!p.down&&check(after,1))score+=10;
+   if(score>best){best=score;choice=[i,j]}
+  }
+  if(choice)play(...choice);
+ }
+ reset();
+ return {reset,play,computer,get board(){return board},get turn(){return turn},get last(){return history[history.length-1]},get end(){return end},checked:()=>check(board,turn),targets:i=>validIndex(i)&&!end?options(board,turn,i).map(m=>m[1]):[]};
+}
+function homeChessHTML(){
+ return `<div class="hj-place">
+  <div class="hj-game"><div class="hj-board" role="group" aria-label="${t('揭棋棋盘','Reveal chess board')}"></div>
+   <div class="hj-info">
+    <strong role="status"></strong>
+    <p class="hj-last"></p>
+    <p class="hj-rule">${t('先点红子，再点标记处。暗子首步按原位走，翻开后按真身走。明士、明象可过河。','Choose a red piece, then a marked point. A hidden piece moves by its starting square, then reveals its true role. Revealed advisors and elephants may cross the river.')}</p>
+    <div class="hj-actions">
+     <button class="hj-zoom" type="button"></button>
+     <button class="hj-new" type="button">${icon('reset',16)}${t('新一局','New game')}</button>
+    </div>
+   </div>
+  </div>
+ </div><dialog class="hj-dialog" aria-label="${t('揭棋','Reveal chess')}"></dialog>`
+}
+function mountHomeChess(root){
+ const find=s=>root.querySelector(s),wrap=find('.hj-place'),body=find('.hj-game'),dlg=find('.hj-dialog'),grid=find('.hj-board');
+ const game=makeJieqi(),side=s=>s===1?t('红方','Red'):t('黑方','Black');
+ const name=p=>(p.side===1?'帅車馬相仕炮兵':'将車馬象士砲卒')['KRHEACP'.indexOf(p.k)];
+ const line=(x,y,u,v)=>`<path d="M${x+0.5} ${y+0.5}L${u+0.5} ${v+0.5}"/>`;
+ let lines='';
+ for(let i=0;i<10;i++)lines+=line(0,i,8,i);
+ for(let i=0;i<9;i++)lines+=i===0||i===8?line(i,0,i,9):line(i,0,i,4)+line(i,5,i,9);
+ for(const i of [0,7])lines+=line(3,i,5,i+2)+line(5,i,3,i+2);
+ grid.innerHTML=`<svg viewBox="0 0 9 10" fill="none" stroke="#a48966" stroke-width=".027" aria-hidden="true">${lines}<g fill="#94734f" font-size=".42" stroke="none" text-anchor="middle" font-family="serif"><text x="2.6" y="5.14">楚 河</text><text x="6.4" y="5.14">汉 界</text></g></svg>`;
+ const cells=Array.from({length:90},(_,i)=>{
+   const btn=document.createElement('button');btn.type='button';btn.onclick=()=>choose(i);grid.append(btn);return btn
+ });
+ let chosen=-1,targets=[],timer=0,active=true;
+ function paint(){
+  const {board,last,turn,end}=game;
+  for(let i=0;i<90;i++){
+   const b=cells[i],p=board[i],to=targets.includes(i),color=p?.side===1?'red':'black';
+   b.className=(p?color+(p.down?' down':''):'empty')+(i===chosen?' selected':'')+(to?' legal':'')+(last&&(i===last.i||i===last.j)?' recent':'');
+   b.disabled=!!end||turn!==1||(!to&&p?.side!==1);
+   b.innerHTML=p?'<span>'+(p.down?'':name(p))+'</span>':'';
+   const label=p?side(p.side)+(p.down?t('暗子',' hidden'):name(p)):t('空位','Empty');
+   b.setAttribute('aria-label',label+' '+(i%9+1)+','+(10-Math.floor(i/9))+(to?t(' 可走',' available'):''));
+  }
+  find('.hj-info strong').textContent=end===2?t('和棋','Draw'):end?side(end)+t('获胜',' wins'):turn===-1?t('黑方思考中…','Black is thinking…'):game.checked()?t('被将军，请应将','Check! Defend your general'):t('你执红方','You play red');
+  find('.hj-last').textContent=chosen>=0?(targets.length?t('选择落点','Choose a destination'):t('无可走位置，请换一枚棋子','No legal move. Choose another piece.')):last?side(last.side)+(last.reveal?t('揭出',' revealed '):t('走',' moved '))+name(last)+(last.captured?t('，吃子',' · capture'):''):t('电脑执黑，红方先行','Black is the computer. Red starts.');
+ }
+ function schedule(){
+  clearTimeout(timer);
+  if(active&&!game.end&&game.turn===-1)timer=setTimeout(()=>{game.computer();paint()},520);
+ }
+ function choose(i){
+  if(game.turn!==1||game.end)return;
+  if(game.board[i]?.side===1){
+    chosen=chosen===i?-1:i;targets=chosen<0?[]:game.targets(chosen);paint();return;
+  }
+  if(chosen>=0&&targets.includes(i)&&game.play(chosen,i)){chosen=-1;targets=[];paint();schedule()}
+ }
+ find('.hj-new').onclick=()=>{clearTimeout(timer);game.reset();chosen=-1;targets=[];paint()};
+ const zoom=find('.hj-zoom');
+ const caption=()=>zoom.innerHTML=dlg.open?icon('close',16)+t('收起','Close'):icon('expand',16)+t('放大棋盘','Enlarge');
+ zoom.onclick=()=>{
+   if(dlg.open)dlg.close();
+   else{dlg.append(body);dlg.showModal();caption();zoom.focus({preventScroll:true})}
+ };
+ dlg.onclose=()=>{wrap.append(body);caption();zoom.focus({preventScroll:true})};
+ dlg.onclick=e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}};
+ caption();paint();
+ return on=>{active=on;schedule()};
+}
+
+function homeGamesHTML(){
+ const turn=(n,title)=>`<button class="round" type="button" aria-label="${title}" data-game-step="${n}" title="${title}"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${n===1?'M7 4l6 6-6 6':'M13 4l-6 6 6 6'}"/></svg></button>`;
+ return `<div class="hp-game-head">
+   <h3 aria-live="polite">${t('课间台球','Mini pool')}</h3>
+   <div class="hp-game-score"></div>
+   <div class="hp-game-pager"><span class="hlp-no">1 / 3</span>${turn(-1,t('上一个游戏','Previous game'))}${turn(1,t('下一个游戏','Next game'))}</div>
+  </div>
+  <div class="hp-game-view">${homeBilliardsHTML()}</div>
+  <div class="hp-game-view" hidden></div>
+  <div class="hp-game-view" hidden></div>`
+}
+function mountHomeGames(root){
+ const title=root.querySelector('.hp-game-head h3'),tools=root.querySelector('.hp-game-score');
+ const views=[...root.querySelectorAll('.hp-game-view')];
+ const poolHead=root.querySelector('.hbill-head');
+ tools.append(poolHead.querySelector('.hbill-score'),poolHead.querySelector('.hbill-restart'));
+ poolHead.remove();
+ const stopPool=mountHomeBilliards(root);
+ const names=[t('课间台球','Mini pool'),t('扫雷','Minesweeper'),t('揭棋','Reveal chess')];
+ let index=0,stopMines,showChess;
+ function select(n){
+   index=(n+views.length)%views.length;
+   if(index===1&&!views[1].firstChild){
+    views[1].innerHTML=homeMinesHTML();stopMines=mountHomeMines(views[1]);
+   }
+   if(index===2&&!views[2].firstChild){
+    views[2].innerHTML=homeChessHTML();showChess=mountHomeChess(views[2]);
+   }
+   if(showChess)showChess(index===2);
+   tools.hidden=index!==0;
+   title.textContent=names[index];
+   root.querySelector('.hp-game-pager span').textContent=(index+1)+' / '+views.length;
+   views.forEach((el,i)=>{el.hidden=i!==index});
+ }
+ for(const btn of root.querySelectorAll('[data-game-step]'))btn.onclick=()=>select(index+Number(btn.dataset.gameStep));
+ return ()=>{stopPool();if(stopMines)stopMines();if(showChess)showChess(false)};
 }
 
 function homeBilliardsHTML(){
@@ -2800,39 +3307,249 @@ function homeWishesHTML(){
  parts.innerHTML=poolHTML(en,poolBase);
  const block=parts.content.querySelector('.wp');
  const form=block.querySelector('.wp-form');
- form.querySelector('textarea').rows=3;
+ form.querySelector('textarea').rows=2;
  form.querySelector('input[name=nickname]').placeholder=t('选填，留空即匿名','Optional');
  form.querySelector('.wp-send p').textContent=t('留言精选后才会公开，请勿填写隐私信息。','Only selected wishes go public. Please omit private details.');
  const take=s=>block.querySelector(s).outerHTML;
  return `<div class="wp hp-well">
-   <div class="hp-well-head">
-    <h3>${t('写下心愿','Make a wish')}</h3>
-    <button type="button" aria-pressed="false" aria-controls="hp-board" class="hp-swap">${t('精选留言','Featured wishes')}</button>
+   <div class="hp-well-head"><h3 id="hp-featured">${t('精选留言','Featured wishes')}</h3>${take('.wp-refresh')}</div>
+   <div class="hp-list" tabindex="0" role="region" aria-labelledby="hp-featured">
+     ${take('.wp-entries')}${take('.wp-status')}${take('.wp-more')}
    </div>
    ${form.outerHTML}
-   <div id="hp-board" hidden>
-    <div class="hp-list" tabindex="0" role="region" aria-label="${t('精选留言和回复','Featured wishes and replies')}">
-     ${take('.wp-entries')}${take('.wp-status')}${take('.wp-more')}
-    </div>
-    ${take('.wp-refresh')}
-   </div>
   </div>`;
 }
-function mountHomeWell(root){
- const load=mountPool(root,poolBase,en,true),well=root.querySelector('.hp-well');
- const btn=well.querySelector('.hp-swap'),form=well.querySelector('form'),board=well.querySelector('#hp-board');
- const heading=well.querySelector('h3');
- const compose=t('写下心愿','Make a wish'),featured=t('精选留言','Featured wishes');
- let opened=false;
- btn.onclick=()=>{
-   const reading=board.hidden;
-   form.hidden=reading;board.hidden=!reading;
-   btn.setAttribute('aria-pressed',String(reading));
-   heading.textContent=reading?featured:compose;
-   btn.textContent=reading?compose:featured;
-   if(reading&&!opened){opened=true;load()}
+function mountHomeWell(root){mountPool(root,poolBase,en)}
+// All drawings use the same 230 by 180 coordinate system as the home pendulum.
+function homeLabModels(){
+ const {PI,sin,cos,asin,tan,hypot,sqrt}=Math,tau=2*PI,rad=PI/180;
+ const ink='#16696a',dark='#17494d',hot='#c96030',light='#87afac',grid='#b3cfcb';
+ const num=(x,d=2)=>x.toFixed(d),pt=(x,y)=>num(x,1)+' '+num(y,1);
+ const path=(d,c=ink,w=1.8,dash='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${dash?' stroke-dasharray="'+dash+'"':''}/>`;
+ const line=(x,y,X,Y,...a)=>path('M'+pt(x,y)+'L'+pt(X,Y),...a);
+ const dot=(x,y,r,c,s='none',w=1)=>`<circle cx="${num(x,1)}" cy="${num(y,1)}" r="${num(r,2)}" fill="${c}" stroke="${s}" stroke-width="${w}"/>`;
+ const label=(x,y,text,color=dark,size=13)=>`<text x="${num(x,1)}" y="${num(y,1)}" fill="${color}" text-anchor="middle" font-size="${size}" font-family="Georgia,serif">${text}</text>`;
+ const rect=(x,y,w,h,c,r=2)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
+ const arrow=(x,y,dx,dy,c=ink,w=2)=>{
+  const d=hypot(dx,dy);
+  if(d<.1)return '';
+  const a=dx/d*Math.min(6,d*.42),b=dy/d*Math.min(6,d*.42),X=x+dx,Y=y+dy;
+  return path('M'+pt(x,y)+'L'+pt(X,Y)+'M'+pt(X-a-b*.53,Y-b+a*.53)+'L'+pt(X,Y)+'L'+pt(X-a+b*.53,Y-b-a*.53),c,w);
  };
+ const defs='<defs><radialGradient id="ml-g" cx=".3" cy=".25" r=".85"><stop stop-color="#99d9cf"/><stop offset=".47" stop-color="#348e8b"/><stop offset="1" stop-color="#125659"/></radialGradient><radialGradient id="ml-o" cx=".32" cy=".24" r=".87"><stop stop-color="#ffdaac"/><stop offset=".52" stop-color="#e8884d"/><stop offset="1" stop-color="#ac4620"/></radialGradient></defs>';
+ const ball=(x,y,r,color='g')=>dot(x,y,r,'url(#ml-'+color+')',color==='g'?dark:'#a84a29',.75);
+ const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+ return [{
+  title:t('匀速圆周运动','Circular motion'),
+  controls:[[t('半径','Radius'),.6,1.5,.1,1.2,' m'],[t('频率','Frequency'),.1,.5,.05,.25,' Hz']],
+  labels:[t('周期','Period'),t('线速度','Speed'),t('向心加速度','Accel.')],
+  frame:(time,[r,f])=>{
+   const w=tau*f,R=40*r,q=w*time+.45,u=cos(q),v=-sin(q),x=115+R*u,y=90+R*v;
+   const speed=r*w,L=15+4*speed;
+   let g=defs+dot(115,90,R,'#e8f4f0',light,1.25)+repeat(12,i=>dot(115+R*cos(i*PI/6),90+R*sin(i*PI/6),1.9,'#fff',light));
+   g+=line(115,90,x,y,dark,1.4,'4 3')+dot(115,90,3,dark);
+   g+=arrow(x,y,v*L,-u*L,ink,2.1)+label(x+v*(L+9),y-u*(L+9)+4,'v',ink,15);
+   g+=arrow(x,y,-u*R*.74,-v*R*.74,hot,2.1)+label(115+R*.45*u-v*12,94+R*.45*v+u*12,'a',hot,14)+ball(x,y,6.3);
+   return [g,[num(1/f)+' s',num(speed)+' m/s',num(speed*w,1)+' m/s²']];
+  }
+ },{
+  title:t('弹簧振子','Spring oscillator'),
+  controls:[[t('质量','Mass'),.5,2,.1,1,' kg'],[t('劲度系数','Stiffness'),10,50,2,20,' N/m']],
+  labels:[t('周期','Period'),t('最大速率','Top speed'),t('总能量','Energy')],
+  frame:(time,[m,k])=>{
+   const w=sqrt(k/m),c=cos(time*w),x=145+40*c,amp=.2,energy=.5*k*amp*amp;
+   let g=rect(11,40,8,65,'#dbece8')+repeat(7,i=>line(11,49+i*9,19,41+i*9,light,1))+line(19,40,19,103,dark,2);
+   g+=line(14,104,214,104,dark,1.7)+line(145,29,145,116,light,1.3,'4 4')+label(145,23,'x = 0');
+   g+=repeat(3,i=>line(105+i*40,105,105+i*40,112,light,1.3))+label(105,126,'−A',ink,12)+label(185,126,'+A',ink,12);
+   const end=x-18;
+   g+=path('M19 82H28'+repeat(20,i=>'L'+pt(28+(end-36)*(i+.5)/20,i%2?92:72))+'L'+pt(end-8,82)+'H'+num(end,1),ink,2.1);
+   g+=rect(x-18,63,36,40,ink,5)+rect(x-16,65,32,35,'#d3eae6',4)+label(x,88,'m',ink,17);
+   g+=arrow(x,54,-30*c,0,hot);
+   const share=c*c;
+   g+=label(24,155,'Eₚ',hot,14)+rect(39,145,152,10,ink,5)+rect(39,145,152*share,10,hot,Math.min(5,76*share))+label(206,155,'Eₖ',ink,14);
+   return [g,[num(tau/w)+' s',num(w*amp)+' m/s',num(energy)+' J']];
+  }
+ },{
+  title:t('弹性碰撞','Elastic collision'),
+  controls:[[t('质量 1','Mass 1'),1,4,.5,2,' kg'],[t('质量 2','Mass 2'),1,4,.5,1,' kg']],
+  labels:[t('碰后速度 1','Final v₁'),t('碰后速度 2','Final v₂'),t('总动能','Energy')],
+  frame:(time,[m,n])=>{
+   // One-dimensional elastic impact. The first puck approaches at 1 m/s.
+   const a=(m-n)/(m+n),b=2*m/(m+n),dt=time%3.08-1.8,before=dt<0;
+   const x=100+40*dt*(before?1:a),y=130+40*Math.max(dt,0)*b;
+   let g=defs+rect(7,67,216,48,'#e7f2ef',6)+repeat(2,i=>line(9,67+48*i,221,67+48*i,light,1.4));
+   g+=repeat(11,i=>line(15+i*20,115,15+i*20,i%5===0?125:120,light,1.3));
+   g+=label(115,27,before?'v₁ = 1 m/s   ·   v₂ = 0':'v₁′ = '+num(a)+' m/s   ·   v₂′ = '+num(b)+' m/s',dark,13)+line(115,49,115,133,light,1.1,'4 4');
+   g+=ball(x,91,15)+ball(y,91,15,'o')+label(x,96,'1','#fff',15)+label(y,96,'2','#fff',15);
+   const velocity=(X,v,c)=>{const d=v*27,tail=Math.min(X,219-d);return arrow(tail,55,d,0,c)};
+   g+=velocity(x,before?1:a,ink)+velocity(y,before?0:b,hot);
+   g+=label(115,153,t(before?'碰撞前':'碰撞后',before?'Before impact':'After impact'),before?ink:hot,14);
+   return [g,[num(a)+' m/s',num(b)+' m/s',num(m/2,2)+' J']];
+  }
+ },{
+  title:t('波的叠加','Superposition'),
+  controls:[[t('频率','Frequency'),.5,1.25,.05,.8,' Hz'],[t('相位差','Phase'),0,180,5,60,'°']],
+  labels:[t('波长','Wavelength'),t('波速','Speed'),t('合振幅','Amplitude')],
+  frame:(time,[f,p])=>{
+   const phi=p*rad;
+   let g='';
+   for(const [j,Y,c,text] of [[0,31,ink,'y₁'],[1,80,hot,'y₂'],[2,142,dark,'y']]){
+    const value=z=>{const q=tau*f*(z-time);return Y-13*(j===2?sin(q)+sin(q+phi):sin(q+phi*j))};
+    g+=label(16,Y+4,text,c,15)+line(29,Y,220,Y,grid,1.2);
+    g+=path(repeat(101,i=>(i?'L':'M')+pt(30+i*1.88,value(i*.02))),c,j===2?2.5:1.9);
+    g+=line(124,Y,124,value(1),c,1.8)+dot(124,value(1),3.4,c);
+   }
+   g+=line(124,9,124,172,light,.8,'2 5')+line(29,105,220,105,grid,1)+label(16,60,'+',dark,16)+label(16,109,'=',dark,16);
+   return [g,[num(2/f)+' m','2 m/s',num(4*cos(phi/2),1)+' cm']];
+  }
+ },{
+  title:t('多普勒效应','Doppler effect'),
+  controls:[[t('声源速度','Speed'),0,200,10,120,' m/s'],[t('声源频率','Tone'),200,500,10,340,' Hz']],
+  labels:[t('前方频率','Ahead'),t('后方频率','Behind'),t('声速','Sound speed')],
+  frame:(time,[v,f])=>{
+   // The view follows the source. Each circle is centred on the point of emission.
+   const c=340,phase=(time*f*.003)%1,scale=38;
+   let g=defs+'<defs><clipPath id="ml-waves"><rect x="4" y="31" width="222" height="126" rx="8"/></clipPath></defs>';
+   g+='<g clip-path="url(#ml-waves)">'+rect(4,31,222,126,'#e9f4f1',8);
+   const n=Math.ceil(135*f/(scale*(c-v)));
+   for(let j=0;j<n;j++){
+    const dt=(j+phase)/f;
+    g+=dot(115-scale*v*dt,94,scale*c*dt,'none',ink,1.45);
+   }
+   g+='</g>'+ball(115,94,8,'o')+label(115,98,'S','#fff',11);
+   g+=arrow(115,17,60*v/200,0,hot)+label(v?104:115,21,v?'v':'v = 0',hot,15)+label(36,173,t('后方','Behind'),dark,12)+label(194,173,t('前方','Ahead'),dark,12);
+   return [g,[Math.round(c*f/(c-v))+' Hz',Math.round(c*f/(c+v))+' Hz','340 m/s']];
+  }
+ },{
+  title:t('光纤全反射','Optical fibre'),
+  controls:[[t('入射角','Angle'),62,82,1,72,'°'],[t('包层 n₂','Cladding n₂'),1.3,1.48,.01,1.4,'']],
+  labels:[t('纤芯','Core'),t('临界角','Critical'),t('入射结果','Result')],
+  frame:(time,[a,n])=>{
+   const n1=1.5,critical=asin(n/n1)/rad,tir=a>critical,dx=16*tan(a*rad),X=12+dx;
+   let g=rect(12,30,206,120,'#e5f0f1',6)+rect(12,74,206,32,'#c9e5df',0);
+   g+=line(12,74,218,74,ink,1.2)+line(12,106,218,106,ink,1.2);
+   g+=label(115,20,t('包层  ','Cladding  ')+'n₂ = '+num(n),ink)+label(115,168,t('纤芯  ','Core  ')+'n₁ = 1.50',dark);
+   g+=line(X,50,X,100,light,1.3,'4 3')+dot(X,74,3.5,hot);
+   let ray='M12 90L'+pt(X,74);
+   if(tir){
+    let x=X,y=74,d=1;
+    while(x<218){
+     const step=Math.min(218-x,2*dx);
+     x+=step;y+=d*step/tan(a*rad);d=-d;
+     ray+='L'+pt(x,y);
+     if(x<217.9)g+=dot(x,y,3.1,hot);
+    }
+   }else{
+    const r=asin(Math.min(1,n1*sin(a*rad)/n)),run=Math.min(218-X,44*tan(r));
+    const reflected=Math.min(218-X,2*dx);
+    g+=line(X,74,X+reflected,74+reflected/tan(a*rad),'#dc9873',1.4,'4 3');
+    ray+='L'+pt(X+run,74-run/tan(r));
+   }
+   g+=path(ray,hot,2.7)+'<path d="'+ray+'" fill="none" stroke="#fff8db" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 31" stroke-dashoffset="'+num(-(time*95)%38)+'"/>'+dot(12,90,3.1,hot);
+   return [g,['n₁=1.50',num(critical,1)+'°',t(tir?'全反射':'有折射',tir?'TIR':'Refraction')]];
+  }
+ },{
+  title:t('磁场中的质子','Proton orbit'),
+  controls:[[t('速率','Speed'),150,300,10,230,' km/s'],[t('磁感应强度','Field'),4,8,.2,5,' mT']],
+  labels:[t('轨道半径','Radius'),t('周期','Period'),t('动能','Energy')],
+  frame:(time,[v,B])=>{
+   // A proton in a field pointing out of the page. Display 3 microseconds per second.
+   const qm=9.578833e7,omega=qm*B*.001,r=v*1000/omega,R=80*r,q=omega*time*3e-6-.8;
+   const a=cos(q),b=sin(q),x=115+R*a,y=90+R*b;
+   let g=defs+repeat(7,j=>repeat(9,i=>dot(19+i*24,18+j*24,1.5,'#a7c7c5')));
+   g+=dot(115,90,R,'none',ink,1.55)+line(115,90,x,y,light,1.2,'3 3')+dot(115,90,2.3,ink);
+   g+=arrow(x,y,-b*v*.095,a*v*.095,ink)+arrow(x,y,-a*R*.76,-b*R*.76,hot);
+   g+=ball(x,y,7,'o')+line(x-3,y,x+3,y,'#fff',1.5)+line(x,y-3,x,y+3,'#fff',1.5);
+   g+=label(35,31,'B ⊙',ink,15)+label(183,169,'3 μs / s',dark,12);
+   return [g,[num(r*100,1)+' cm',num(tau*1e6/omega,1)+' μs',Math.round(v*v*1e6/(2*qm))+' eV']];
+  }
+ }];
 }
+
+function mountPreviewLab(root){
+ const models=[null,...homeLabModels()];
+ let index=0,stop=null;
+ const lab=root.querySelector('.lab'),heading=lab.querySelector('.labhead h3');
+ heading.setAttribute('aria-live','polite');
+ const actions=lab.querySelector('.labhead>div');
+ actions.classList.add('hp-lab-actions');
+ const pager=document.createElement('div');
+ pager.className='hp-lab-pager';
+ const arrow=(way,name)=>`<button type="button" class="round" data-page="${way}" aria-label="${name}" title="${name}"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${way===1?'M7 4l6 6-6 6':'M13 4l-6 6 6 6'}"/></svg></button>`;
+ pager.innerHTML='<span class="hlp-no"></span>'+arrow(-1,t('上一个实验','Previous experiment'))+arrow(1,t('下一个实验','Next experiment'));
+ lab.querySelector('.labhead').append(pager);
+ const pendulum=lab.cloneNode(true),values=models.map(m=>m?m.controls.map(control=>control[4]):null);
+ const animating=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function setPage(){
+  if(stop)stop();
+  const example=models[index];
+  pager.querySelector('span').textContent=(index+1)+' / '+models.length;
+  actions.innerHTML=pendulum.querySelector('.hp-lab-actions').innerHTML;
+  const body=pendulum.querySelector('.lab-body').cloneNode(true);
+  lab.querySelector('.lab-body').replaceWith(body);
+  const foot=pendulum.querySelector('.labfooter').cloneNode(true);
+  lab.querySelector('.labfooter').replaceWith(foot);
+  const title=example?example.title:pendulum.querySelector('h3').textContent;
+  lab.setAttribute('aria-label',title);
+  heading.textContent=title;
+  if(!example){stop=HomePendulum.mount(root);return}
+  const sliders=body.querySelectorAll('input'),drawing=body.querySelector('.scene'),metrics=foot.querySelectorAll('strong');
+  const params=values[index],controls=example.controls;
+  drawing.setAttribute('aria-label',title);
+  let raf=0,elapsed=0,last=null,playing=animating,visible=true,disposed=false;
+  foot.querySelectorAll('.readout span').forEach((el,i)=>el.textContent=example.labels[i]);
+  const paint=()=>{
+   const [svg,data]=example.frame(elapsed,params);
+   drawing.innerHTML=svg;
+   data.forEach((val,i)=>{if(metrics[i].textContent!==String(val))metrics[i].textContent=val});
+  };
+  function step(now){
+   if(disposed||!playing||!visible)return;
+   if(last===null)last=now;
+   if(now-last>=30){elapsed+=Math.min(.1,(now-last)/1000);last=now;paint()}
+   raf=requestAnimationFrame(step);
+  }
+  const reset=actions.querySelector('#reset'),toggle=actions.querySelector('#toggle');
+  function sync(){
+   cancelAnimationFrame(raf);last=null;
+   const label=playing?t('暂停','Pause'):t('播放','Play');
+   toggle.innerHTML=icon(playing?'pause':'play',16);
+   toggle.setAttribute('aria-label',label);toggle.title=label;
+   if(playing&&visible&&!disposed)raf=requestAnimationFrame(step);
+  }
+  const readout=(input,i)=>{
+   const [,min,max,inc,,unit]=controls[i],val=params[i];
+   const digits=(String(inc).split('.')[1]||'').length;
+   input.value=val;
+   input.style.setProperty('--position',(val-min)*100/(max-min)+'%');
+   const display=val.toFixed(digits)+unit;
+   input.previousElementSibling.querySelector('output').textContent=display;
+   input.setAttribute('aria-valuetext',display);
+  };
+  sliders.forEach((input,i)=>{
+   const [name,min,max,inc]=controls[i];
+   const label=input.previousElementSibling;
+   label.firstChild.textContent=name;
+   Object.assign(input,{min,max,step:inc});
+   input.setAttribute('aria-label',name);
+   readout(input,i);
+   input.oninput=()=>{params[i]=input.valueAsNumber;elapsed=0;last=null;readout(input,i);paint()};
+  });
+  reset.onclick=()=>{elapsed=0;last=null;sliders.forEach((el,i)=>{params[i]=controls[i][4];readout(el,i)});paint()};
+  toggle.onclick=()=>{playing=!playing;sync()};
+  const observer='IntersectionObserver' in window?new IntersectionObserver(([entry])=>{
+    if(!disposed){visible=entry.isIntersecting;sync()}
+  }):null;
+  observer?.observe(lab);paint();sync();
+  stop=()=>{disposed=true;observer?.disconnect();cancelAnimationFrame(raf)};
+ }
+ pager.querySelectorAll('button').forEach(btn=>{
+   btn.onclick=()=>{index=(index+Number(btn.dataset.page)+models.length)%models.length;setPage()};
+ });
+ setPage();
+ return ()=>{if(stop)stop()};
+}
+
 function homePreviews(){
  const names=menuItems(),nav=document.getElementById('links');
  const drawing=d=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -2841,7 +3558,7 @@ function homePreviews(){
  const rows=[
   ['teaching',icon('book',26),t('全部讲义','All lessons'),homeLessonHTML],
   ['lab',icon('flask',26),t('全部实验','All labs'),HomePendulum.html],
-  ['games',pad,t('更多游戏','All games'),homeBilliardsHTML],
+  ['games',pad,t('更多游戏','All games'),homeGamesHTML],
   ['wishes',ripple,t('进入许愿池','Open board'),homeWishesHTML]
  ];
  const sections=rows.filter(([id])=>!nav||nav.querySelector('a[href="#'+id+'"]')).map(([id,mark,link,content])=>
@@ -2857,7 +3574,7 @@ function stopHomePreviews(){
  for(const dispose of homeCleanup.splice(0))dispose();
 }
 function mountHomePreviews(){
- const actions={lab:HomePendulum.mount,teaching:mountHomeLesson,games:mountHomeBilliards,wishes:mountHomeWell};
+ const actions={lab:mountPreviewLab,teaching:mountHomeLesson,games:mountHomeGames,wishes:mountHomeWell};
  for(const block of main.querySelectorAll('.hp-part[data-preview]')){
   const dispose=actions[block.dataset.preview](block.querySelector('.hp-body'));
   if(typeof dispose==='function')homeCleanup.push(dispose);
@@ -3164,7 +3881,7 @@ function poolHTML(english=false,base=''){
  return `<section class="wp" aria-labelledby="pool-heading">
   <div class="wp-intro">
    <div><h1 id="pool-heading">${l('许愿池','Wishing Well')}</h1>
-    <p>${l('想听哪堂物理课？有什么愿望，或是想对我说的话？','What would you like to learn next? Leave a question, a wish or a note for me.')}</p>
+    <p>${l('在这里许下愿望，苗老师都会看到并且助你实现，但是需要排队。','Make a wish here. Mr. Miao reads every wish and will help make yours come true. There’s a queue, though!')}</p>
    </div>
    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 205" width="310" height="205" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
   <ellipse cx="155" cy="151" rx="142" ry="43" fill="#edf8f5"/>
@@ -3234,7 +3951,7 @@ function poolHTML(english=false,base=''){
   <div class="wp-foot"><a href="${base}/admin" rel="noopener" target="_blank">${l('站主管理','Owner sign-in')}</a></div>
  </section>`;
 }
-function mountPool(root,base='',english=false,deferList=false){
+function mountPool(root,base='',english=false){
  if(!root?.querySelector)return;
  const l=(zh,en)=>english?en:zh;
  const get=s=>root.querySelector(s),form=get('form'),msg=get('textarea'),name=form.elements.nickname;
@@ -3317,8 +4034,7 @@ function mountPool(root,base='',english=false,deferList=false){
    else{result.textContent=l('暂时无法确认投递结果，已为你保留输入内容。','Could not confirm delivery. Your text is still here.');fallback(result)}
   }finally{msg.readOnly=name.readOnly=submit.disabled=false}
  };
- if(!deferList)show();
- return show;
+ show();
 }
 
 const poolBase='https://miao-wishing-pool.rubyember64.chatgpt.site';
