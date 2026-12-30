@@ -192,10 +192,6 @@ sub,sup{font-size:.72em;line-height:0}
 @media(max-width:380px){.formula{padding-inline:.3rem}}
 .note h3,.subpage h1,.intro,.note p{text-wrap:balance}
 @media(max-width:650px){.formula math{font-size:min(4.8vw,1.1em)}.hamburger{min-width:42px}.head{gap:1rem}}
-.course-list h2{font-size:1.45rem}
-.course-list .topic{padding:1.6rem 0}
-.course-list details{margin-top:.48rem}
-.course-list summary{line-height:1.72}
 .course-note{font-size:.96rem;display:inline-flex;gap:.53rem;align-items:center;margin-top:.66rem;color:var(--sub)}
 .head:lang(en){width:min(94%,1380px);gap:min(1.4vw,1.45rem)}
 nav:lang(en){gap:clamp(.8rem,1.22vw,1.35rem)}
@@ -233,7 +229,8 @@ nav:lang(en){gap:clamp(.8rem,1.22vw,1.35rem)}
 .subject-entry:hover svg{transform:scale(1.055)}
 .artbox[data-kind=thermal],.artbox[data-kind=atomic]{background:#fbf5ee}
 .artbox[data-kind=optics],.artbox[data-kind=reflection],.artbox[data-kind=plates],.artbox[data-kind=scattering]{background:#f1f4fa}
-.artbox[data-kind=string]{background:#fbf5ee}
+.artbox[data-kind=string],.artbox[data-kind=distribution]{background:#fbf5ee}
+.artbox[data-kind=oscillator]{background:#f3f2fa}
 .subject-home .endlinks{margin-top:.55rem}
 .subject-parent{display:inline-block;margin-bottom:.8rem;color:var(--teal);font-weight:500}
 .subject-parent:hover{text-decoration:underline}
@@ -271,23 +268,39 @@ nav:lang(en){gap:clamp(.8rem,1.22vw,1.35rem)}
  .portrait{width:80px}.subject-tabs a:lang(en){font-size:.9rem}
 }
 @media(max-width:360px){.subject-entry{gap:.8rem}.subject-entry p{font-size:.91rem}.subject-tabs a{font-size:.9rem}}
-/* Secondary school has five topics. */
+/* Shared illustrated course indexes. */
+.teaching-index{--columns:5}
+.core-index{--columns:4}
+.core-tabs{display:grid;grid-template-columns:1fr 1fr 1.5fr 1fr}
+.core-tabs:lang(en){grid-template-columns:1fr 1fr 1.3fr 1fr}
+.core-index h2,.core-tabs a{overflow-wrap:anywhere;text-wrap:balance}
+@media(max-width:960px){
+ .core-tabs,.core-tabs:lang(en){grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .6rem}
+ .core-tabs a{min-height:3rem;padding-block:.55rem;line-height:1.35}
+}
+@media(max-width:400px){
+ .core-index h2:lang(zh){font-size:1.15rem}
+ .core-index h2:lang(en){font-size:1.1rem}
+ .core-tabs a:lang(zh){font-size:clamp(.85rem,3.9vw,.95rem)}
+}
 .teaching-tabs:lang(zh){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .teaching-tabs:lang(en){display:flex;justify-content:space-between;gap:.25rem .95rem}
 .teaching-tabs:lang(en) a{overflow-wrap:anywhere}
 .teaching-tabs~.topic+.topic{margin-top:2rem;border-top:1px solid var(--rule)}
-.teaching-index .subject-entry p{text-wrap:balance}
+:is(.teaching-index,.core-index) .subject-entry p{text-wrap:balance}
 @media(min-width:961px){
- .teaching-index{grid-template-columns:repeat(5,minmax(0,1fr));column-gap:clamp(1rem,1.8vw,1.8rem)}
- .teaching-index .subject-entry{flex-direction:column;gap:1.15rem;text-align:center;padding:1.45rem 0 1.9rem}
- .teaching-index .artbox{width:100%;max-width:none;aspect-ratio:1.48}
- .teaching-index h2:lang(en){font-size:clamp(1.03rem,1.64vw,1.23rem)}
- .teaching-index .subject-entry p{font-size:.95rem}
+ :is(.teaching-index,.core-index){grid-template-columns:repeat(var(--columns),minmax(0,1fr));column-gap:clamp(1rem,1.8vw,1.8rem)}
+ :is(.teaching-index,.core-index) .subject-entry{flex-direction:column;gap:1.15rem;text-align:center;padding:1.45rem 0 1.9rem}
+ :is(.teaching-index,.core-index) .artbox{width:100%;max-width:none;aspect-ratio:1.48}
+ :is(.teaching-index,.core-index) h2:lang(en){font-size:clamp(1.03rem,1.64vw,1.23rem)}
+ :is(.teaching-index,.core-index) .subject-entry p{font-size:.95rem}
+ .core-index h2:lang(en){min-height:2.4em;display:grid;align-items:center}
+ .core-index .subject-entry>div:last-child{width:100%}
 }
 @media(max-width:960px){
- .teaching-index{grid-template-columns:1fr}
- .teaching-index .subject-entry{padding:1.05rem 0}
- .teaching-index .artbox{max-width:110px}
+ :is(.teaching-index,.core-index){grid-template-columns:1fr}
+ :is(.teaching-index,.core-index) .subject-entry{padding:1.05rem 0}
+ :is(.teaching-index,.core-index) .artbox{max-width:110px}
 }
 @media(max-width:760px){
  .teaching-tabs:lang(en){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.28rem}
@@ -654,6 +667,26 @@ function miniArt(kind){
    inside+=dot(74,50,4,b);
  }else if(kind==='period'){
    inside+=line('M53 12h42M74 12v75M28 58 Q74 107 120 58',o,1.3,'stroke-dasharray="4 3"')+line('M74 12l46 46M74 12L28 58',o,1.2,'stroke-dasharray="4 3"')+line('M74 12l-25 60',a,2.2)+line('M55 12h38',a,2.1)+dot(74,12,3.5,a)+dot(49,72,7,b);
+ }else if(kind==='distribution'){
+   // Normalized velocity distributions for the same oscillator at two temperatures.
+   inside+=line('M12 82H136l-5-4m5 4-5 4M74 85V10',o,1.25,'stroke-dasharray="3 3"');
+   for(const [s,c] of [[23,a],[12,b]]){
+    let path='';
+    for(let x=12;x<=136;x++){
+     const y=82-756/s*Math.exp(-.5*((x-74)/s)**2);
+     path+=(x===12?'M':'L')+x+' '+y.toFixed(2);
+    }
+    inside+=`<path d="${path}V82H12Z" fill="${c}" fill-opacity=".08"/>`+line(path,c,2.05)+dot(74,82-756/s,2.7,c);
+   }
+ }else if(kind==='oscillator'){
+   // Parabolic potential with evenly spaced energies and the ground-state wavefunction.
+   inside+=line('M16 88H132M74 10V88',o,1,'stroke-dasharray="3 3"');
+   inside+=line('M22 10Q74 166 126 10',a,2.1);
+   for(let n=0;n<4;n++){
+    const h=(n+.5)*20,r=52*Math.sqrt(h/78);
+    inside+=line('M'+(74-r)+' '+(88-h)+'h'+(2*r),n?o:b,n?1.55:2);
+   }
+   inside+=line('M27 78C52 78 54 77 62 71S70 64 74 64S80 65 86 71S96 78 121 78',b,1.8,'fill="#cf64371a"');
  }else if(kind==='motion'){
    inside+=line('M20 81H130l-6-4m6 4-6 4M25 86V10l-4 6m4-6 4 6',o,1.5);
    inside+=line('M25 81 Q74 -43 123 81',a,2)+line('M74 19V81M53 19H95',o,1.3,'stroke-dasharray="3 3"');
@@ -785,7 +818,9 @@ function subjectPage(section,id,all){
  }
  const unit=all[id];
  const body=unit.content?unit.content():unit.notes?notesList(true,unit.notes):
-   topic(unit.question,`<p>${unit.body}</p><div class="formula">${unit.formula}</div><p>${unit.answer}</p>`);
+   topic(unit.question,`<p>${unit.body}</p><div class="formula">${unit.formula}</div>
+    ${unit.answer?`<p>${unit.answer}</p>`:''}
+    ${unit.note?`<a class="course-note" href="#notes/${unit.note}">${icon('book',17)}${reading()[unit.note].title}</a>`:''}`);
  return `<article class="wrap subpage subject-page">
   <a class="subject-parent" href="#${section}">${parent}</a>
   <h1>${unit.title}</h1>
@@ -882,29 +917,37 @@ function highEnergy(){
   }
  };
 }
-function core(){
- const courses=[
-  [t('理论力学','Classical Mechanics'),
-   t('单摆的周期为什么会随振幅变化？','Why does the period of a pendulum depend on amplitude?'),
-   t('转动方程保留了 sin θ。把它换成 θ 后，单摆才成为简谐振子，周期也随之失去了对振幅的依赖。','The equation of motion contains sin θ. Replacing it with θ turns the pendulum into a harmonic oscillator whose period is independent of amplitude.'),
-   'd²θ/dt² + (g/L) sin θ = 0','period'],
-  [t('电动力学','Electrodynamics'),
-   t('给定磁场的变化率，能唯一确定电场吗？','Does the rate of change of the magnetic field determine the electric field?'),
-   t('法拉第定律给出了电场的旋度。加上一个无旋场后，旋度保持不变。还需结合电荷分布与边界条件来确定电场。','Faraday’s law fixes the curl of the electric field. Adding a curl-free field preserves that curl. Charge distributions and boundary conditions also matter.'),
-   '∇ × <b>E</b> = −∂<b>B</b>/∂t','flux'],
-  [t('热力学与统计物理','Thermodynamics and Statistical Physics'),
-   t('热平衡下，经典谐振子的平均能量是多少？','What is the mean energy of a classical harmonic oscillator in thermal equilibrium?'),
-   t('一维经典谐振子的动能和势能各含一个独立的平方项。根据能量均分定理，每项平均贡献 k<sub>B</sub>T/2。取势能最低点为能量零点，两项相加得到','A one-dimensional classical oscillator has a quadratic kinetic term and a quadratic potential term. Each contributes k<sub>B</sub>T/2 by equipartition. Taking zero energy at the potential minimum gives'),
-   '⟨E⟩ = k<sub>B</sub>T'],
-  [t('量子力学','Quantum Mechanics'),
-   t('量子谐振子的最低能量为什么不为零？','Why does the quantum oscillator have nonzero ground-state energy?'),
-   t('若动能和势能的期望值同时为零，粒子的位置和动量都必须完全确定，这与不确定性原理矛盾。以势能最低点为零，一维量子谐振子的能级为','If both mean kinetic and potential energies vanished, position and momentum would both be sharp, contradicting the uncertainty principle. Measured from the potential minimum, the energy levels are'),
-   'E<sub>n</sub> = (n + ½) ℏω &nbsp; (n = 0, 1, 2, …)']
- ];
- const entries=reading();
- return page(menuItems().core,`<div class="area course-list">${courses.map(([title,question,body,eq,id])=>topic(title,
-  `<details><summary>${question}</summary><p>${body}</p><div class="formula">${eq}</div></details>
-  ${id?`<a class="course-note" href="#notes/${id}">${icon('book',17)}${entries[id].title}</a>`:''}`)).join('')}</div>`);
+function coreSubjects(){
+ return {
+  mechanics:{
+   title:t('理论力学','Classical Mechanics'),art:'period',
+   desc:t('单摆的振幅与周期','Pendulum amplitude and period'),
+   question:t('单摆的周期为什么会随振幅变化？','Why does the period of a pendulum depend on amplitude?'),
+   body:t('转动方程保留了 sin θ。把它换成 θ 后，单摆才成为简谐振子，周期也随之失去了对振幅的依赖。','The equation of motion contains sin θ. Replacing it with θ turns the pendulum into a harmonic oscillator whose period is independent of amplitude.'),
+   formula:'d²θ/dt² + (g/L) sin θ = 0',note:'period'
+  },
+  electrodynamics:{
+   title:t('电动力学','Electrodynamics'),art:'flux',
+   desc:t('感生电场与边界条件','Induced fields and boundary conditions'),
+   question:t('给定磁场的变化率，能唯一确定电场吗？','Does the rate of change of the magnetic field determine the electric field?'),
+   body:t('法拉第定律给出了电场的旋度。加上一个无旋场后，旋度保持不变。还需结合电荷分布与边界条件来确定电场。','Faraday’s law fixes the curl of the electric field. Adding a curl-free field preserves that curl. Charge distributions and boundary conditions also matter.'),
+   formula:'∇ × <b>E</b> = −∂<b>B</b>/∂t',note:'flux'
+  },
+  statistical:{
+   title:t('热力学与统计物理','Thermodynamics and Statistical Physics'),art:'distribution',
+   desc:t('热平衡与能量均分','Equilibrium and equipartition'),
+   question:t('热平衡下，经典谐振子的平均能量是多少？','What is the mean energy of a classical harmonic oscillator in thermal equilibrium?'),
+   body:t('一维经典谐振子的动能和势能各含一个独立的平方项。根据能量均分定理，每项平均贡献 k<sub>B</sub>T/2。取势能最低点为能量零点，两项相加得到','A one-dimensional classical oscillator has a quadratic kinetic term and a quadratic potential term. Each contributes k<sub>B</sub>T/2 by equipartition. Taking zero energy at the potential minimum gives'),
+   formula:'⟨E⟩ = k<sub>B</sub>T'
+  },
+  quantum:{
+   title:t('量子力学','Quantum Mechanics'),art:'oscillator',
+   desc:t('谐振子能级与零点能','Energy levels and zero-point energy'),
+   question:t('量子谐振子的最低能量为什么不为零？','Why does the quantum oscillator have nonzero ground-state energy?'),
+   body:t('若动能和势能的期望值同时为零，粒子的位置和动量都必须完全确定，这与不确定性原理矛盾。以势能最低点为零，一维量子谐振子的能级为','If both mean kinetic and potential energies vanished, position and momentum would both be sharp, contradicting the uncertainty principle. Measured from the potential minimum, the energy levels are'),
+   formula:'E<sub>n</sub> = (n + ½) ℏω &nbsp; (n = 0, 1, 2, …)'
+  }
+ };
 }
 function header(section){
  const pages=menuItems();
@@ -1019,8 +1062,8 @@ function showNav(open){
 function render(mode='route'){
  Pendulum.stop();
  const [key,id]=location.hash.slice(1).split('/');
- const catalogs={teaching:schoolSubjects,general:generalSubjects,research:highEnergy};
- const routes={home,core,math,papers,notes:()=>note(id),lab,blog};
+ const catalogs={teaching:schoolSubjects,general:generalSubjects,core:coreSubjects,research:highEnergy};
+ const routes={home,math,papers,notes:()=>note(id),lab,blog};
  const catalog=Object.hasOwn(catalogs,key)?catalogs[key]():null;
  const name=catalog||Object.hasOwn(routes,key)?key:'home';
  document.documentElement.lang=en?'en':'zh-CN';
