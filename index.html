@@ -789,17 +789,16 @@ body:has(.hs-drawer[open]),body:has(.hs-desk .m-light[open]){overflow:hidden}
 }
 /* Per-lesson outline */
 .hs-scroll .hs-unit{min-width:0}
-.hs-scroll .hs-unit-bar{display:flex;align-items:stretch;position:relative;border-radius:5px;min-height:40px}
-.hs-scroll .hs-unit-bar>a{min-width:0;flex:1;padding-right:.05rem}
-.hs-scroll .hs-unit-bar .m-row{grid-template-columns:2.3rem minmax(0,1fr);gap:.3rem}
-.hs-scroll .hs-unit-bar:has(>a[aria-current]){background:var(--tint);box-shadow:inset 3px 0 var(--teal)}
-.hs-scroll .hs-unit-bar>a[aria-current]{background:transparent;box-shadow:none}
-.hs-scroll .hs-unit-bar:hover:not(:has([aria-current])){background:#f2f7f6}
-.hs-scroll .hs-branch{flex:0 0 34px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:#537674;border-radius:5px}
-.hs-scroll .hs-branch:focus-visible{outline-offset:-2px}
-.hs-scroll .hs-branch:hover{color:var(--teal);background:#176d6810}
-.hs-scroll .hs-branch svg{width:16px;height:16px}
+.hs-scroll .hs-branch{background:transparent;border:0;border-radius:5px;width:100%;min-width:0;text-align:left;cursor:pointer}
+.hs-scroll .hs-branch.m-row{display:grid;grid-template-columns:2.3rem minmax(0,1fr) 1.55rem;align-items:baseline;gap:.3rem;padding-right:.28rem;min-height:40px}
+.hs-scroll .hs-branch.m-pre{padding-right:.28rem;color:var(--teal);line-height:1.55}
+.hs-scroll .hs-branch svg{width:16px;height:16px;justify-self:center;align-self:center;flex:none;color:#537674}
+.hs-scroll .hs-branch.m-pre svg{margin-left:auto;margin-right:.3rem}
 .hs-scroll .hs-branch[aria-expanded=true] svg{transform:rotate(180deg)}
+.hs-scroll .hs-branch:hover{color:var(--teal);background:#f2f7f6}
+.hs-scroll .hs-branch:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.hs-scroll .hs-branch[aria-current]{background:var(--tint);box-shadow:inset 3px 0 var(--teal);color:#075c57;font-weight:600}
+.hs-scroll .hs-branch[aria-current] .m-n{color:var(--teal)}
 .hs-scroll .hs-points{margin:.36rem 0 .5rem 1.28rem;border-left:1px solid #dce8e5;padding:0 0 .1rem .57rem}
 .hs-scroll .hs-kind-name{font-size:.78rem;font-weight:600;color:var(--teal);letter-spacing:.07em;line-height:1.6;padding:.24rem .46rem .16rem}
 .hs-scroll .hs-examples .hs-kind-name{color:#a74f2e}
@@ -814,11 +813,11 @@ body:has(.hs-drawer[open]),body:has(.hs-desk .m-light[open]){overflow:hidden}
 @media(max-width:1020px){
  .hs-scroll .hs-points{margin-left:.86rem;padding-left:.42rem}
  .hs-scroll .hs-point{padding-inline:.32rem;grid-template-columns:1.95rem 1fr}
- .hs-scroll .hs-unit-bar .m-row{padding-left:.55rem;grid-template-columns:2rem minmax(0,1fr)}
+ .hs-scroll .hs-branch.m-row{padding-left:.55rem;grid-template-columns:2rem minmax(0,1fr) 1.45rem}
 }
 @media(max-width:820px){
  .hs-scroll .hs-point{min-height:42px;font-size:.925rem;padding-block:.57rem}
- .hs-scroll .hs-branch{flex-basis:42px}
+ .hs-scroll .hs-branch.m-row,.hs-scroll .hs-branch.m-pre{min-height:44px}
  .hs-scroll .hs-points{margin-left:1rem;padding-left:.5rem}
  .hs-scroll .hs-point-num{font-size:.8rem}
 }
@@ -826,7 +825,8 @@ body:has(.hs-drawer[open]),body:has(.hs-desk .m-light[open]){overflow:hidden}
 .hs-desk #m20 .hs-single{--item-accent:var(--teal)}
 .hs-desk #m20 .hs-single.hs-question{--item-accent:#aa512d}
 .hs-desk #m20 .hs-single .m-crumb{gap:.28rem .66rem;overflow-wrap:anywhere}
-.hs-desk #m20 .hs-single .hs-parent-link{min-width:0}
+.hs-desk #m20 .hs-single .hs-parent-link{min-width:0;display:inline;text-align:left;overflow-wrap:anywhere;color:var(--teal);font:inherit;line-height:inherit}
+.hs-desk #m20 .hs-single .hs-parent-link:hover{text-decoration:underline}
 .hs-desk #m20 .hs-single h1{line-height:1.4;overflow-wrap:anywhere;margin:.72rem 0 .8rem}
 .hs-desk #m20 .hs-single-meta{border-bottom:2px solid var(--item-accent);display:flex;gap:.6rem;flex-wrap:wrap;line-height:1.7;align-items:baseline;padding-bottom:.7rem}
 .hs-desk #m20 .hs-single-type{font-weight:600;font-size:1.02rem;color:var(--item-accent)}
@@ -1991,10 +1991,10 @@ const schoolCourse=(()=>{
   });
   const empty=directory.querySelector('.m-empty');
   scroller.append(catalog,empty);
-  const links=[...scroller.querySelectorAll('[data-match]')];
-  const byHash=new Map(links.map(a=>[a.hash,a]));
+  const sources=[...scroller.querySelectorAll('[data-match]')];
+  const links=[],byHash=new Map();
   const clean=s=>s.toLowerCase().replace(/\s+/g,'');
-  const words=links.map(a=>clean(a.textContent+' '+a.dataset.match));
+  const words=sources.map(a=>clean(a.textContent+' '+a.dataset.match));
   // The visible counters follow the book. Targets follow the original resource keys.
   const sourceTemplate=document.createElement('template');
   const node=(tag,cls,txt)=>{
@@ -2005,25 +2005,29 @@ const schoolCourse=(()=>{
   };
   const units=new Map();
   const matching=new Map();
-  for(const [index,link] of links.entries()){
+  for(const [index,link] of sources.entries()){
    const slug=link.hash.split('/').pop(),page=pages[slug];
-   const unit=node('div','hs-unit'),bar=node('div','hs-unit-bar');
-   const expander=node('button','hs-branch'),tree=node('div','hs-points');
+   const unit=node('div','hs-unit'),tree=node('div','hs-points');
+   const expander=node('button','hs-branch '+link.className);
+   expander.dataset.hash=link.hash;
+   links.push(expander);
+   byHash.set(link.hash,expander);
    tree.id='hs-points-'+index;
    tree.setAttribute('role','group');
    tree.setAttribute('aria-label',page.title+'的目录');
    expander.type='button';
    expander.setAttribute('aria-controls',tree.id);
    expander.innerHTML=symbol('<path d="m7 10 5 5 5-5"/>');
+   link.querySelector('.m-arrow')?.remove();
+   expander.prepend(...link.childNodes);
    link.replaceWith(unit);
-   unit.append(bar,tree);
-   bar.append(link,expander);
+   unit.append(expander,tree);
    const expand=open=>{
     tree.hidden=!open;
     expander.setAttribute('aria-expanded',String(open));
-    const tip=(open?'收起':'展开')+'《'+page.title+'》目录';
-    expander.setAttribute('aria-label',tip);
-    expander.title=tip;
+    expander.title=(open?'收起':'展开')+'《'+page.title+'》目录';
+    const crumb=host.querySelector('.hs-parent-link');
+    if(crumb?.getAttribute('aria-controls')===tree.id)crumb.setAttribute('aria-expanded',String(open));
    };
    expand(false);
    expander.onclick=()=>expand(tree.hidden);
@@ -2050,7 +2054,7 @@ const schoolCourse=(()=>{
     }
     if(block.childElementCount>1){tree.append(block);sections.push(block)}
    }
-   units.set(link,{unit,tree,expand,points,sections});
+   units.set(expander,{unit,tree,expand,points,sections});
   }
   sourceTemplate.innerHTML='';
   let selected=null,point=null,filterSaved=null,scrollTop=0,firstResult=null;
@@ -2114,8 +2118,14 @@ const schoolCourse=(()=>{
   find.onkeydown=e=>{
    if(e.isComposing)return;
    if(e.key==='Enter'&&clean(find.value)){
-    const link=firstResult;
-    if(link){e.preventDefault();link.click()}
+    const hit=firstResult;
+    if(hit){
+     e.preventDefault();
+     if(units.has(hit)){
+      units.get(hit).expand(true);
+      hit.focus({preventScroll:true});reveal(hit);
+     }else hit.click();
+    }
    }else if(e.key==='Escape'&&find.value){
     e.preventDefault();e.stopPropagation();find.value='';filter();
    }
@@ -2146,7 +2156,7 @@ const schoolCourse=(()=>{
    if(selected&&!selected.hidden){
     const group=selected.closest('details');
     if(group)group.open=true;
-    if(point&&!point.hidden)units.get(selected).expand(true);
+
     const focus=visibleLink();
     focus.focus({preventScroll:true});
     reveal(focus);
@@ -2161,7 +2171,6 @@ const schoolCourse=(()=>{
    if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
    if(a.hash===location.hash){
     e.preventDefault();dismiss();
-    if(a===selected)units.get(selected).expand(true);
     host.focus({preventScroll:true});window.scrollTo(0,0);
    }
   });
@@ -2186,8 +2195,19 @@ const schoolCourse=(()=>{
    const tag=isExample?number:(key.startsWith('tool')?'数学工具':subject==='experiments'?'实验知识点':'知识点')+' '+number;
    const pageNumber=summary.querySelector('.m-pg');
    const title=read.querySelector('h1');
-   const parent=node('a','hs-parent-link',page.title);
-   parent.href=selected.hash;
+   const parent=node('button','hs-parent-link',page.title);
+   parent.type='button';
+   parent.title='展开或收起本讲目录';
+   parent.setAttribute('aria-controls',unit.tree.id);
+   parent.setAttribute('aria-expanded',String(!unit.tree.hidden));
+   parent.onclick=()=>{
+    if(narrow.matches){openDirectory();return}
+    if(selected.hidden){find.value='';filter()}
+    const group=selected.closest('details');
+    if(group&&!group.open){group.open=true;unit.expand(true)}
+    else unit.expand(unit.tree.hidden);
+    reveal(selected);
+   };
    const crumb=read.querySelector('.m-crumb');
    crumb.append(node('span','','/'),parent);
    read.classList.add('hs-single');
@@ -2212,7 +2232,7 @@ const schoolCourse=(()=>{
     link.title=item.title;
     return link;
    }
-   const whole=step(selected,'查看整讲');
+   const whole=step({hash:selected.dataset.hash+'/all',title:page.title},'查看整讲');
    if(subject==='experiments')whole.textContent='完整实验';
    else if(key.startsWith('tool'))whole.textContent='数学工具箱';
    read.querySelector('.m-pager').replaceChildren(
@@ -2231,7 +2251,7 @@ const schoolCourse=(()=>{
    const oldPoint=point;
    selected=link;
    const unit=units.get(link);
-   point=unit.points.find(p=>p.dataset.key===key)||null;
+   point=key==='all'?null:(unit.points.find(p=>p.dataset.key===key)||unit.points[0]);
    selected.setAttribute('aria-current','page');
    if(point)point.setAttribute('aria-current','location');
    if(selected.hidden||point?.hidden){find.value='';filter()}
@@ -2242,7 +2262,7 @@ const schoolCourse=(()=>{
     if(active)ch.open=true;
    }
    updateFold();
-   const slug=selected.hash.split('/').pop();
+   const slug=selected.dataset.hash.split('/').pop();
    const page=pages[slug];
    const detail=point?(point.dataset.key.startsWith('example')?point.firstElementChild.textContent+' ':'')+point.title:'';
    $('.hs-current').textContent=labels[subject]+' · '+(detail||page.title);
