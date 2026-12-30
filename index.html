@@ -4,7 +4,7 @@
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#ffffff">
- <meta name="description" content="苗乘 Cheng Miao 的个人主页。高中物理、普通物理、四大力学、QFT和GR、数学、虚拟实验、随笔与许愿池。">
+ <meta name="description" content="苗乘 Cheng Miao 的个人主页。高中物理、普通物理、四大力学、QFT和GR、数学、虚拟实验、课外活动、随笔与许愿池。">
  <title>苗乘 · Cheng Miao</title>
  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTgiIGhlaWdodD0iNTAiIHZpZXdCb3g9IjAgMCA1OCA1MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBmaWxsPSJub25lIj4KIDxnIHN0cm9rZT0iIzBkNTU1OCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KIDxlbGxpcHNlIGN4PSIyOC42IiBjeT0iMjUiIHJ4PSIyMC4xIiByeT0iMTkuOSIgc3Ryb2tlLXdpZHRoPSIxLjciLz4KIDxwYXRoIGQ9Im0xMCAzNCAxMC40LTEyIDQuMiA0IDcuMy0xMC4yTDQ2IDMzTTE3IDMybDYtNU0yOSAyNWwzLTMgNCA1IiBzdHJva2Utd2lkdGg9IjEuODUiLz4KIDxwYXRoIGQ9Ik0xMSAyMEMtMTIgNDAgMTAgNDQgMzQgMzBTNjEgNSA0MyAxMCIgc3Ryb2tlLXdpZHRoPSIxLjY1Ii8+CiA8L2c+CiA8Y2lyY2xlIGN4PSIyMS4zIiBjeT0iMTUuNyIgcj0iMy42IiBmaWxsPSIjREM2RTNEIi8+CiA8Y2lyY2xlIGN4PSI1MCIgY3k9IjE5LjUiIHI9IjIuNiIgZmlsbD0iIzBkNTU1OCIvPgo8L3N2Zz4K" type="image/svg+xml">
  <style>
@@ -941,6 +941,105 @@ main:has(> .hero) + footer .foot{border:0}
 .vl-card p{font-size:.82rem}
 .vl-card p span{margin:0 .29rem}
 @media(max-width:600px){.vl-card h2{font-size:.98rem}.vl-card p{font-size:.79rem}.vl-card h2 small{margin-left:.24rem;font-size:.74rem}.vl-num{margin-right:.29rem}}
+/* The ten-item desktop navigation shares available width between links. */
+@media(min-width:891px){
+ .head:lang(zh) #links{flex:1;gap:.5rem;justify-content:space-between}
+ .head:lang(zh){gap:clamp(.9rem,2vw,2.5rem)}
+}
+@media(min-width:891px) and (max-width:1150px){
+ .head:lang(zh){width:94%;gap:1.2vw}
+ .head:lang(zh) #links a{font-size:.91rem}
+}
+@media(min-width:1201px){
+ .head:lang(en) #links{flex:1;gap:.55rem;justify-content:space-between}
+}
+.q-campus{padding:clamp(1.8rem,3.5vw,3.55rem) 0 2.8rem;margin:auto}
+.q-campus h1{margin:0 0 clamp(1rem,1.8vw,1.55rem);color:var(--deep);font-size:clamp(1.9rem,3.05vw,3.3rem);line-height:1.35}
+.q-cover{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;background:#183638;color:#fff;display:flex;align-items:flex-end;padding:clamp(2rem,4.1vw,4.6rem);min-height:clamp(400px,38vw,595px)}
+.q-cover img,.q-cover:after{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:52% 48%}
+.q-cover:after{content:"";z-index:-1;background:linear-gradient(64deg,rgba(4,23,29,.9) 0%,rgba(6,23,30,.68) 24%,rgba(14,27,35,.04) 55%,transparent 75%),linear-gradient(0deg,rgba(19,25,29,.22),transparent 36%)}
+.q-info{max-width:100%;text-shadow:0 1px 6px #23152665}
+.q-label{display:flex;align-items:center;gap:.8rem;color:#ffdfac;font:600 .95rem/1.5 var(--roman),serif;letter-spacing:.16em}
+.q-label i{display:block;width:2.15rem;height:1px;background:currentColor;opacity:.7}
+.q-label span{font:500 .9rem/1.5 system-ui,sans-serif;letter-spacing:.13em}
+.q-info h2{font:700 clamp(2.5rem,4.25vw,4.7rem)/1.25 var(--serif);color:white;margin:.7rem 0 .68rem;letter-spacing:.02em}
+.q-info p{color:#fffdf6;line-height:1.78;font-size:clamp(1rem,1.22vw,1.27rem);max-width:26em;text-wrap:pretty}
+.q-info:lang(en){max-width:min(100%,29em)}
+.q-info:lang(en) h2{font-size:clamp(2.5rem,3.75vw,4rem)}
+.q-start{display:inline-flex;align-items:center;justify-content:center;gap:.75rem;background:#fff8e7;color:#123f40;padding:.86rem 1.65rem;border-radius:8px;margin-top:1.6rem;font-size:1.05rem;font-weight:650;line-height:1.25;text-shadow:none;box-shadow:0 2px 5px #18140e20;transition:background .16s,color .16s}
+.q-start:hover{background:#ffdea3;color:#0d3638}
+.q-start:focus-visible{outline:3px solid white}
+.q-tips,.q-tips div,.q-tips span,.q-pop,.q-bar,.q-bar a,.q-bar button{display:flex;align-items:center}
+.q-tips{flex-wrap:wrap;justify-content:space-between;gap:.85rem 1.5rem;padding:1.2rem 0;border-bottom:1px solid var(--rule);font-size:.93rem;line-height:1.65;color:var(--sub)}
+.q-tips div{gap:.8rem 1.6rem;flex-wrap:wrap}
+.q-tips span{gap:.5rem}
+.q-tips kbd{display:inline-block;text-align:center;border:1px solid #cad9d7;border-bottom-width:2px;border-radius:5px;color:var(--teal);font:500 .85rem/1.6 ui-monospace,monospace;min-width:1.62rem;padding:0 .35rem;background:#f8fbfa}
+.q-tips .q-tap{display:none}
+.q-pop{gap:.42rem;min-height:35px;font-weight:500}
+.q-pop:hover,.q-bar a:hover{text-decoration:underline}
+.q-save{color:var(--sub);font-size:.9rem;padding-top:.8rem}
+.q-save summary{color:var(--teal);width:fit-content;cursor:pointer}
+.q-save p{margin-top:.45rem;max-width:48rem}
+.q-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:1.65rem 0;gap:1.3rem}
+.q-games a{display:flex;gap:1rem;align-items:center;min-height:3.5rem;position:relative;color:var(--teal)}
+.q-games a:not(:first-child){border-inline-start:1px solid var(--rule);padding-inline-start:clamp(1rem,2.75vw,3.1rem)}
+.q-games strong{display:flex;gap:.6rem;align-items:center;font:600 1.22rem/1.5 var(--serif);color:var(--deep)}
+.q-games small{font-size:.9rem;color:var(--sub);display:block;margin-top:.22rem;line-height:1.55}
+.q-games a:hover strong{color:#138080;text-decoration:underline}
+.q-games a:hover .q-ahead{transform:translateX(3px)}
+.q-ahead{transition:transform .18s}
+.q-games .q-mark{height:36px;width:36px;flex:none}
+body:has(.q-player){overflow:hidden}
+body:has(.q-player) #header,body:has(.q-player)>footer{display:none}
+.q-player{position:fixed;inset:0;display:flex;flex-direction:column;background:#10242e;z-index:8}
+.q-bar{padding:env(safe-area-inset-top) max(1rem,env(safe-area-inset-right)) 0 max(1rem,env(safe-area-inset-left));gap:1.35rem;min-height:52px;flex-wrap:nowrap;flex:none;background:white;overflow:hidden;color:var(--deep)}
+.q-bar a,.q-bar button{font-size:.92rem;min-height:44px;color:var(--teal);gap:.45rem;font-weight:500;white-space:nowrap}
+.q-bar strong{border-left:1px solid var(--rule);padding-left:1.25rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 1.02rem/1.4 var(--serif)}
+.q-bar .q-pop{margin-left:auto}
+.q-screen{flex:1;min-height:0;position:relative}
+.q-screen iframe{border:0;position:absolute;inset:0;width:100%;height:100%;display:block}
+.q-loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:.8rem;color:#e4f2ec;background:#10242e;pointer-events:none;text-align:center;padding:1.5rem}
+.q-loading[hidden]{display:none}
+.q-loading::before{content:"";height:1.7rem;width:1.7rem;border-radius:100%;border:2px solid #416066;border-top-color:#ffe0a7;animation:qspin 1s linear infinite}
+@keyframes qspin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.q-loading::before{animation:none}}
+@media(pointer:coarse),(max-width:740px){
+ .q-tips .q-keys{display:none}
+ .q-tips .q-tap{display:flex}
+}
+@media(max-width:940px){
+ .q-games{gap:1rem}
+ .q-games a{gap:.65rem}
+ .q-games .q-mark{width:30px;height:30px}
+ .q-games a:not(:first-child){padding-inline-start:1.1rem}
+ .q-games small{font-size:.85rem}
+ .q-tips div{gap:.75rem}
+}
+@media(max-width:740px){
+ .q-cover{min-height:clamp(365px,104vw,440px);padding:1.5rem;border-radius:10px}
+ .q-cover:after{background:linear-gradient(0deg,#061e27ed 0%,#071a24aa 35%,#081c2508 72%)}
+ .q-cover img{object-position:53% 50%}
+ .q-info h2{font-size:clamp(1.9rem,8.1vw,2.6rem);margin:.5rem 0}
+ .q-info:lang(en) h2{font-size:clamp(1.92rem,7vw,2.8rem)}
+ .q-info p{font-size:.97rem}
+ .q-start{font-size:1rem;margin-top:1.1rem;padding:.85rem 1.3rem}
+ .q-label span,.q-label{font-size:.8rem}
+ .q-tips{padding:.8rem 0;gap:.3rem .8rem;font-size:.88rem}
+ .q-games{grid-template-columns:1fr;gap:0;padding:.15rem 0}
+ .q-games a,.q-games a:not(:first-child){border:0;border-bottom:1px solid var(--rule);padding:1rem 0;gap:1rem}
+ .q-games .q-ahead{position:absolute;right:.2rem;top:calc(50% - 8px)}
+ .q-games strong{font-size:1.14rem}
+ .q-games small{font-size:.9rem}
+ .q-bar{min-height:44px;gap:1rem}
+ .q-bar strong{display:none}
+ .q-bar a,.q-bar button{font-size:.87rem}
+}
+@media(max-width:400px){.q-cover{padding:1.15rem}.q-bar button span{display:none}.q-bar{gap:.7rem}}
+@media(max-height:480px){.q-bar,.q-bar a,.q-bar button{min-height:36px}}
+.q-bar [hidden]{display:none}
+@media(max-width:890px){.head .hamburger{margin-right:0}}
+@media(min-width:891px) and (max-width:1200px){.head:lang(en) .hamburger{margin-right:0}}
+
 </style>
 <!-- Font license
 Files: *
@@ -1257,6 +1356,7 @@ function menuItems(){
   research:t('QFT和GR','QFT and GR'),
   math:t('数学','Mathematics'),
   lab:t('虚拟实验','Virtual Lab'),
+  games:t('课外活动','Activities'),
   blog:t('随笔','Essays'),
   wishes:t('许愿池','Wishing Well')
  };
@@ -1454,6 +1554,77 @@ function notesList(selection){
  return `<div class="notelist full">${selection.map(key=>`
   <a href="#notes/${key}" class="note">${miniArt(key)}<div><h3>${notes[key].title}</h3><p>${notes[key].desc}</p></div></a>`).join('')}</div>`;
 }
+// QHFZ uses the original game's public entry points. No game data loads on the home page.
+const campusURL='https://bcj-campus-afterclass.rubyember64.chatgpt.site/';
+function campusGame(mode){
+ const game=t('放学后的附中','After School at QHFZ');
+ const marks={
+  pool:'<circle cx="12" cy="12" r="9.6"/><circle cx="12" cy="9.7" r="2.1"/><circle cx="12" cy="14.2" r="2.4"/><path d="M6 9q.7-1.9 2.4-2.7"/>',
+  clubs:'<path d="M7 5.5h10q3 0 4 5l1 5c.6 3.7-2.2 4.6-4.1 2.7l-2.6-2.8H8.7l-2.6 2.8C4 20.3 1.5 19 2 15.5l1-5q1-5 4-5Z"/><path d="M7.5 8.6v4m-2-2h4"/><circle cx="15" cy="11.5" r=".72" fill="currentColor"/><circle cx="17.7" cy="9.4" r=".72" fill="currentColor"/>',
+  classic:'<path d="M12 2.2c-3 2.2-6 3.4-9 3.8v6q0 6.2 9 10 9-3.8 9-10V6c-3-.4-6-1.6-9-3.8Z"/><path d="M12 16c0-5 1.2-7.6 5.2-8-.2 4-1.5 6-5.2 6m0 0q0-4-5-4.5Q7.2 14 12 14Z"/>',
+  arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  ext:'<path d="M5 19 18 6M6 6h12v12"/>',
+  back:'<path d="M20 12H4m6-6-6 6 6 6"/>'
+ };
+ const mark=(key,n=18,cls='')=>`<svg aria-hidden="true" class="${cls}" width="${n}" height="${n}" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${n>25?1.5:1.8}" fill="none">${marks[key]}</svg>`;
+ const scenes=[
+  ['pool',t('物理实验室','Physics lab'),t('和苗老师打一局台球','Play pool with Mr. Miao')],
+  ['clubs',t('校园游园会','School fair'),t('挑一款课间小游戏','Pick a mini-game')],
+  ['classic',t('晚自习保卫战','Study hall rescue'),t('引开主任，给全班找回氧气','Distract the dean and restore the oxygen')]
+ ];
+ const spot=scenes.find(r=>r[0]===mode);
+ const dest=campusURL+(spot?'#'+spot[0]:'');
+ const external=`<a class="q-pop" target="_blank" rel="noopener noreferrer" href="${dest}">${t('新窗口打开','Open in new tab')}${mark('ext',17)}</a>`;
+ if(mode==='qhfz'||spot){
+  const title=spot?spot[1]:game;
+  return `<section class="q-player" aria-label="${title}">
+    <div class="q-bar"><a href="#games">${mark('back')}${menuItems().games}</a>
+    <strong>${title}</strong>${external}
+    <button type="button" id="q-full" aria-label="${t('全屏游戏','Full screen')}" hidden>${icon('expand',18)}<span>${t('全屏','Full screen')}</span></button></div>
+    <div class="q-screen">
+     <iframe title="${game} · QHFZ" allow="fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>
+     <div role="status" class="q-loading">${t('正在进入校园…','Opening campus…')}</div>
+    </div>
+   </section>`
+ }
+ return `<article class="wrap q-campus">
+  <h1>${menuItems().games}</h1>
+  <section class="q-cover" aria-labelledby="q-name">
+   <img src="qhfz-campus.webp" alt="" width="1672" height="941" fetchpriority="high">
+   <div class="q-info">
+    <div class="q-label">QHFZ <i></i><span>${t('校园漫游','Campus game')}</span></div>
+    <h2 id="q-name">${game}</h2>
+    <p>${t('放学铃响了。校园里藏着六架纸飞机，<br>每一架都捎着一句留言。','The bell has rung. Six paper planes are tucked away around campus, each carrying a message.')}</p>
+    <a class="q-start" href="#games/qhfz">${icon('play',17)}${t('进入校园','Enter campus')}</a>
+   </div>
+  </section>
+  <div class="q-tips">
+   <div class="q-keys">${[['WASD',t('移动','Move')],['E',t('互动','Interact')],['M',t('地图','Map')],['B',t('手记','Journal')]].map(([k,v])=>`<span><kbd>${k}</kbd>${v}</span>`).join('')}</div>
+   <div class="q-tap">${t('点地点自动寻路，拖动地面行走。','Tap a destination or drag to walk.')}</div>
+   ${external}
+  </div>
+  <section class="q-games" aria-label="${t('直达游戏场景','Jump to a scene')}">
+    ${scenes.map(([k,title,desc])=>`<a href="#games/${k}">${mark(k,36,'q-mark')}<div><strong>${title}${mark('arrow',16,'q-ahead')}</strong><small>${desc}</small></div></a>`).join('')}
+  </section>
+  <details class="q-save"><summary>${t('如何继续之前的存档？','How do I resume a saved game?')}</summary>
+   <p>${t('网页内和新窗口的存档可能分开保存。之前在原版玩过，请用同一浏览器点击「新窗口打开」。要转移漫游进度，可以在游戏的「手记」里导出存档，再到另一处导入。','Embedded and standalone saves may be separate. If you played the original, choose “Open in new tab” in the same browser. Transfer your roaming progress by exporting it from the in-game journal (手记), then importing it in the other window.')}</p>
+  </details>
+ </article>`
+}
+function mountCampus(){
+ const player=main.querySelector('.q-player');
+ if(!player)return;
+ const frame=player.querySelector('iframe'),loading=player.querySelector('.q-loading'),btn=player.querySelector('#q-full'),link=player.querySelector('.q-pop');
+ document.title=player.getAttribute('aria-label')+' · '+menuItems().games+' · Cheng Miao';
+ const slow=setTimeout(()=>{if(loading.isConnected)loading.textContent=t('加载较慢，可点上方「新窗口打开」。','Slow connection? Try “Open in new tab” above.')},12000);
+ frame.onload=()=>{clearTimeout(slow);loading.hidden=true;frame.focus({preventScroll:true})};
+ frame.src=link.href;
+ if(frame.requestFullscreen&&document.fullscreenEnabled){
+  btn.hidden=false;
+  btn.onclick=async()=>{try{await frame.requestFullscreen();frame.focus({preventScroll:true})}catch{btn.hidden=true;link.focus()}};
+ }
+}
+
 function home(){
  const copy=t('复制邮箱地址','Copy email address');
  return `<section class="hero"><div class="profile wrap">
@@ -2613,7 +2784,7 @@ function render(mode='route'){
  if(gr){rememberGr();grPrevious=gr.id}
  else if(!inGR){grPrevious='';grFilter='';grExpanded=[]}
  const catalogs={teaching:schoolSubjects,general:generalSubjects,core:coreSubjects,research:highEnergy};
- const routes={home,math,papers,notes:()=>note(id),lab:()=>virtualLab.html(id),blog,wishes};
+ const routes={home,math,papers,notes:()=>note(id),lab:()=>virtualLab.html(id),games:()=>campusGame(id),blog,wishes};
  const catalog=Object.hasOwn(catalogs,key)?catalogs[key]():null;
  const name=catalog||Object.hasOwn(routes,key)?key:'home';
  document.documentElement.lang=en?'en':'zh-CN';
@@ -2633,6 +2804,7 @@ function render(mode='route'){
  if(name==='home')document.getElementById('copy').onclick=copyEmail;
  if(mode==='route'){main.focus({preventScroll:true});window.scrollTo(0,0)}
  if(name==='lab')virtualLab.mount(id);
+ if(name==='games')mountCampus();
  if(inGR&&!gr)restoreGr();
  if(inCourse){
   if(mode==='route')document.getElementById('m20').focus({preventScroll:true});
