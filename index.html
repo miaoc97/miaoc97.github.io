@@ -1255,6 +1255,83 @@ body:has(.hj-dialog[open]){overflow:hidden}
 @media(min-width:1201px){
  .head:lang(en) #links{flex:1;gap:.55rem;justify-content:space-between}
 }
+/* Short games and their expanded boards */
+.q-minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1.3rem,2vw,2rem);margin-bottom:clamp(1.7rem,2.6vw,2.55rem)}
+.q-minis a{display:flex;align-items:center;gap:clamp(.8rem,1.3vw,1.35rem);border-radius:9px;min-width:0}
+.q-thumb{width:clamp(82px,8.6vw,124px);aspect-ratio:4/3;overflow:hidden;border-radius:9px}
+.q-minis strong{display:flex;align-items:center;gap:.48rem;font:650 clamp(1.22rem,1.57vw,1.55rem)/1.42 var(--serif);color:var(--deep);overflow-wrap:anywhere}
+.q-minis small{display:block;color:var(--sub);margin-top:.35rem;font-size:clamp(.88rem,1vw,.98rem);line-height:1.55}
+.q-minis a:hover strong,.q-minis a:focus-visible strong{color:var(--teal);text-decoration:underline}
+.q-minis a:hover .q-ahead{transform:translateX(4px)}
+.q-minis a:lang(en) strong{font-size:clamp(1.08rem,1.45vw,1.4rem)}
+.q-mini-page{max-width:940px;padding-bottom:clamp(2rem,4vw,4rem)}
+.q-switch,.q-choices,.q-return{display:flex;align-items:center}
+.q-switch{gap:clamp(2rem,4.2vw,4.2rem);border-bottom:1px solid var(--rule);margin:1.1rem auto clamp(1rem,3vw,2rem)}
+.q-return{gap:.42rem;min-height:44px;white-space:nowrap}
+.q-return:hover{text-decoration:underline}
+.q-choices{gap:clamp(1.7rem,3.2vw,3.2rem)}
+.q-choices>*{font-weight:500;color:var(--sub);padding:1rem 0 .88rem;border-bottom:2px solid transparent}
+.q-choices a{font-size:1.07rem;line-height:1.48}
+.q-choices h1,.q-choices a:hover{color:var(--teal);border-bottom-color:var(--teal)}
+.q-choices h1,.q-choices h1:lang(en){font:650 1.1rem/1.44 var(--serif)}
+.q-deck{display:flex;flex-direction:column;flex:1;min-width:0}
+.q-stage{container-type:inline-size;background:linear-gradient(120deg,#f0f7f6,#f8fbfa);border:1px solid #d6e5e3;border-radius:14px;padding:clamp(1rem,2.55vw,2rem);margin:auto}
+.q-stage .hp-game-head,.q-stage .hp-game-pager,.q-stage .hp-game-head h3{display:none}
+.q-stage[data-mini=billiards] .hp-game-head{display:flex;margin:0 0 1rem}
+.q-stage .hp-game-score{width:100%;justify-content:space-between}
+.q-stage .hbill-score,.q-stage .hmine-left{font-size:1.08rem}
+.q-stage .hbill canvas{width:100%;border-radius:15px}
+.q-stage .hbill-shoot{font-size:1rem;min-height:44px;padding:0 1.8rem;border-radius:8px}
+.q-stage .hbill-tip,.q-stage .hmine-info{font-size:1rem}
+.q-stage .hbill-restart,.q-stage .hmine-reset{width:40px;height:40px}
+.q-stage[data-mini=minesweeper]{max-width:700px}
+.q-stage .hmine{width:100%;gap:1rem}
+.q-stage .hmine-grid{aspect-ratio:10/7}
+.q-stage .hmine-grid button{font-size:clamp(.92rem,4.7cqw,1.62rem);border-width:clamp(1px,.36cqw,2.25px)}
+.q-stage .hmine-grid svg{width:65%;height:65%}
+.q-stage .hmine-mode button{min-height:36px;min-width:4.1rem;font-size:1rem}
+.q-stage .hj-place .hj-game{gap:clamp(1rem,4vw,3rem)}
+.q-stage .hj-place .hj-board{width:min(60%,max(320px,57dvh),506px)}
+.q-stage .hj-place .hj-info{font-size:1.02rem;line-height:1.8}
+.q-stage .hj-place .hj-info strong{font:650 1.45rem/1.5 var(--serif)}
+.q-stage .hj-place .hj-actions button{min-height:42px}
+@media(max-width:970px){
+ .q-minis{gap:1rem}
+ .q-thumb{width:72px}
+ .q-minis small{font-size:.86rem}
+ .q-minis a:lang(en) strong{font-size:1rem}
+}
+@media(max-width:800px){
+ .q-minis{grid-template-columns:1fr;gap:0;margin-top:-.45rem;margin-bottom:1.3rem}
+ .q-minis a{gap:1rem;position:relative;padding:.72rem 1.5rem .72rem 0;border-radius:0}
+ .q-minis a+a{border-top:1px solid var(--rule)}
+ .q-thumb{width:clamp(76px,20vw,96px)}
+ .q-minis .q-ahead{position:absolute;right:.25rem;top:calc(50% - 8px);color:var(--teal)}
+ .q-minis strong,.q-minis a:lang(en) strong{font-size:1.2rem}
+ .q-minis small{margin-top:.22rem;font-size:.91rem}
+}
+@media(max-width:650px){
+ .q-switch{display:block;margin-top:.55rem}
+ .q-choices{justify-content:space-around;gap:.54rem}
+ .q-choices>*,.q-choices h1,.q-choices a,.q-choices h1:lang(en){font-size:1rem;text-align:center;padding:.55rem 0 .68rem}
+ .q-choices:lang(en)>*{font-size:clamp(.8rem,3.6vw,.98rem)}
+ .q-return{font-size:.94rem}
+ .q-stage{padding:.88rem;border-radius:11px}
+ .q-stage .hbill canvas{border-radius:8px}
+ .q-stage .hbill-tip,.q-stage .hmine-info{font-size:.88rem}
+ .q-stage .hbill-shoot{padding:0 1.2rem}
+ .q-stage .hmine-mode button{font-size:.9rem;min-width:3.05rem}
+}
+@container(max-width:625px){
+ .q-stage .hj-place .hj-game{flex-direction:column;gap:.8rem}
+ .q-stage .hj-place .hj-board{width:min(100%,415px)}
+ .q-stage .hj-place .hj-info{max-width:27rem;text-align:center;font-size:.92rem;line-height:1.58}
+ .q-stage .hj-place .hj-info strong{font-size:1.1rem}
+ .q-stage .hj-place .hj-last{display:inline;margin-left:.45rem}
+ .q-stage .hj-place .hj-actions{justify-content:center}
+ .q-stage .hj-place .hj-rule{margin:.42rem 0 .75rem}
+}
+
 .q-campus{padding:clamp(1.8rem,3.5vw,3.55rem) 0 2.8rem;margin:auto}
 .q-campus h1{margin:0 0 clamp(1rem,1.8vw,1.55rem);color:var(--deep);font-size:clamp(1.9rem,3.05vw,3.3rem);line-height:1.35}
 .q-cover{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;background:#183638;color:#fff;display:flex;align-items:flex-end;padding:clamp(2rem,4.1vw,4.6rem);min-height:clamp(400px,38vw,595px)}
@@ -2488,6 +2565,62 @@ function notesList(selection){
   <a href="#notes/${key}" class="note">${miniArt(key)}<div><h3>${notes[key].title}</h3><p>${notes[key].desc}</p></div></a>`).join('')}</div>`;
 }
 // Load the self-contained game from this site only when a player opens it.
+// The first game is separate from the opponent in campus.html#pool.
+function miniGames(){
+ return [
+  {id:'billiards',title:t('课间台球','Mini pool'),hint:t('三颗彩球，几杆清台？','Pocket all three balls')},
+  {id:'minesweeper',title:t('扫雷','Minesweeper'),hint:t('看数字，排除 10 颗雷','Find all 10 mines')},
+  {id:'jieqi',title:t('揭棋','Reveal chess'),hint:t('暗子开局，与电脑对弈','Play against the computer')}
+ ];
+}
+function miniCover(id){
+ let art='';
+ if(id==='billiards'){
+  const ball=(x,y,r,c,n)=>`<g transform="translate(${x} ${y})">
+   <circle cx="1" cy="3" r="${r}" fill="#0c4144" opacity=".34"/><circle r="${r}" fill="${c}"/>
+   <circle r="${r}" fill="url(#q-gloss)"/>${n?`<circle r="6" fill="#fffdf6"/><text text-anchor="middle" y="3.6" font-family="Georgia,serif" font-size="11" font-weight="bold" fill="#243534">${n}</text>`:''}
+   <ellipse cx="-4" cy="-6" rx="3.4" ry="1.7" transform="rotate(-16)" fill="white" opacity=".65"/></g>`;
+  art=`<defs>
+   <radialGradient id="q-felt"><stop stop-color="#4caa94"/><stop offset="1" stop-color="#24786d"/></radialGradient>
+   <radialGradient id="q-gloss" cx=".33" cy=".24" r=".77"><stop stop-color="white" stop-opacity=".3"/><stop offset=".6" stop-opacity="0"/><stop offset="1" stop-color="#1b323c" stop-opacity=".28"/></radialGradient>
+   </defs><path fill="url(#q-felt)" d="M0 0h120v90H0z"/>
+   <path d="M0 6h114v84" stroke="#134e4d" stroke-width="12" fill="none"/><path d="M0 11h108v79" stroke="#68b8a5" stroke-width="2" fill="none"/>
+   <circle cx="109" cy="11" r="9" fill="#103636"/>
+   <path d="M-4 89 33 65" stroke="#f5d19a" stroke-width="5"/><path d="M30 67l3-2" stroke="#fff9e9" stroke-width="5"/>
+   <path d="M46 57 105 14" stroke="#d8f5e8" stroke-dasharray="3 3" stroke-width="1.6"/>
+   ${ball(28,30,11,'#3179c4',2)}${ball(46,56,12,'#fffcf5','')}${ball(79,33,13,'#e65d35',3)}${ball(90,68,12,'#ffc64f',1)}`;
+ }else if(id==='minesweeper'){
+  art='<path fill="#e4f2f0" d="M0 0h120v90H0z"/>';
+  const rows=[' 1??',' 1F?',' 12?'];
+  rows.forEach((row,y)=>Array.from(row).forEach((c,x)=>{
+   const fill=c==='?'?'#85c4b9':c==='F'?'#ffe5bc':'#f5fbfa';
+   art+=`<g transform="translate(${x*30+15} ${y*30+15})"><rect x="-13.6" y="-13.6" width="27.2" height="27.2" rx="4" fill="${fill}"/>
+   ${c==='?'?'<path d="M-11 10h22" stroke="#67aa9f" stroke-width="3" stroke-linecap="round"/>':c==='F'?'<path d="M-5-9V9M-10 9H1" stroke="#1b5459" stroke-linecap="round" stroke-width="2.5"/><path d="M-4-10 10-4-4 2Z" fill="#d85831"/>':`<text font-size="18" font-family="Arial,sans-serif" font-weight="700" fill="${c==='2'?'#2a885c':'#2a6889'}" text-anchor="middle" y="6">${c}</text>`}</g>`;
+  }));
+ }else{
+  const piece=(x,y,c,label)=>`<g transform="translate(${x} ${y})"><circle cy="2" r="16" fill="#855723" opacity=".5"/>
+   <circle r="16" fill="${label?'#fff3cf':c}" stroke="${c}" stroke-width="1.3"/><circle r="13.3" fill="none" stroke="${label?c:'#83b5a5'}" stroke-width="1.1"/>
+   <text y="7" font-weight="bold" font-size="21" font-family="var(--serif)" fill="${c}" text-anchor="middle">${label}</text></g>`;
+  art=`<path d="M0 0h120v90H0z" fill="#f9e7bf"/><path d="M20 0v90M60 0v90M100 0v90M0 25h120M0 65h120M35 0l85 85M0 85 85 0" fill="none" stroke="#bb945a" stroke-width="1.2"/>
+    ${piece(20,25,'#225a59','')}${piece(60,25,'#265352','將')}${piece(100,65,'#b5482c','車')}`;
+ }
+ return `<svg class="q-thumb" aria-hidden="true" viewBox="0 0 120 90">${art}</svg>`;
+}
+function miniShelf(games,mark){
+ return `<section class="q-minis" aria-label="${t('课间小游戏','Mini-games')}">
+  ${games.map(g=>`<a href="#games/${g.id}">${miniCover(g.id)}<span><strong>${g.title}${mark('arrow',17,'q-ahead')}</strong><small>${g.hint}</small></span></a>`).join('')}
+ </section>`;
+}
+function miniPage(games,index,mark){
+ return `<article class="wrap q-mini-page">
+  <div class="q-switch">
+    <a class="q-return" href="#games">${mark('back')}${menuItems().games}</a>
+    <div class="q-choices">${games.map((g,i)=>i===index?`<h1 aria-current="page">${g.title}</h1>`:`<a href="#games/${g.id}">${g.title}</a>`).join('')}</div>
+  </div>
+  <div class="q-stage" data-mini="${games[index].id}" data-pos="${index}"></div>
+ </article>`;
+}
+
 const campusURL='./campus.html';
 function campusGame(mode){
  if(mode==='classic')mode='story'; // Keep older bookmarks working.
@@ -2501,6 +2634,8 @@ function campusGame(mode){
   back:'<path d="M20 12H4m6-6-6 6 6 6"/>'
  };
  const mark=(key,n=18,cls='')=>`<svg aria-hidden="true" class="${cls}" width="${n}" height="${n}" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${n>25?1.5:1.8}" fill="none">${marks[key]}</svg>`;
+ const games=miniGames(),index=games.findIndex(g=>g.id===mode);
+ if(index>=0)return miniPage(games,index,mark);
  const scenes=[
   ['story',t('借我一分钟','One Minute on Air'),t('编排放学电台的最后一分钟','Plan the final minute on air')],
   ['pool',t('物理实验室','Physics lab'),t('和苗老师打一局台球','Play pool with Teacher Miao')],
@@ -2536,6 +2671,7 @@ function campusGame(mode){
   </g></svg>`);
  return `<article class="wrap q-campus">
   <h1>${menuItems().games}</h1>
+  ${miniShelf(games,mark)}
   <section class="q-cover" aria-labelledby="q-name">
    <img src="qhfz-campus.webp" alt="" width="1672" height="941" fetchpriority="high">
    <img src="data:image/svg+xml;charset=utf-8,${signs}" alt="" width="1672" height="941">
@@ -2560,6 +2696,12 @@ function campusGame(mode){
  </article>`
 }
 function mountCampus(){
+ const stage=main.querySelector('.q-stage');
+ if(stage){
+  homeCleanup.push(mountHomeGames(stage,Number(stage.dataset.pos)));
+  document.title=main.querySelector('.q-choices h1').textContent+' · '+menuItems().games+' · Cheng Miao';
+  return;
+ }
  const player=main.querySelector('.q-player');
  if(!player)return;
  const frame=player.querySelector('iframe'),loading=player.querySelector('.q-loading'),btn=player.querySelector('#q-full'),link=player.querySelector('.q-pop');
@@ -3108,7 +3250,7 @@ function mountHomeChess(root){
    if(dlg.open)dlg.close();
    else{dlg.append(body);dlg.showModal();caption();zoom.focus({preventScroll:true})}
  };
- dlg.onclose=()=>{wrap.append(body);caption();zoom.focus({preventScroll:true})};
+ dlg.onclose=()=>{wrap.append(body);caption();if(zoom.isConnected&&active)zoom.focus({preventScroll:true})};
  dlg.onclick=e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}};
  caption();paint();
  return on=>{active=on;schedule()};
@@ -3125,16 +3267,34 @@ function homeGamesHTML(){
   <div class="hp-game-view" hidden></div>
   <div class="hp-game-view" hidden></div>`
 }
-function mountHomeGames(root){
+// Reuse the live game boards between the home carousel and the large views.
+let gameSession;
+function mountHomeGames(root,start){
+ if(gameSession&&gameSession.english!==en){
+  gameSession.dispose();
+  gameSession=null;
+ }
+ if(!gameSession){
+  const node=document.createElement('div');
+  node.className='q-deck';
+  node.innerHTML=homeGamesHTML();
+  gameSession={node,english:en,...bindGameDeck(node)};
+ }
+ const session=gameSession;
+ root.replaceChildren(session.node);
+ session.select(start);
+ return session.suspend;
+}
+function bindGameDeck(root){
  const title=root.querySelector('.hp-game-head h3'),tools=root.querySelector('.hp-game-score');
  const views=[...root.querySelectorAll('.hp-game-view')];
  const poolHead=root.querySelector('.hbill-head');
  tools.append(poolHead.querySelector('.hbill-score'),poolHead.querySelector('.hbill-restart'));
  poolHead.remove();
  const stopPool=mountHomeBilliards(root);
- const names=[t('课间台球','Mini pool'),t('扫雷','Minesweeper'),t('揭棋','Reveal chess')];
+ const names=miniGames().map(g=>g.title);
  let index=0,stopMines,showChess;
- function select(n){
+ function select(n=index){
    index=(n+views.length)%views.length;
    if(index===1&&!views[1].firstChild){
     views[1].innerHTML=homeMinesHTML();stopMines=mountHomeMines(views[1]);
@@ -3149,7 +3309,13 @@ function mountHomeGames(root){
    views.forEach((el,i)=>{el.hidden=i!==index});
  }
  for(const btn of root.querySelectorAll('[data-game-step]'))btn.onclick=()=>select(index+Number(btn.dataset.gameStep));
- return ()=>{stopPool();if(stopMines)stopMines();if(showChess)showChess(false)};
+ function suspend(){
+  if(showChess)showChess(false);
+  const dlg=root.querySelector('.hj-dialog[open]');
+  if(dlg)dlg.close();
+  root.remove();
+ }
+ return {select,suspend,dispose(){suspend();stopPool();if(stopMines)stopMines()}};
 }
 
 function homeBilliardsHTML(){
@@ -3558,7 +3724,7 @@ function homePreviews(){
  const rows=[
   ['teaching',icon('book',26),t('全部讲义','All lessons'),homeLessonHTML],
   ['lab',icon('flask',26),t('全部实验','All labs'),HomePendulum.html],
-  ['games',pad,t('更多游戏','All games'),homeGamesHTML],
+  ['games',pad,t('更多游戏','All games'),()=>''],
   ['wishes',ripple,t('进入许愿池','Open board'),homeWishesHTML]
  ];
  const sections=rows.filter(([id])=>!nav||nav.querySelector('a[href="#'+id+'"]')).map(([id,mark,link,content])=>
