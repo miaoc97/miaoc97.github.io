@@ -1021,7 +1021,9 @@ main:has(> .hero){min-height:0}
 .hp-body .labfooter{grid-template-columns:repeat(3,minmax(0,1fr))}
 .hp-body .labfooter .readout:nth-child(2){justify-self:center}
 .hp-body .labfooter .readout:last-child{justify-self:end}
-.hp-body .hp-well .hp-list{margin-top:.35rem;max-height:10.5rem;min-height:3.3rem;overflow:auto;scrollbar-width:thin}
+.hp-body .hp-well .hp-list{margin-top:.35rem;max-height:28rem;min-height:3.3rem;overflow:auto;scrollbar-width:thin}
+@media(max-width:870px){.hp-body .hp-well .hp-list{max-height:clamp(20rem,54svh,28rem)}}
+@media(min-width:871px){.home-previews [data-preview=games] .hp-body{flex:0 0 auto;min-height:clamp(29.8rem,27.8rem + 3.2vw,30.6rem)}}
 .hp-body .hp-list .wp-status:not(:empty){padding:.66rem 0 .56rem;text-align:left;font-size:.9rem}
 .hp-body .hp-well .wp-form{margin-top:.64rem}
 .hp-body .hp-well .wp-caption{margin-top:.45rem}
@@ -1062,7 +1064,7 @@ main:has(> .hero){min-height:0}
 .hp-well .wp-send p{margin:0;line-height:1.65;font-size:.86rem}
 .hp-well .wp-send button{min-height:40px;padding:.53rem 1.05rem}
 .hp-well .wp-status:not(:empty){padding-block:2.4rem;background:none;font-size:.95rem}
-.hp-well .hp-list{overflow:auto;max-height:224px;margin-top:.6rem;border-top:1px solid var(--rule)}
+.hp-well .hp-list{border-top:1px solid var(--rule)}
 .hp-well .wp-refresh,.hp-well .wp-more{font-size:.9rem}
 .hp-well .wp-entries article{padding:.7rem .3rem .88rem 0;gap:.4rem .6rem}
 .hp-well .wp-entries p{line-height:1.65}
