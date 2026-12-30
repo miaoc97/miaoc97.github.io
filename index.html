@@ -787,6 +787,46 @@ body:has(.hs-drawer[open]),body:has(.hs-desk .m-light[open]){overflow:hidden}
  .hs-desk{display:block;width:100%}
  .hs-desk .hs-slot,.hs-desk .hs-strip,.hs-desk .m-pager,.hs-desk .m-jump{display:none!important}
 }
+/* Per-lesson outline */
+.hs-scroll .hs-unit{min-width:0}
+.hs-scroll .hs-unit-bar{display:flex;align-items:stretch;position:relative;border-radius:5px;min-height:40px}
+.hs-scroll .hs-unit-bar>a{min-width:0;flex:1;padding-right:.05rem}
+.hs-scroll .hs-unit-bar .m-row{grid-template-columns:2.3rem minmax(0,1fr);gap:.3rem}
+.hs-scroll .hs-unit-bar:has(>a[aria-current]){background:var(--tint);box-shadow:inset 3px 0 var(--teal)}
+.hs-scroll .hs-unit-bar>a[aria-current]{background:transparent;box-shadow:none}
+.hs-scroll .hs-unit-bar:hover:not(:has([aria-current])){background:#f2f7f6}
+.hs-scroll .hs-branch{flex:0 0 34px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:#537674;border-radius:5px}
+.hs-scroll .hs-branch:focus-visible{outline-offset:-2px}
+.hs-scroll .hs-branch:hover{color:var(--teal);background:#176d6810}
+.hs-scroll .hs-branch svg{width:16px;height:16px}
+.hs-scroll .hs-branch[aria-expanded=true] svg{transform:rotate(180deg)}
+.hs-scroll .hs-points{margin:.36rem 0 .5rem 1.28rem;border-left:1px solid #dce8e5;padding:0 0 .1rem .57rem}
+.hs-scroll .hs-kind-name{font-size:.78rem;font-weight:600;color:var(--teal);letter-spacing:.07em;line-height:1.6;padding:.24rem .46rem .16rem}
+.hs-scroll .hs-examples .hs-kind-name{color:#a74f2e}
+.hs-scroll .hs-kind+.hs-kind{margin-top:.38rem}
+.hs-scroll .hs-point{display:grid;grid-template-columns:2.08rem minmax(0,1fr);gap:.24rem;padding:.4rem .45rem;line-height:1.55;align-items:baseline;font-size:.876rem;color:#364c50;overflow-wrap:anywhere;min-height:34px}
+.hs-scroll .hs-point-num{font-size:.78rem;color:#607b7a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hs-scroll .hs-examples .hs-point-num{color:#a55634}
+.hs-scroll .hs-point:hover{color:var(--teal)}
+.hs-scroll .hs-point[aria-current=location]{color:#085d58;font-weight:600;background:#e8f4f1;box-shadow:none}
+.hs-scroll .hs-point[aria-current=location] .hs-point-num{color:inherit}
+.hs-scroll .hs-examples .hs-point[aria-current=location]{color:#974323;background:#fdf2eb}
+.hs-desk #m20 .m-entry.hs-target{scroll-margin-top:.22rem}
+.hs-desk #m20 .hs-target>summary{background:#eff7f5;box-shadow:inset 3px 0 var(--teal);padding-left:.9rem;padding-right:.7rem}
+.hs-desk #m20 #m-examples .hs-target>summary{background:#fdf5ee;box-shadow:inset 3px 0 #c26338}
+.hs-desk #m20 .hs-target>summary:focus{outline-offset:-2px}
+.hs-desk #m20 .hs-target>summary:focus:not(:focus-visible){outline:none}
+@media(max-width:1020px){
+ .hs-scroll .hs-points{margin-left:.86rem;padding-left:.42rem}
+ .hs-scroll .hs-point{padding-inline:.32rem;grid-template-columns:1.95rem 1fr}
+ .hs-scroll .hs-unit-bar .m-row{padding-left:.55rem;grid-template-columns:2rem minmax(0,1fr)}
+}
+@media(max-width:820px){
+ .hs-scroll .hs-point{min-height:42px;font-size:.925rem;padding-block:.57rem}
+ .hs-scroll .hs-branch{flex-basis:42px}
+ .hs-scroll .hs-points{margin-left:1rem;padding-left:.5rem}
+ .hs-scroll .hs-point-num{font-size:.8rem}
+}
 
 </style>
 <!-- Font license
@@ -1878,9 +1918,9 @@ const schoolCourse=(()=>{
  const moved={"mechanics/8":"8","mechanics/16":"16","mechanics/b2-04":"b2-04","mechanics/b2-28":"b2-28","mechanics/x1-04":"x1-04","mechanics/x1-21":"x1-21","electromagnetism/b3-14":"b3-14","electromagnetism/b3-16":"b3-16","electromagnetism/b3-20":"b3-20","thermal/x3-02":"x3-02","optics/x1-33":"x1-33"};
  function canonical(){
   const old=location.hash.slice(1).split('/');
-  if(old[0]!=='teaching'||old.length!==3)return;
-  const key=old.slice(1).join('/');
-  if(Object.hasOwn(moved,key))history.replaceState(history.state,'','#teaching/experiments/'+moved[key]);
+  if(old[0]!=='teaching'||old.length<3||old.length>4)return;
+  const key=old.slice(1,3).join('/');
+  if(Object.hasOwn(moved,key))history.replaceState(history.state,'','#teaching/experiments/'+moved[key]+(old[3]?'/'+old[3]:''));
  }
  function lesson(subject,part){return part && Object.hasOwn(pages,part) && pages[part].subject===subject ? pages[part] : null}
  let lastPack='',cached=null,controller=null,desk=null;
@@ -1890,8 +1930,8 @@ const schoolCourse=(()=>{
  const closeIcon=symbol('<path d="M6 6l12 12M18 6L6 18"/>');
  const searchIcon=symbol('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>');
  function remember(active){
-  if(controller)controller.abort();
-  controller=null;
+  if(window.history&&'scrollRestoration' in history&&(active||desk))history.scrollRestoration=active?'manual':'auto';
+  if(!active||desk?.subject!==active){controller?.abort();controller=null}
   if(desk&&desk.popup.open)desk.dismiss();
   if(!active||desk?.subject!==active)desk=null;
  }
@@ -1939,15 +1979,77 @@ const schoolCourse=(()=>{
   const byHash=new Map(links.map(a=>[a.hash,a]));
   const clean=s=>s.toLowerCase().replace(/\s+/g,'');
   const words=links.map(a=>clean(a.textContent+' '+a.dataset.match));
-  let selected=null,filterSaved=null,scrollTop=0;
+  // The visible counters follow the book. Targets follow the original resource keys.
+  const sourceTemplate=document.createElement('template');
+  const node=(tag,cls,txt)=>{
+   const el=document.createElement(tag);
+   el.className=cls;
+   if(txt!==undefined)el.textContent=txt;
+   return el;
+  };
+  const units=new Map();
+  const matching=new Map();
+  for(const [index,link] of links.entries()){
+   const slug=link.hash.split('/').pop(),page=pages[slug];
+   const unit=node('div','hs-unit'),bar=node('div','hs-unit-bar');
+   const expander=node('button','hs-branch'),tree=node('div','hs-points');
+   tree.id='hs-points-'+index;
+   tree.setAttribute('role','group');
+   tree.setAttribute('aria-label',page.title+'的目录');
+   expander.type='button';
+   expander.setAttribute('aria-controls',tree.id);
+   expander.innerHTML=symbol('<path d="m7 10 5 5 5-5"/>');
+   link.replaceWith(unit);
+   unit.append(bar,tree);
+   bar.append(link,expander);
+   const expand=open=>{
+    tree.hidden=!open;
+    expander.setAttribute('aria-expanded',String(open));
+    const tip=(open?'收起':'展开')+'《'+page.title+'》目录';
+    expander.setAttribute('aria-label',tip);
+    expander.title=tip;
+   };
+   expand(false);
+   expander.onclick=()=>expand(tree.hidden);
+   sourceTemplate.innerHTML=page.html;
+   const points=[],sections=[];
+   for(const group of sourceTemplate.content.querySelectorAll('#m-concepts,#m-examples')){
+    const isExample=group.id==='m-examples';
+    const kind=isExample?'例题':slug==='math'?'数学工具':subject==='experiments'?'实验知识点':'知识点';
+    const block=node('div','hs-kind'+(isExample?' hs-examples':''));
+    block.append(node('div','hs-kind-name',kind));
+    for(const row of group.querySelectorAll('.m-entry')){
+     const key=row.querySelector('[data-part]').dataset.part;
+     const num=row.querySelector('.m-count').textContent.trim();
+     const name=row.querySelector('.m-label').textContent.trim();
+     const a=node('a','hs-point');
+     a.href=link.hash+'/'+key;
+     a.dataset.key=key;
+     a.append(node('span','hs-point-num',num),node('span','hs-point-text',name));
+     a.setAttribute('aria-label',(isExample?'':kind+' ')+num+' '+name);
+     a.title=name;
+     block.append(a);
+     points.push(a);
+     matching.set(a,clean(kind+' '+num+' '+name));
+    }
+    if(block.childElementCount>1){tree.append(block);sections.push(block)}
+   }
+   units.set(link,{unit,tree,expand,points,sections});
+  }
+  sourceTemplate.innerHTML='';
+  let selected=null,point=null,filterSaved=null,scrollTop=0,firstResult=null,targetRow=null;
+  function visibleLink(){
+   return point&&!point.hidden&&!point.closest('.hs-points').hidden?point:selected;
+  }
   function updateFold(){
    fold.hidden=groups.length<2||!!clean(find.value);
    const expanded=groups.every(ch=>ch.open);
-   fold.textContent=expanded?'全部收起':'全部展开';
-   fold.setAttribute('aria-label',expanded?'收起所有章节':'展开所有章节');
+   const kind=subject==='experiments'?'分组':'各章';
+   fold.textContent=(expanded?'收起':'展开')+kind;
+   fold.setAttribute('aria-label',fold.textContent);
   }
   function reveal(link){
-   if(!link||link.hidden||!scroller.clientHeight)return;
+   if(!link||link.hidden||!scroller.clientHeight||!link.getClientRects().length)return;
    const frame=scroller.getBoundingClientRect(),pos=link.getBoundingClientRect();
    if(pos.top<frame.top||pos.bottom>frame.bottom){
     scroller.scrollTop+=pos.top-frame.top-Math.max(0,(frame.height-pos.height)*.35);
@@ -1955,11 +2057,33 @@ const schoolCourse=(()=>{
   }
   function filter(){
    const term=clean(find.value);
-   if(term&&!filterSaved)filterSaved={open:groups.map(c=>c.open),scroll:scroller.scrollTop};
+   if(term&&!filterSaved)filterSaved={
+    open:groups.map(c=>c.open),scroll:scroller.scrollTop,
+    units:links.map(l=>!units.get(l).tree.hidden)
+   };
    let count=0;
-   links.forEach((a,i)=>{a.hidden=!words[i].includes(term);if(!a.hidden)count++});
+   firstResult=null;
+   links.forEach((a,i)=>{
+    const {unit,tree,expand,points,sections}=units.get(a);
+    let hit=null;
+    for(const p of points){
+     p.hidden=!!term&&!matching.get(p).includes(term);
+     if(!p.hidden){hit=hit||p;count++}
+    }
+    const parentMatch=words[i].includes(term);
+    unit.hidden=a.hidden=!hit&&!parentMatch;
+    if(!hit&&parentMatch){
+     for(const p of points)p.hidden=false;
+     count++;
+    }
+    for(const block of sections)block.hidden=!block.querySelector('a:not([hidden])');
+    if(term){
+     expand(!!hit);
+     if(!firstResult&&!a.hidden)firstResult=hit||a;
+    }else if(filterSaved)expand(filterSaved.units[i]||a===selected);
+   });
    groups.forEach((ch,i)=>{
-    ch.hidden=!ch.querySelector('a:not([hidden])');
+    ch.hidden=!ch.querySelector('.hs-unit:not([hidden])');
     if(term)ch.open=!ch.hidden;
     else if(filterSaved)ch.open=filterSaved.open[i]||ch.contains(selected);
    });
@@ -1968,13 +2092,13 @@ const schoolCourse=(()=>{
    empty.hidden=count!==0;
    updateFold();
    if(term)scroller.scrollTop=0;
-   else if(filterSaved){scroller.scrollTop=filterSaved.scroll;filterSaved=null;reveal(selected)}
+   else if(filterSaved){scroller.scrollTop=filterSaved.scroll;filterSaved=null;reveal(visibleLink())}
   }
   find.oninput=filter;
   find.onkeydown=e=>{
    if(e.isComposing)return;
    if(e.key==='Enter'&&clean(find.value)){
-    const link=links.find(a=>!a.hidden);
+    const link=firstResult;
     if(link){e.preventDefault();link.click()}
    }else if(e.key==='Escape'&&find.value){
     e.preventDefault();e.stopPropagation();find.value='';filter();
@@ -1986,7 +2110,7 @@ const schoolCourse=(()=>{
    const open=groups.some(c=>!c.open);
    for(const ch of groups)ch.open=open;
    updateFold();
-   if(open)reveal(selected);
+   if(open)reveal(visibleLink());
   };
   function dismiss(){
    if(!popup.contains(side))return;
@@ -2006,8 +2130,10 @@ const schoolCourse=(()=>{
    if(selected&&!selected.hidden){
     const group=selected.closest('details');
     if(group)group.open=true;
-    selected.focus({preventScroll:true});
-    reveal(selected);
+    if(point&&!point.hidden)units.get(selected).expand(true);
+    const focus=visibleLink();
+    focus.focus({preventScroll:true});
+    reveal(focus);
    }else find.focus({preventScroll:true});
   }
   opener.onclick=openDirectory;
@@ -2018,7 +2144,12 @@ const schoolCourse=(()=>{
    const a=e.target.closest('a');
    if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
    if(a.hash===location.hash){
-    e.preventDefault();dismiss();host.focus({preventScroll:true});window.scrollTo(0,0);
+    e.preventDefault();dismiss();
+    if(a.classList.contains('hs-point'))land();
+    else{
+     if(a===selected)units.get(selected).expand(true);
+     host.focus({preventScroll:true});window.scrollTo(0,0);
+    }
    }
   });
   host.addEventListener('click',e=>{
@@ -2030,12 +2161,22 @@ const schoolCourse=(()=>{
     openDirectory();
    }
   });
-  function select(part){
+  function select(part,key){
    const link=byHash.get(currentBase+'/'+part)||scroller.querySelector('.m-row');
-   if(selected)selected.removeAttribute('aria-current');
+   const changed=selected!==link;
+   if(selected){
+    selected.removeAttribute('aria-current');
+    if(changed&&!filterSaved)units.get(selected).expand(false);
+   }
+   if(point)point.removeAttribute('aria-current');
+   if(targetRow)targetRow.classList.remove('hs-target');
    selected=link;
+   const unit=units.get(link);
+   point=unit.points.find(p=>p.dataset.key===key)||null;
    selected.setAttribute('aria-current','page');
-   if(selected.hidden){find.value='';filter()}
+   if(point)point.setAttribute('aria-current','location');
+   if(selected.hidden||point?.hidden){find.value='';filter()}
+   unit.expand(true);
    for(const ch of groups){
     const active=ch.contains(selected);
     ch.classList.toggle('is-active',active);
@@ -2044,18 +2185,35 @@ const schoolCourse=(()=>{
    updateFold();
    const slug=selected.hash.split('/').pop();
    const page=pages[slug];
-   $('.hs-current').textContent=labels[subject]+' · '+page.title;
-   host.innerHTML=page.html;
-   for(const row of host.querySelectorAll('.m-entry'))row.open=true;
-   const back=host.querySelector('.m-pager a[href="'+currentBase+'"]');
-   if(back)back.textContent='查看'+heading;
-   reveal(selected);
+   const detail=point?(point.dataset.key.startsWith('example')?point.firstElementChild.textContent+' ':'')+point.title:'';
+   $('.hs-current').textContent=labels[subject]+' · '+(detail||page.title);
+   if(detail)document.title=detail+' · '+document.title;
+   if(changed){
+    if(controller)controller.abort();
+    controller=null;
+    host.innerHTML=page.html;
+    for(const row of host.querySelectorAll('.m-entry'))row.open=true;
+    const back=host.querySelector('.m-pager a[href="'+currentBase+'"]');
+    if(back)back.textContent='查看'+heading;
+   }
+   targetRow=point?host.querySelector('[data-part="'+point.dataset.key+'"]').closest('.m-entry'):null;
+   if(targetRow){
+    targetRow.classList.add('hs-target');
+    targetRow.open=true;
+   }
+   reveal(visibleLink());
   }
-  return {subject,host,select,popup,dismiss,openDirectory};
+  function land(){
+   if(!targetRow||!host.isConnected||!host.querySelector('.m-state').hidden)return;
+   targetRow.open=true;
+   targetRow.querySelector('summary').focus({preventScroll:true});
+   targetRow.scrollIntoView({block:'start',behavior:'instant'});
+  }
+  return {subject,host,select,popup,dismiss,openDirectory,land};
  }
  function show(root,subject,part,labels,mode){
   if(!desk||!desk.host.isConnected||desk.subject!==subject||mode==='language')desk=createDesk(root,subject,labels);
-  desk.select(part);
+  desk.select(part,location.hash.split('/')[3]);
  }
  if(narrow.addEventListener)narrow.addEventListener('change',()=>{if(desk&&!narrow.matches)desk.dismiss()});
  function mount(mode){
@@ -2065,6 +2223,8 @@ const schoolCourse=(()=>{
 
   const source=$('.m-read');
   if(!source)return;
+  if(source.dataset.bound){desk.land();return}
+  source.dataset.bound='true';
   const lessonID=source.dataset.lesson;
   const list=all('.m-entry'),toggle=$('.m-toggle');
   const update=()=>{toggle.textContent=list.every(x=>x.open)?'全部收起':'全部展开'};
@@ -2144,6 +2304,7 @@ const schoolCourse=(()=>{
     });
     parts.forEach((part,i)=>part.replaceChildren(figures[i]));
     message.hidden=true;
+    if(desk?.host===host)desk.land();
    }catch(error){
     if(!host.isConnected||request!==controller)return;
     message.textContent='讲义暂时没有加载成功。';
@@ -2276,11 +2437,11 @@ function render(mode='route'){
  if(name==='wishes')mountPool(document.getElementById('main'),poolBase,en);
  if(name==='home')document.getElementById('copy').onclick=copyEmail;
  Pendulum.mount();
- if(mode==='route'){main.focus({preventScroll:true});window.scrollTo(0,0)}
+ if(mode==='route'){main.focus({preventScroll:true});if(!inCourse||!at||!document.querySelector('#m20 .hs-target')||!document.querySelector('#m20 .m-state').hidden)window.scrollTo(0,0)}
  if(inGR&&!gr)restoreGr();
  if(inCourse){
-  schoolCourse.mount(mode);
   if(mode==='route')document.getElementById('m20').focus({preventScroll:true});
+  schoolCourse.mount(mode);
  }
  if(mode==='language')document.getElementById('language').focus({preventScroll:true});
 }
