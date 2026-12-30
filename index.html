@@ -1043,7 +1043,7 @@ body:has(.q-player) #header,body:has(.q-player)>footer{display:none}
 
 /* Lecture notes */
 .gp-wrap{width:min(91%,1320px);margin:0 auto}
-.gp-route,.gp-back,.gp-tabs,.gp-open,.gp-stamp,.gp-side-title,.gp-find,.gp-path,.gp-top,.gp-appx-src{display:flex;align-items:center}
+.gp-route,.gp-back,.gp-tabs,.gp-open,.gp-side-title,.gp-find,.gp-path,.gp-top,.gp-appx-src{display:flex;align-items:center}
 .gp-route{gap:clamp(1.45rem,3.5vw,3.5rem);border-bottom:1px solid var(--rule);font-size:.98rem;min-height:62px}
 .gp-back{gap:.36rem;white-space:nowrap;color:var(--teal)}
 .gp-tabs{gap:clamp(1rem,2.6vw,2.8rem);flex-wrap:wrap}
@@ -1053,8 +1053,7 @@ body:has(.q-player) #header,body:has(.q-player)>footer{display:none}
 .gp-grid{display:grid;grid-template-columns:clamp(265px,23.5vw,325px) minmax(0,1fr);gap:clamp(2rem,4.85vw,5rem);padding-bottom:3rem}
 .gp-slot{min-width:0;border-inline-end:1px solid var(--rule)}
 .gp-side{position:sticky;top:0;display:flex;flex-direction:column;min-height:0;max-height:calc(100dvh - 1rem);padding:1.9rem 1.22rem 1rem 0}
-.gp-stamp{color:var(--teal);gap:.52rem;font-size:.92rem;letter-spacing:.04em}
-.gp-side-title{margin:.47rem 0 1.15rem;justify-content:space-between;gap:.5rem}
+.gp-side-title{margin:0 0 1.15rem;justify-content:space-between;gap:.5rem}
 .gp-side-title strong{font:700 1.65rem/1.32 var(--serif);color:var(--deep)}
 .gp-side-title small{font-size:.86rem;color:var(--sub);white-space:nowrap}
 .gp-find{padding:0 .7rem;height:41px;gap:.62rem;color:#627e7d;background:#f6f9f8;border:1px solid var(--rule);border-radius:7px}
@@ -1138,7 +1137,7 @@ body:has(.gp-wrap dialog[open]){overflow:hidden}
 .gp-drawer{width:min(90vw,370px);max-width:none;max-height:none;height:100dvh;margin:0;overflow:hidden}
 .gp-drawer[open]{display:flex;flex-direction:column}
 .gp-drawer .gp-side{padding:.9rem 1.12rem 1rem;position:static;flex:1;max-height:none}
-.gp-drawer .gp-side-title{margin:.35rem 0 .7rem}
+.gp-drawer .gp-side-title{margin:0 0 .7rem}
 .gp-zoom{border-radius:9px;max-width:96vw;max-height:95dvh;margin:auto}
 .gp-zoom>div:last-child{max-height:calc(95dvh - 60px);overflow:auto}
 .gp-zoom img{display:block;max-width:94vw;max-height:calc(95dvh - 60px);width:auto;height:auto;object-fit:contain}
@@ -1169,23 +1168,19 @@ body:has(.gp-wrap dialog[open]){overflow:hidden}
  .gp-route,.gp-slot,.gp-pager{display:none}.gp-grid{display:block}.gp-page,.gp-wrap{width:100%}.gp-flow{overflow:visible}.gp-equation,.gp-fig{break-inside:avoid}
 }
 
-.gp-side-title{margin:.36rem 0 .8rem;flex-wrap:wrap;gap:.12rem .5rem}
+.gp-side-title{margin:0 0 .8rem;flex-wrap:wrap;gap:.12rem .5rem}
 .gp-side-title strong{font-size:1.46rem}
 .gp-side-title small{font-size:.8rem}
-.gp-stamp{font-size:.85rem}
 .gp-tree{margin-top:.15rem;scroll-padding-block:1.6rem}
 .gp-tools{display:flex;gap:.25rem;align-items:center;justify-content:space-between;padding:.55rem 0 .3rem;font-size:.8rem;color:var(--teal)}
 .gp-tools button{padding:.3rem 0;min-height:31px;line-height:1.5}
 .gp-tools button:hover{text-decoration:underline;text-underline-offset:4px}
-.gp-part{color:#637d78;font-size:.78rem;font-weight:500;letter-spacing:.06em;margin:1rem .3rem .35rem;display:flex;align-items:center;gap:.7rem}
-.gp-part:after{content:"";height:1px;flex:1;background:var(--rule)}
-.gp-part:first-child{margin-top:.35rem}
 .gp-tree .gp-d0>button{padding:.55rem .35rem}
 .gp-tree .gp-link{padding:.45rem .5rem;gap:.5rem}
 .gp-extra span{font-size:.78rem}
 @media(max-width:1100px){.gp-tools{font-size:.76rem}.gp-tree button{gap:.42rem}.gp-group{margin-left:.48rem}}
-@media(max-width:850px){.gp-tools button{min-height:38px}.gp-tools{font-size:.85rem}.gp-side-title{margin:.2rem 0 .4rem}}
-@media(max-height:620px){.gp-drawer .gp-stamp,.gp-extra span{display:none}.gp-drawer .gp-side-title{margin:.2rem 0}.gp-tools{padding:.2rem 0}}
+@media(max-width:850px){.gp-tools button{min-height:38px}.gp-tools{font-size:.85rem}.gp-side-title{margin:0 0 .4rem}}
+@media(max-height:620px){.gp-extra span{display:none}.gp-drawer .gp-side-title{margin:0 0 .2rem}.gp-tools{padding:.2rem 0}}
 
 .gp-body .gp-table .gp-inline{max-width:none;overflow:visible;margin:0}
 .gp-body .gp-table .gp-inline .katex{padding:0}
@@ -1214,7 +1209,7 @@ body:has(.gp-wrap dialog[open]){overflow:hidden}
 .gp-page h1 span{display:inline-block;white-space:nowrap;font-size:.68em}
 .gp-match small{overflow-wrap:anywhere}
 @media(max-width:850px){.gp-drawer .gp-side{min-width:0}.gp-tree .gp-link{font-size:.94rem}}
-@media(max-height:450px){.gp-side .gp-stamp,.gp-side .gp-extra,.gp-side-title{display:none}.gp-side{padding-top:.3rem}.gp-tree{scroll-padding:0}}
+@media(max-height:450px){.gp-side .gp-extra,.gp-side-title{display:none}.gp-side{padding-top:.3rem}.gp-tree{scroll-padding:0}}
 
 </style>
 <!-- Font license
@@ -1644,7 +1639,6 @@ const gpReader=(()=>{
    <aside class="gp-slot" aria-label="${t('章节目录','Contents')}">
     <div class="gp-side">
      <div class="gp-side-main">
-      <div class="gp-stamp">${icon('book',17)}${book()}</div>
       <div class="gp-side-title"><strong>${title}</strong><small>${t(unit.chapters+' 章 · '+unit.points+' 条',unit.chapters+' ch · '+unit.points+' items')}</small></div>
       <label class="gp-find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle r="7.5" cx="10" cy="10"/><path d="m16 16 5 5"/></svg><input type="search" aria-label="${t('搜索知识点和例题','Search contents')}" placeholder="${t('搜索知识点和例题','Search contents')}"></label>
       <div class="gp-tools"><button class="gp-locate" type="button">${t('定位当前条目','Locate')}</button><button class="gp-toggle" type="button"></button></div>
@@ -1731,7 +1725,7 @@ const gpReader=(()=>{
    if(q){
     const words=q.split(/\s+/),results=d.all.filter(n=>words.every(w=>n.terms.includes(w)));
     tree.innerHTML=results.map(n=>`<div class="gp-match"><small>${[...n.parents,kind(n.kind)].map(txt).join(' / ')}</small>${leaf(n)}</div>`).join('')||`<p>${t('没有匹配的条目','No matching items')}</p>`;
-   }else tree.innerHTML=d.tree.map(c=>(c.group?`<div class="gp-part">${txt(c.group)}</div>`:'')+row(c)).join('');
+   }else tree.innerHTML=d.tree.map(c=>row(c)).join('');
   }
   function all(){state.filter=input.value='';state.scroll=0}
   toggle.onclick=()=>{
