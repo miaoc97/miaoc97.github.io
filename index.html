@@ -522,6 +522,12 @@ body:has(.gr-viewer[open]){overflow:hidden}
  .head:lang(en) .language:before{margin-right:.5rem}
 }
 
+.wp-reply{grid-column:1/-1;min-width:0;background:var(--soft);border-inline-start:3px solid var(--teal);border-radius:0 .45rem .45rem 0;padding:.88rem 1.1rem;margin:.35rem 0 0;overflow-wrap:anywhere}
+.wp-reply>div{display:flex;align-items:baseline;gap:.2rem 1rem;flex-wrap:wrap;justify-content:space-between}
+.wp-reply strong{font-size:.94rem;color:var(--teal)}
+.wp-reply p,.admin .wp-reply p{margin:.35rem 0 0;line-height:1.88;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:480px){.wp-reply{padding:.75rem .85rem}.wp-reply time{font-size:.8rem}}
+
 </style>
 <!-- Font license
 Files: *
@@ -1544,6 +1550,22 @@ function mountPool(root,base='',english=false){
     content.textContent=entry.message;
     date.textContent=new Date(entry.featured).toLocaleDateString(english?'en-GB':'zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'short',day:'numeric'});
     article.append(title,date,content);
+    if(typeof entry.reply==='string' && entry.reply.trim()){
+     const block=document.createElement('div'),line=document.createElement('div');
+     const author=document.createElement('strong'),text=document.createElement('p');
+     block.className='wp-reply';
+     author.textContent=l('苗乘回复','Cheng Miao replied');
+     line.append(author);
+     if(Number.isFinite(entry.repliedAt)){
+      const when=document.createElement('time'),sent=new Date(entry.repliedAt);
+      when.dateTime=sent.toISOString();
+      when.textContent=sent.toLocaleDateString(english?'en-GB':'zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'short',day:'numeric'});
+      line.append(when);
+     }
+     text.textContent=entry.reply;
+     block.append(line,text);
+     article.append(block);
+    }
     list.append(article);
    }
    more.hidden=!data.more;
