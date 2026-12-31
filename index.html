@@ -874,8 +874,6 @@ body:has(.hs-drawer[open]),body:has(.hs-desk .m-light[open]){overflow:hidden}
 .hs-scroll .hs-branch[aria-current]{background:var(--tint);box-shadow:inset 3px 0 var(--teal);color:#075c57;font-weight:600}
 .hs-scroll .hs-branch[aria-current] .m-n{color:var(--teal)}
 .hs-scroll .hs-points{margin:.36rem 0 .5rem 1.28rem;border-left:1px solid #dce8e5;padding:0 0 .1rem .57rem}
-.hs-scroll .hs-kind-name{font-size:.78rem;font-weight:600;color:var(--teal);letter-spacing:.07em;line-height:1.6;padding:.24rem .46rem .16rem}
-.hs-scroll .hs-examples .hs-kind-name{color:#a74f2e}
 .hs-scroll .hs-kind+.hs-kind{margin-top:.38rem}
 .hs-scroll .hs-point{display:grid;grid-template-columns:2.08rem minmax(0,1fr);gap:.24rem;padding:.4rem .45rem;line-height:1.55;align-items:baseline;font-size:.876rem;color:#364c50;overflow-wrap:anywhere;min-height:34px}
 .hs-scroll .hs-point-num{font-size:.78rem;color:#607b7a;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1618,8 +1616,6 @@ body:has(.gp-wrap dialog[open]){overflow:hidden}
 .gp-tree .gp-link span:last-child,.gp-tree button span:nth-child(2),.gp-pager a span{text-wrap:balance}
 .gp-tree .gp-d1>button{font-weight:500;padding:.46rem .38rem;gap:.54rem}
 .gp-d1>.gp-group{padding:0 0 .52rem .38rem;margin-left:.5rem}
-.gp-kind{display:flex;align-items:center;gap:.65rem;font-size:.78rem;letter-spacing:.06em;color:#547674;font-weight:500;padding:.5rem .48rem .29rem}
-.gp-kind:after{content:"";background:var(--rule);height:1px;flex:1}
 .gp-tree .gp-link{line-height:1.65;gap:.56rem;color:#364c50}
 .gp-tree .gp-link span:first-child{font-variant-numeric:tabular-nums lining-nums;min-width:1.24rem}
 .gp-tree .gp-link[aria-current]{background:var(--tint,#e7f3f0);box-shadow:inset 3px 0 var(--teal);color:#075c57}
@@ -2601,11 +2597,8 @@ const gpReader=(()=>{
   const follow=()=>groups.filter(active).forEach(c=>state.open.add(c));
   follow();
   const kind=k=>k==='例题'?t('例题','Examples'):t('知识点','Concepts');
-  const leaf=n=>`<a class="gp-link" href="#${route}/${n.code}" ${item.code===n.code?'aria-current="location"':''}><span>${txt(n.index)}</span><span>${txt(n.title)}</span></a>`;
-  const entries=nodes=>['知识点','例题'].map(k=>{
-   const leaves=nodes.filter(n=>n.kind===k);
-   return leaves.length?`<div class="gp-kind" role="heading" aria-level="3">${kind(k)}</div>${leaves.map(leaf).join('')}`:'';
-  }).join('');
+  const leaf=n=>`<a class="gp-link" href="#${route}/${n.code}" aria-label="${txt(kind(n.kind)+' '+n.index+' '+n.title)}" ${item.code===n.code?'aria-current="location"':''}><span>${txt(n.index)}</span><span>${txt(n.title)}</span></a>`;
+  const entries=nodes=>['知识点','例题'].flatMap(k=>nodes.filter(n=>n.kind===k)).map(leaf).join('');
   const row=(n,depth=0)=>{
    const on=state.open.has(n.code);
    const contents=(depth===1||n.children[0]?.body)?entries(n.children):n.children.map(c=>row(c,depth+1)).join('');
@@ -4854,7 +4847,6 @@ const schoolCourse=(()=>{
     const isExample=group.id==='m-examples';
     const kind=isExample?'例题':slug==='math'?'数学工具':subject==='experiments'?'实验知识点':'知识点';
     const block=node('div','hs-kind'+(isExample?' hs-examples':''));
-    block.append(node('div','hs-kind-name',kind));
     for(const row of group.querySelectorAll('.m-entry')){
      const key=row.querySelector('[data-part]').dataset.part;
      const num=row.querySelector('.m-count').textContent.trim();
@@ -4869,7 +4861,7 @@ const schoolCourse=(()=>{
      points.push(a);
      matching.set(a,clean(kind+' '+num+' '+name));
     }
-    if(block.childElementCount>1){tree.append(block);sections.push(block)}
+    if(block.childElementCount){tree.append(block);sections.push(block)}
    }
    units.set(expander,{unit,tree,expand,points,sections});
   }
