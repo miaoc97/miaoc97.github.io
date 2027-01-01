@@ -6137,16 +6137,17 @@ const readingEditor=(()=>{
   const [iv,bytes]=JSON.parse(s);
   return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(iv)},k,new Uint8Array(bytes)))
  }
- async function unlock(secret,owner){
+ async function unlock(secret,owner,persistent){
+  const box=persistent?'mc.reader.wrap.v1':tabVault;
   const v=version;
   try{
    const temp=await aes(await derive(secret,tabVault));
-   const bytes=owner?await derive(owner,vault):await unwrap(temp,sessionStorage.getItem(tabVault));
+   const bytes=owner?await derive(owner,vault):await unwrap(temp,(persistent?localStorage:sessionStorage).getItem(box));
    const k=await aes(bytes);
    if(owner){
     const sealed=await wrap(temp,bytes);
     if(v!==version)return;
-    try{sessionStorage.setItem(tabVault,sealed)}catch{}
+    try{(persistent?localStorage:sessionStorage).setItem(box,sealed)}catch{}
    }
    if(v!==version)return;
    deviceKey=k;
@@ -6654,8 +6655,20 @@ const study=(()=>{
  }
  const tabKey='mc.reader.session.v1';
  let pendingTools=null,restoring=false;
- function readSession(){try{return sessionStorage.getItem(tabKey)||''}catch{return ''}}
- function remember(value){try{if(value)sessionStorage.setItem(tabKey,value);else sessionStorage.removeItem(tabKey)}catch{}}
+ const deviceId='mc.reader.device.v1',wrapped='mc.reader.wrap.v1';
+ let onDevice=false;
+ function deviceSession(){try{return localStorage.getItem(deviceId)||''}catch{return ''}}
+ function readSession(){try{return deviceSession()||sessionStorage.getItem(tabKey)||''}catch{return deviceSession()}}
+ function remember(value,persistent=false){
+  onDevice=false;
+  try{sessionStorage.removeItem(tabKey)}catch{}
+  if(!value){try{localStorage.removeItem(deviceId);localStorage.removeItem(wrapped)}catch{}return}
+  if(persistent){
+   try{localStorage.setItem(deviceId,value);onDevice=true;return}
+   catch{alert('浏览器禁止保存登录信息，当前仅在此页面有效。');return}
+  }
+  try{sessionStorage.setItem(tabKey,value)}catch{}
+ }
  async function rpc(pass,id=null,value=null,bulk=null,action=bulk?'batch':'point'){
   if(!key){
    const c=(await request('./wishes.json',{mode:'same-origin'})).inbox;
@@ -6665,12 +6678,12 @@ const study=(()=>{
   const result=await request(endpoint+'/rest/v1/rpc/reader_session',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({p_action:action,p_key:pass,p_point:id,p_done:value,...bulk}),keepalive:action==='logout'});
   if(result?.error==='unauthorized')throw Error('denied');
   if(!result?.items||typeof result.items!=='object'||Array.isArray(result.items))throw Error();
-  return bulk||action==='login'?result:result.items;
+  return bulk||action==='login'||action.startsWith('device_')?result:result.items;
  }
  function leave(reason='',suspend=false){
   const old=code||readSession();
   restoring=false;
-  if(!suspend){remember('');if(old)rpc(old,null,null,null,'logout').catch(()=>{})}
+  if(!suspend){if(!deviceSession()||deviceSession()===old)remember('');if(old)rpc(old,null,null,null,'logout').catch(()=>{})}
   readingEditor.logout(suspend);epoch++;undo=null;code='';done={};busy=false;msg=reason;items=[];pageNo=0;focusKey='';
   for(const k of Object.keys(f))f[k]='';
   document.querySelectorAll('.study-tools').forEach(n=>n.remove());
@@ -6855,7 +6868,7 @@ const study=(()=>{
   const root=active();if(!root)return;
   if(restoring){root.replaceChildren(el('p','study-status','正在恢复站主登录…'));return}
   if(!code){
-   root.innerHTML='<form class="study-login"><h2>站主登录</h2><p>使用许愿池站主管理码。当前标签页内登录有效期为 12 小时，刷新后自动恢复。</p><input required type="password" aria-label="站主管理码" placeholder="站主管理码" autocomplete="current-password"><button>进入学习进度</button><p class="study-status" role="status"></p></form>';
+   root.innerHTML='<form class="study-login"><h2>站主登录</h2><p>使用许愿池站主管理码登录。</p><input required type="password" aria-label="站主管理码" placeholder="站主管理码" autocomplete="current-password"><label style="display:flex;align-items:center;gap:.45rem;margin-top:.9rem"><input type="checkbox" data-device checked style="width:auto;min-height:0;margin:0;accent-color:var(--teal)">在此设备保持登录</label><p>连续 90 天未访问后过期。共用设备请取消勾选，仅当前标签页有效（12 小时）。</p><button>进入学习进度</button><p class="study-status" role="status"></p></form>';
    const form=root.querySelector('form'),input=form.querySelector('input'),notice=form.querySelector('p[role]');
    notice.textContent=msg;
    form.onsubmit=async e=>{
@@ -6864,9 +6877,10 @@ const study=(()=>{
     if(!/^[0-9a-f]{64}$/.test(pass)){notice.textContent='请输入完整的站主管理码。';return}
     const token=++epoch;busy=true;form.querySelector('button').disabled=true;notice.textContent='正在验证…';
     try{
-     const result=await rpc(pass,null,null,null,'login');
+     const persist=form.querySelector('[data-device]').checked;
+     const result=await rpc(pass,null,null,null,persist?'device_login':'login');
      if(!/^[0-9a-f]{64}$/.test(result.session||''))throw Error();
-     await activate(result.session,result.items,token,pass);
+     await activate(result.session,result.items,token,pass,persist?result.unlock:null);
     }catch(e){
      if(token!==epoch)return;
      busy=false;form.querySelector('button').disabled=false;notice.textContent=e.message==='denied'?'管理码不正确或已失效。':'暂时无法连接，请稍后重试。';
@@ -6880,7 +6894,9 @@ const study=(()=>{
   mapBtn.onclick=()=>{chartOpen=!chartOpen;mapBtn.textContent=chartOpen?'收起图表':'展开图表';list()};
   root.querySelector('[data-reset]').onclick=()=>{for(const k of Object.keys(f))f[k]='';pageNo=0;focusKey='';chartOpen=true;mount()};
   root.querySelector('[data-sync]').onclick=()=>sync();
-  root.querySelector('[data-out]').onclick=()=>leave();
+  const exit=root.querySelector('[data-out]');
+  if(onDevice)exit.textContent='退出此设备';
+  exit.onclick=()=>leave();
   for(const field of root.querySelectorAll('[name]')){
    field.value=f[field.name];
    field.oninput=()=>{f[field.name]=field.value;pageNo=0;focusKey='';
@@ -6892,13 +6908,13 @@ const study=(()=>{
   cascade();list();
   if(focusKey)requestAnimationFrame(()=>{const a=[...root.querySelectorAll('.study-item a')].find(a=>a.hash===focusKey);a?.scrollIntoView({block:'center'})});
  }
- async function activate(secret,next,token,owner){
+ async function activate(secret,next,token,owner,unlock=null){
   const [catalog]=await Promise.all([request('./study-map.json?v=edb97b34cb07',{mode:'same-origin'}),readingEditor.ready]);
   if(token!==epoch)return;
   if(!Array.isArray(catalog)||!catalog.length)throw Error();
   for(const a of catalog)a[4]=readingEditor.name(a[2],a[4]);
-  await readingEditor.unlock(secret,owner);if(token!==epoch)return;
-  code=secret;remember(secret);done=next;items=catalog;msg='已同步';busy=false;restoring=false;
+  await readingEditor.unlock(unlock||secret,owner,!!unlock);if(token!==epoch)return;
+  code=secret;remember(secret,!!unlock);done=next;items=catalog;msg='已同步';busy=false;restoring=false;
   if(active())mount();else pendingTools?.();
  }
  async function resume(){
@@ -6906,7 +6922,13 @@ const study=(()=>{
   if(!pass||busy||code||restoring)return;
   const token=++epoch;restoring=true;busy=true;
   if(active())mount();
-  try{await activate(pass,await rpc(pass),token)}
+  try{
+   if(pass===deviceSession()){
+    const r=await rpc(pass,null,null,null,'device_resume');
+    if(!r.unlock)throw Error();
+    await activate(pass,r.items,token,null,r.unlock)
+   }else await activate(pass,await rpc(pass),token)
+  }
   catch(e){
    if(token!==epoch)return;
    restoring=false;busy=false;
@@ -6917,6 +6939,11 @@ const study=(()=>{
  }
  window.addEventListener('pagehide',()=>leave('',true));
  window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
+ window.addEventListener('storage',e=>{
+  if(e.key!==deviceId&&e.key!==null)return;
+  if(code||restoring)leave('',true);
+  if(deviceSession())resume()
+ });
  window.addEventListener('online',resume);
  queueMicrotask(resume);
  window.addEventListener('focus',()=>{if(code)sync()});
