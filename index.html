@@ -2091,6 +2091,13 @@ License: SIL-1.1
 }
 </style>
 <style>.re-dialog form [hidden]{display:none!important}.re-dialog form small{display:block;color:var(--sub);margin:.5em 0}.re-dialog [data-known]{margin:1em 0;color:var(--teal)}.re-dialog [data-known] button{font-size:.85rem;padding:.25em .5em}</style>
+<style>
+.study-tools .publish-note{order:6;flex:1 0 100%;background:var(--soft);padding:.7rem .85rem;border-radius:8px;font-size:.9rem;overflow-wrap:anywhere}
+.publish-note a{text-decoration:underline}
+.re-dialog .re-actions [data-failure]{flex-basis:100%;color:#953b24;background:#fff1ea;padding:.5rem;border-radius:6px;overflow:auto;max-height:20vh}
+.re-dialog form [data-review]{overflow-wrap:anywhere}
+.re-dialog [type=submit]{margin:.5rem 0}
+</style>
 </head>
 <body>
  <header id="header"></header>
@@ -5752,7 +5759,7 @@ const schoolCourse=(()=>{
   return {subject,identity:scope+'/'+subject,host,select,popup,dismiss,openDirectory};
  }
  function show(root,subject,part,labels,mode,scope){
-  if(!desk||!desk.host.isConnected||desk.identity!==scope+'/'+subject||mode==='language')desk=createDesk(root,subject,labels,scope);
+  if(!desk||!desk.host.isConnected||desk.identity!==scope+'/'+subject||mode==='language'||mode==='published')desk=createDesk(root,subject,labels,scope);
   desk.select(part,location.hash.split('/')[3]);
  }
  if(narrow.addEventListener)narrow.addEventListener('change',()=>{if(desk&&!narrow.matches)desk.dismiss()});
@@ -6116,7 +6123,7 @@ const readingEditor=(()=>{
  const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
  let db={},ok=false,session='',dialog,version=0;
  const limit=ms=>typeof AbortSignal.timeout==='function'?AbortSignal.timeout(ms):undefined;
- const ready=fetch('./'+file,{cache:'no-store',signal:limit(9000)}).then(r=>r.ok?r.json():Promise.reject()).then(x=>{db=x;ok=true}).catch(()=>{});
+ const ready=fetch('./'+file+'?v='+Math.floor(Date.now()/30000),{cache:'no-store',signal:limit(9000)}).then(r=>r.ok?r.json():Promise.reject()).then(x=>{db=x;ok=true}).catch(()=>{});
  const key=id=>'miao:reading:1:'+id;
  const current=id=>db[id]?.[0];
  const name=(id,t)=>current(id)?.title||t;
@@ -6285,10 +6292,41 @@ const readingEditor=(()=>{
   }
   return {source,render,blocks}
  }
+ const revisions=new Map();
+ function receipt(id,entry,commit,status){
+  const result={stamp:entry.stamp,commit,info:status+'已提交，正在等待公开页面更新。当前显示本次修订。'};
+  revisions.set(id,result);
+  const poll=async n=>{
+   if(revisions.get(id)!==result)return;
+   try{
+    const response=await fetch('./'+file+'?check='+Date.now(),{cache:'no-store',signal:limit(12000)});
+    const online=response.ok&&(await response.json())[id]?.[0];
+    if(online?.stamp===entry.stamp){
+     try{if(JSON.parse(localStorage.getItem(key(id)))?.pending===entry.stamp)localStorage.removeItem(key(id))}catch{}
+     result.info='公开页面已更新。';showReceipt(id);return
+    }
+   }catch{}
+   if(n<20)setTimeout(()=>poll(n+1),12000);
+   else{result.info='GitHub 已接收，尚未确认公开页面更新。请查看部署状态。';showReceipt(id)}
+  };
+  setTimeout(()=>poll(0),6000)
+ }
+ function showReceipt(id){
+  const status=revisions.get(id);
+  const row=Array.from(document.querySelectorAll('.study-tools')).find(r=>r.querySelector('.study-toggle')?.dataset.id===id);
+  if(!row||!status)return;
+  let box=row.querySelector('.publish-note');
+  if(!box){box=el('div');box.className='publish-note';box.role='status';row.append(box)}
+  const link=el('a','提交 '+status.commit.slice(0,7));
+  link.href='https://github.com/miaoc97/miaoc97.github.io/commit/'+status.commit;
+  const builds=el('a','部署状态');builds.href='https://github.com/miaoc97/miaoc97.github.io/actions';
+  for(const a of [link,builds]){a.target='_blank';a.rel='noopener noreferrer'}
+  box.replaceChildren(status.info+' ',link,' · ',builds)
+ }
  async function api(token,params,sha){
   const r=await fetch(sha?endpoint.split('/contents/')[0]+'/git/blobs/'+sha:endpoint+(params?'':'?ref=main'),{method:params?'PUT':'GET',headers:{Authorization:'Bearer '+token,Accept:params?'application/vnd.github+json':'application/vnd.github.object+json','Content-Type':'application/json'},body:params?JSON.stringify(params):undefined,credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:limit(30000)});
   if(r.status===401&&token===session)clearToken();
-  if(!r.ok)throw Error([409,422].includes(r.status)?'版本有变化，请刷新后核对草稿。':r.status===401||r.status===403?'请检查令牌和仓库 Contents 读写权限。':'GitHub 请求失败（'+r.status+'）');
+  if(!r.ok)throw Error(({401:'GitHub 令牌无效或已过期，请重新输入。',403:'GitHub 拒绝访问，请检查令牌对本仓库的 Contents 读写权限或请求限额。',404:'未能访问修订文件，请检查令牌的仓库授权。',409:'版本已变化，请刷新后核对草稿。',422:'GitHub 未接受此次提交，请检查文件版本和仓库规则。'})[r.status]||'GitHub 请求失败（'+r.status+'）');
   return r.json()
  }
  async function publish(id,entry,token,v,changed,persist){
@@ -6302,7 +6340,8 @@ const readingEditor=(()=>{
   let raw='';const bytes=new TextEncoder().encode(JSON.stringify(fresh));
   for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));
   if(v!==version||!dialog?.open)return;
-  await api(token,{message:'在线修订 '+id,branch:'main',sha:meta.sha,content:btoa(raw)});
+  const write=await api(token,{message:'在线修订 '+id,branch:'main',sha:meta.sha,content:btoa(raw)});
+  if(!/^[0-9a-f]{40}$/.test(write?.commit?.sha||''))throw Error('未收到提交编号，暂时无法确认发布。');
   if(v!==version)return;
   let status='';
   if(changed){
@@ -6316,8 +6355,14 @@ const readingEditor=(()=>{
    }
   }
   if(v!==version)return;
-  session=token;db=fresh;try{localStorage.removeItem(key(id))}catch{}dialog.close();
-  alert('已提交到 GitHub。'+status+'网页部署完成后刷新即可查看。')
+  session=token;db=fresh;
+  try{
+   const local=JSON.parse(localStorage.getItem(key(id)));
+   if(local?.body===entry.body&&local.title===entry.title)localStorage.setItem(key(id),JSON.stringify({...entry,parent:latest.stamp,pending:latest.stamp,commit:write.commit.sha}))
+  }catch{}
+  dialog.close();
+  receipt(id,latest,write.commit.sha,status);
+  try{render('published')}catch{alert('已提交 '+write.commit.sha.slice(0,7)+'，请在部署完成后刷新页面。')}
  }
  const parser=(()=>{
   const module={exports:{}},exports=module.exports;
@@ -6581,10 +6626,13 @@ if(__exports != exports)module.exports = exports;return module.exports}));
  function edit(id,base,codec){
   if(!ok){alert('未能读取线上修订，请刷新重试。');return}
   const v=version,win=dialog=el('dialog');win.className='re-dialog';
-  win.innerHTML='<header><strong>编辑当前条目</strong><button data-close>关闭</button></header><div class="re-scroll"><div class="re-col"><label>版本<select></select></label><label>标题<input maxlength="240"></label><label>正文 · Markdown + LaTeX<textarea spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></label><small>空行分段，**粗体**，## 小标题，$…$ 行内公式，$$…$$ 行间公式。请保留原有的 \\label 标签以便公式跳转。</small></div><div class="re-col"><strong>实时预览</strong><div class="re-preview"></div></div></div><div class="re-actions"><span role="status"></span><button data-save>保存草稿</button><button data-post>发布到 GitHub</button></div><form hidden><p>只发布当前标题和正文，所有访客可见。</p><div data-known hidden><span></span> <button type="button" data-change>更换</button> <button type="button" data-forget>忘记令牌</button></div><label data-input>GitHub 令牌 · 本仓库 Contents 读写权限<input type="password" autocomplete="off" placeholder="粘贴 GitHub 令牌"></label><label data-keep><input type="checkbox" checked style="display:inline;width:auto;margin-right:.4em">在此浏览器加密记住令牌</label><small data-tip></small><button type="button" data-cancel>取消</button> <button type="submit">确认公开发布</button></form>';
+  win.innerHTML='<header><strong>编辑当前条目</strong><button data-close>关闭</button></header><div class="re-scroll"><div class="re-col"><label>版本<select></select></label><label>标题<input maxlength="240"></label><label>正文 · Markdown + LaTeX<textarea spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></label><small>空行分段，**粗体**，## 小标题，$…$ 行内公式，$$…$$ 行间公式。请保留原有的 \\label 标签以便公式跳转。</small></div><div class="re-col"><strong>实时预览</strong><div class="re-preview"></div></div></div><div class="re-actions"><span role="status"></span><button data-save>保存草稿</button><button data-post>下一步 · 发布到 GitHub</button></div><form hidden><strong data-review></strong><p>仅提交当前条目的标题与正文。确认后将公开，部署需要一点时间。</p><div data-known hidden><span></span> <button type="button" data-change>更换</button> <button type="button" data-forget>忘记令牌</button></div><label data-input>GitHub 令牌 · 本仓库 Contents 读写权限<input type="password" autocomplete="off" placeholder="粘贴 GitHub 令牌"></label><label data-keep><input type="checkbox" checked style="display:inline;width:auto;margin-right:.4em">在此浏览器加密记住令牌</label><small data-tip></small><button type="button" data-cancel>取消</button> <button type="submit">确认公开发布</button></form>';
   const q=s=>win.querySelector(s),title=q('input'),body=q('textarea'),msg=q('[role=status]'),sel=q('select'),preview=q('.re-preview'),form=q('form'),pass=q('[type=password]');
   let dirty=false,timer,posting=false,draft;
   try{draft=JSON.parse(localStorage.getItem(key(id)))}catch{}
+  if(draft?.pending&&draft.pending===current(id)?.stamp&&!revisions.has(id)){
+   try{localStorage.removeItem(key(id))}catch{}draft=null;
+  }
   const history=[...(draft?[['本机草稿',draft]]:[]),...(db[id]||[]).map((r,i)=>[(i?'历史版本':'当前发布')+' · '+new Date(r.stamp).toLocaleString(),r]),['初始原稿',base]];
   history.forEach(([label],i)=>sel.add(new Option(label,i)));
   let selected=0;
@@ -6596,8 +6644,8 @@ if(__exports != exports)module.exports = exports;return module.exports}));
    header.classList.add('re-heading');preview.append(header,copy);typeset(preview);
    return data
   }
-  function refresh(){try{paint();msg.textContent=dirty?'尚未保存':''}catch(e){msg.textContent=e.message}}
-  function load(i){selected=i;const r=history[i][1];title.value=r.title;body.value=codec.source(r);dirty=false;refresh();if(r===draft)msg.textContent=draft.parent!==(current(id)?.stamp||'')?'线上已有更新，请切换版本核对。':'已载入本机草稿'}
+  function refresh(){delete msg.dataset.failure;try{paint();msg.textContent=dirty?'尚未保存':''}catch(e){msg.textContent=e.message}}
+  function load(i){selected=i;const r=history[i][1];title.value=r.title;body.value=codec.source(r);dirty=false;refresh();if(r===draft)msg.textContent=draft.pending?'已保留提交副本，公开页面更新前请勿重复发布。':draft.parent!==(current(id)?.stamp||'')?'线上已有更新，请切换版本核对。':'已载入本机草稿'}
   function save(){try{localStorage.setItem(key(id),JSON.stringify({...values(),parent:current(id)?.stamp||''}));dirty=false;draft=JSON.parse(localStorage.getItem(key(id)));if(history[0][0]!=='本机草稿'){history.unshift(['本机草稿',draft]);sel.replaceChildren(...history.map(([label],i)=>new Option(label,i)))}else history[0][1]=draft;sel.value='0';selected=0;msg.textContent='草稿已保存到本机';return true}catch{msg.textContent='保存失败，请检查浏览器存储空间。';return false}}
   sel.onchange=()=>{if(dirty&&!confirm('放弃尚未保存的修改？')){sel.value=selected;return}load(+sel.value)};
   title.oninput=body.oninput=()=>{dirty=true;clearTimeout(timer);timer=setTimeout(refresh,200)};
@@ -6617,20 +6665,23 @@ if(__exports != exports)module.exports = exports;return module.exports}));
   }
   q('[data-change]').onclick=()=>credentials(false);
   q('[data-forget]').onclick=()=>{if(confirm('从当前浏览器移除已保存的 GitHub 令牌？')){clearToken();credentials(false)}};
+  function warn(text){msg.textContent=text;msg.dataset.failure='yes';msg.setAttribute('role','alert');msg.scrollIntoView({block:'nearest'})}
   q('[data-post]').onclick=()=>{
    clearTimeout(timer);
-   try{paint()}catch(e){msg.textContent=e.message;return}
+   try{paint()}catch(e){const saved=save();warn('未提交。'+e.message+(saved?' 草稿已保存在本机。':' 本机保存失败，请先复制正文。'));return}
    if(draft&&selected===0&&draft.parent!==(current(id)?.stamp||'')&&!confirm('草稿基于旧版本，确认用它替换当前发布内容？'))return;
    if(!save())return;
+   delete msg.dataset.failure;msg.textContent='尚未提交，请点击下方「确认公开发布」。';
+   q('[data-review]').textContent='确认发布《'+title.value.trim()+'》';
    form.hidden=false;credentials(!!session)
   };
-  q('[data-cancel]').onclick=()=>{form.hidden=true;pass.value=''};
+  q('[data-cancel]').onclick=()=>{form.hidden=true;pass.value='';msg.textContent='本机草稿已保存，尚未提交。'};
   form.onsubmit=async e=>{
    e.preventDefault();if(posting)return;
-   const reuse=!pass.required,token=reuse?session:pass.value.trim();pass.value='';if(!token){credentials(false);return}
+   delete msg.dataset.failure;const reuse=!pass.required,token=reuse?session:pass.value.trim();pass.value='';if(!token){credentials(false);return}
    posting=true;win.querySelectorAll('button,select,input,textarea').forEach(b=>b.disabled=true);
    try{const entry=paint();if(!save())return;msg.textContent='正在核对并提交…';await publish(id,entry,token,v,!reuse,keep.checked)}
-   catch(e){msg.textContent=e.message+' 草稿已保留。';form.hidden=true}
+   catch(e){form.hidden=true;warn('未确认发布。'+(e.name==='TypeError'||e.name==='TimeoutError'?'连接 GitHub 失败，请检查网络后重试。':e.message)+' 草稿已保留。')}
    finally{posting=false;win.querySelectorAll('button,select,input,textarea').forEach(b=>b.disabled=false)}
   };
   win.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();if(!posting)save()}};
@@ -6673,7 +6724,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
   }
  }
  const plain=codec(el('div'),false);
- return {attach,ready,name,logout,unlock}
+ return {attach,ready,name,logout,unlock,showReceipt}
 })();
 
 const study=(()=>{
@@ -6773,7 +6824,7 @@ const study=(()=>{
   const status=el('small','study-status');status.role='status';
   row.append(toggle(id),...(openEditor?[btn("编辑",openEditor,"re-open")]:[]),back,status,btn('退出',()=>leave(),'study-exit'));
   const bar=el('div','learn-bulk');bar.dataset.point=id;row.append(bar);
-  title.after(row);paint();
+  title.after(row);paint();readingEditor.showReceipt(id);
  }
  function options(name,placeholder,values){
   const select=active().querySelector('[name="'+name+'"]');
