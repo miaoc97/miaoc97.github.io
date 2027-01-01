@@ -8170,7 +8170,7 @@ const visitor27=(()=>{
  }
  }
  function switchTo(next,records,courses=[]){
- document.querySelectorAll('dialog.sheet51[open]').forEach(d=>d.close());epoch51++;selection51=courses||[];subject=course=unit=chosen=filter=mapPage="";
+ document.querySelectorAll('dialog.sheet51[open]').forEach(d=>d.close());review52=request52=null;epoch51++;selection51=courses||[];subject=course=unit=chosen=filter=mapPage="";
  resetRole();
  clearTimeout(timer);hash='';flight=null;queue=[];rev=-1;account=next;data=blank();serial++;
  if(!next){read();syncText='仅保存在当前浏览器'}
@@ -8283,7 +8283,7 @@ const visitor27=(()=>{
  }
  }
  const courses51={"中学物理": {"#teaching/mechanics": "力", "#teaching/electromagnetism": "电磁", "#teaching/thermal": "热", "#teaching/optics": "光", "#teaching/modern": "近代", "#teaching/experiments": "实验"}, "中学化学": {"#chemistry/basics": "基础", "#chemistry/inorganic": "无机", "#chemistry/structure": "物质结构", "#chemistry/principles": "反应原理", "#chemistry/organic": "有机", "#chemistry/experiments": "实验"}, "普通物理": {"#general/mechanics": "力", "#general/thermal": "热", "#general/electromagnetism": "电磁", "#general/modern": "近代物理", "#general/optics": "光"}, "数学": {"#math/calculus": "微积分", "#math/vector": "矢量分析", "#math/appendix": "物理常量与单位制", "#math/linear-algebra": "线性代数", "#math/ode": "常微分方程", "#math/pde": "偏微分方程", "#math/complex-analysis": "复变函数", "#math/group-theory": "群论", "#notes/basis": "微分几何", "#math/probability": "概率论"}, "四大力学": {"#core/mechanics": "理论力学", "#core/electrodynamics": "电动力学", "#core/statistical": "统计力学", "#core/quantum": "量子力学"}, "高能物理": {"#research/qft": "量子场论", "#research/gr": "广义相对论", "#research/particles": "粒子物理", "#research/strings": "弦论"}, "前沿": {"#frontier/gravity": "量子引力"}},courseKey=u=>u.split('/').slice(0,2).join('/');
- let selection51=[],epoch51=0;
+ let selection51=[],epoch51=0,review52=null,request52=null;
  const picked51=u=>!account||selection51.includes(courseKey(u));
  function receive51(items){
  selection51=items||[];subject=course=unit=chosen=filter=mapPage='';
@@ -8354,12 +8354,12 @@ const visitor27=(()=>{
  const save=act(feedback?'提交反馈':note?'保存笔记':item?'保存提醒':'加入复习本',async()=>{
  if((feedback||note)&&!field.value.trim()){msg.textContent='请先填写内容';return}
  await api(feedback?'feedback51':'write51',{kind,url,title,body:(feedback?'【'+type.value+'】':'')+field.value});
- d.close();fun45.say(feedback?'已发送给站主':note?'笔记已保存':'已保存到复习本')
+ if(kind==='review'){(review52??=new Set()).add(url);update52()}d.close();fun45.say(feedback?'已发送给站主':note?'笔记已保存':'已保存到复习本')
  });save.className='primary51';body.append(save);
  if(note)body.append(act('预览公式',()=>preview51(preview,field.value)));
  if(item)body.append(act(note?'删除笔记':'移出复习本',async()=>{
  if(!confirm(note?'确定删除这条笔记？':'确定移出复习本？'))return;
- await api('write51',{kind,url,remove:true});d.close()
+ await api('write51',{kind,url,remove:true});if(kind==='review'){review52?.delete(url);update52()}d.close()
  }));
  body.append(preview)
  })
@@ -8377,20 +8377,48 @@ const visitor27=(()=>{
  else{
  line.append(button(kind==='note'?'编辑笔记':'编辑提醒',()=>{d.close();edit51(kind,item.url,item.title)}));
  if(kind==='note'&&item.body.includes('$'))line.append(act('预览公式',()=>preview51(text,item.body)));
- line.append(act(kind==='note'?'删除笔记':'移出复习本',async()=>{if(!confirm('确定从'+names51[kind]+'中移除？'))return;await api('write51',{kind,url:item.url,remove:true});line.remove()}))
+ line.append(act(kind==='note'?'删除笔记':'移出复习本',async()=>{if(!confirm('确定从'+names51[kind]+'中移除？'))return;await api('write51',{kind,url:item.url,remove:true});if(kind==='review'){review52?.delete(item.url);update52()}line.remove()}))
  }
  body.append(line)
  }
  })
  }
+ function update52(){
+ for(const b of main.querySelectorAll('[data-review52]')){
+ const added=review52?.has(b.dataset.review52);
+ b.textContent=added?'✓ 已加入复习本':'＋ 添加至复习本';
+ b.title=added?'编辑复习提醒或移出复习本':'一键加入复习本'
+ }
+ }
+ function fetch52(){
+ if(!account||request52)return;
+ const who=account;
+ request52=learnerAPI('items51',{token:who.token,kind:'review',keysOnly:true}).then(r=>{
+ if(account===who){review52=new Set(r.keys);update52()}
+ }).catch(()=>{}).finally(()=>{if(account===who)request52=null})
+ }
+ window.addEventListener('focus',()=>{if(main.querySelector('[data-review52]'))fetch52()});
  function tools51(){
  for(const line of main.querySelectorAll('.title33')){
  const id=line.querySelector('.grade31')?.dataset.point;
  line.parentElement.querySelectorAll(':scope > .tools51').forEach(el=>el.remove());
- if(!account||!id)continue;
+ if(!id)continue;
  const row=element('div');row.className='tools51';
- for(const k of ['note','review','feedback'])row.append(button(names51[k],()=>edit51(k,id,(line.querySelector('h1')?.innerText||entry()[1]).trim().slice(0,240))));
- line.after(row)
+ const title=(line.querySelector('h1')?.innerText||entry()[1]).trim().slice(0,240);
+ const add=button('＋ 添加至复习本',async()=>{
+ const who=account;if(!who)return open(4);
+ if(review52?.has(id))return edit51('review',id,title);
+ add.disabled=true;
+ try{
+ await learnerAPI('write51',{token:who.token,kind:'review',url:id,title,body:'',addOnly:true});
+ if(account!==who)return;
+ (review52??=new Set()).add(id);update52();fun45.say('已加入复习本');if(request52)await request52;fetch52()
+ }catch(e){fun45.say(e.message)}finally{add.disabled=false}
+ });
+ add.dataset.review52=id;
+ if(!account){row.append(button('＋ 添加至复习本',()=>open(4)));line.after(row);continue}
+ row.append(button('个人笔记',()=>edit51('note',id,title)),add,button('问题反馈',()=>edit51('feedback',id,title)));
+ line.after(row);update52();if(!review52)fetch52()
  }
  }
  function progress49(rows,col,mastered){
