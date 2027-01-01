@@ -1852,6 +1852,9 @@ body:has(.gp-wrap dialog[open]){overflow:hidden}
 .dl-note h3{font-size:.98rem;color:var(--deep);margin-bottom:.35rem}
 .dl-note ul{margin:0;padding-left:1.15rem;color:var(--body);font-size:.92rem;line-height:1.95}
 .dl-note li::marker{color:var(--teal)}
+.dl-count{margin:.55rem 0 0;display:inline-flex;align-items:center;gap:.4rem;padding:.2rem .7rem .2rem .58rem;border:1px solid #d5e8e4;border-radius:999px;background:#f1f9f7;font-size:.83rem;line-height:1.7;color:#146668;font-variant-numeric:tabular-nums}
+.dl-count[hidden]{display:none}
+.dl-count svg{width:14px;height:14px;flex:none;opacity:.85}
 @media(max-width:640px){
  .dl-pages{grid-template-columns:1fr;gap:.5rem}
  .dl-card{grid-template-columns:1fr;padding:1.2rem 1.1rem;gap:.9rem}
@@ -3071,8 +3074,38 @@ function chemistrySubjects(){
     desc:subtitle('实验基本操作、检验与探究','Lab techniques, tests and investigations')}
  };
 }
+const DL_STATS_TAG='hs-catalog-v1';
+const DL_STATS_TTL=600000;
+function fmtDlCount(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function paintDlCounts(map){
+ const els=document.querySelectorAll('[data-dl-count]');
+ els.forEach(el=>{
+  const n=map[el.getAttribute('data-dl-count')];
+  if(typeof n!=='number'){el.hidden=true;return;}
+  el.querySelector('span').textContent=t('已下载 ','Downloaded ')+fmtDlCount(n)+t(' 次',' times');
+  el.hidden=false;
+ });
+}
+function loadDlCounts(){
+ if(typeof fetch!=='function'||!document.querySelector('[data-dl-count]')) return;
+ const key='dlcount:'+DL_STATS_TAG;
+ let cached=null;
+ try{cached=JSON.parse(localStorage.getItem(key)||'null');}catch(e){}
+ if(cached&&cached.m) paintDlCounts(cached.m);
+ if(cached&&cached.t&&Date.now()-cached.t<DL_STATS_TTL) return;
+ fetch('https://api.github.com/repos/miaoc97/miaoc97.github.io/releases/tags/'+DL_STATS_TAG,{headers:{'Accept':'application/vnd.github+json'}})
+  .then(r=>{if(!r.ok) throw new Error('HTTP '+r.status); return r.json();})
+  .then(j=>{
+   const m={};
+   (j.assets||[]).forEach(a=>{m[a.name]=a.download_count|0;});
+   if(!Object.keys(m).length) return;
+   try{localStorage.setItem(key,JSON.stringify({t:Date.now(),m:m}));}catch(e){}
+   paintDlCounts(m);
+  }).catch(()=>{});
+}
 function downloadsPage(){
  const dlIcon='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11m-4.5-3.5L12 15l4.5-3.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const countIcon='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16M7 16V9m5 7V5m5 11v-4"/></svg>';
  const paperIcon='<svg viewBox="0 0 64 82" aria-hidden="true" focusable="false"><path d="M8 4h31l15 15v59H8z" fill="#fff" stroke="#207274" stroke-width="2.2" stroke-linejoin="round"/><path d="M39 4v15h15" fill="none" stroke="#207274" stroke-width="2.2" stroke-linejoin="round"/><g fill="none" stroke="#709c9b" stroke-width="1.8"><rect x="17" y="30" width="6" height="6" rx="1"/><rect x="17" y="42" width="6" height="6" rx="1"/><rect x="17" y="54" width="6" height="6" rx="1"/></g><path d="M29 33h19M29 45h19M29 57h12" fill="none" stroke="#9dbab6" stroke-width="1.8" stroke-linecap="round"/><path d="M18 57l1.7 2 3-3.8" fill="none" stroke="#cb643c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
  const pages=[
   ['01',t('力学','Mechanics'),t('12 章 70 节 · 228 条','12 chapters · 70 sections · 228 items'),t('编号 1–228','Nos. 1–228')],
@@ -3080,17 +3113,18 @@ function downloadsPage(){
   ['03',t('热学 · 光学 · 近代物理','Heat · Optics · Modern physics'),t('6 章 37 节 · 131 条','6 chapters · 37 sections · 131 items'),t('编号 410–540','Nos. 410–540')]
  ];
  const files=[
-  {href:'downloads/hs-physics-catalog-3p-portrait.pdf',name:'课程目录_高中物理_三页合订_竖版.pdf',
+  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/hs-catalog-v1/hs-physics-catalog-3p-portrait.pdf',asset:'hs-physics-catalog-3p-portrait.pdf',name:'课程目录_高中物理_三页合订_竖版.pdf',
    title:t('高中物理课程目录 · 三页合订（竖版）','High-school physics syllabus · Three-page edition (portrait)'),
    tags:[t('竖版 · A4 纵向','Portrait · A4'),'PDF',t('3 页','3 pages'),t('540 个可点选复选框','540 clickable checkboxes')],
    desc:t('三页均为 A4 纵向排版，适合在屏幕上一页页往下读，也方便打印成竖式纸质清单。',
     'Three A4 portrait pages: easy to scroll on screen and to print as a portrait paper checklist.')},
-  {href:'downloads/hs-physics-catalog-3p-landscape.pdf',name:'课程目录_高中物理_三页合订_横版.pdf',
+  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/hs-catalog-v1/hs-physics-catalog-3p-landscape.pdf',asset:'hs-physics-catalog-3p-landscape.pdf',name:'课程目录_高中物理_三页合订_横版.pdf',
    title:t('高中物理课程目录 · 三页合订（横版）','High-school physics syllabus · Three-page edition (landscape)'),
    tags:[t('横版 · A4 横向','Landscape · A4'),'PDF',t('3 页','3 pages'),t('540 个可点选复选框','540 clickable checkboxes')],
    desc:t('三页均为 A4 横向排版，每页分栏更多、条目更紧凑，适合打印后横向打钩。',
     'Three A4 landscape pages with more columns per page, compact for printing and ticking by hand.')}
  ];
+ setTimeout(loadDlCounts,0);
  return '<div class="dl-page">'+
   '<p class="dl-lead">'+t('高中物理课程目录按板块整理为三页打钩清单，覆盖力学、电磁学、热学、光学与近代物理共 540 条知识点。每条前面都有复选框：在电脑或平板上可以直接点选，也可以打印后手写打钩。',
    'The high-school physics syllabus is arranged as a three-page checklist covering mechanics, electromagnetism, heat, optics and modern physics, 540 items in all. Every item has a checkbox: tick it in a PDF reader, or print the pages and mark them by hand.')+'</p>'+
@@ -3103,11 +3137,13 @@ function downloadsPage(){
     '<p class="dl-desc">'+f.desc+'</p>'+
     '<div class="dl-actions"><a class="dl-btn" href="'+f.href+'" download="'+f.name+'">'+dlIcon+'<span>'+t('下载 PDF','Download PDF')+'</span></a>'+
     '<span class="dl-size">'+t('约 1.2 MB · 适合 A4 打印','about 1.2 MB · made for A4 printing')+'</span></div>'+
+    '<p class="dl-count" data-dl-count="'+f.asset+'" hidden>'+countIcon+'<span></span></p>'+
     '</div></section>').join('')+'</div>'+
   '<div class="dl-note"><h3>'+t('使用提示','How to use')+'</h3><ul>'+
    '<li>'+t('在电脑或平板上用 PDF 阅读器打开，直接点击方框即可打钩；勾选后如需保留，请另外保存一份副本。','Open the PDF in a reader and click any box to tick it; save a copy to keep the marks.')+'</li>'+
    '<li>'+t('打印时选择 A4、实际大小（100%），即可作为纸质清单逐条手写打钩。','Print on A4 at 100% scale to use it as a paper checklist.')+'</li>'+
    '<li>'+t('三页跨页连续编号 1–540；PDF 书签可按章跳转，方便快速定位。','Items run 1–540 across the three pages; use the PDF bookmarks to jump between chapters.')+'</li>'+
+   '<li>'+t('“已下载 N 次”来自 GitHub Releases 的下载统计，约每 10 分钟更新一次，记录的是下载请求次数。','The “Downloaded N times” figure comes from GitHub Releases download stats; it refreshes about every 10 minutes and counts download requests.')+'</li>'+
   '</ul></div>'+
  '</div>';
 }
