@@ -7936,7 +7936,7 @@ document.addEventListener('click',event=>{
 })(JSON.parse(document.getElementById("cm-site-config").textContent));
 /* CM-STUDIO:END:1 */
 async function learnerAPI(op,args,endpoint='learner28'){
- const problems={nickname:'请填写 1–20 个字符的公开昵称，不能使用站主专属名称、尖括号或隐藏字符。',badproof:'管理码不正确，请核对后重试',bound:'站主已绑定，请登录已绑定的账号',self:'不能对自己的站主账号执行此操作',large:'记录过多，请分批同步',data:'部分记录格式异常',expired:'登录已过期',denied:'需要站主登录',name:'用户名需为 2–24 位中文、字母、数字、短横线或下划线',password:'密码至少 10 个字符。只用英文字母或数字时最多 72 个，只用常用汉字时最多 24 个',taken:'用户名已被使用或保留',limit:'操作过于频繁，请 10 分钟后再试',invalid:'用户名或密码错误，或账号已被禁用',badcode:'重置码无效或已过期',disabled:'账号已禁用',missing:'未找到用户'};
+ const problems={nickname:'请填写 1–20 个字符的公开昵称，不能使用站主专属名称、尖括号或隐藏字符。',badproof:'管理码不正确，请核对后重试',bound:'站主已绑定，请登录已绑定的账号',self:'不能对自己的站主账号执行此操作',large:'记录过多，请分批同步',data:'部分记录格式异常',expired:'登录已过期',denied:'需要站主登录',name:'用户名需为 2–24 位中文、字母、数字、短横线或下划线',password:'密码至少 10 个字符',taken:'用户名已被使用或保留',limit:'操作过于频繁，请 10 分钟后再试',invalid:'用户名或密码错误，或账号已被禁用',badcode:'重置码无效或已过期',disabled:'账号已禁用',missing:'未找到用户'};
  let r;
  try{
  const cfg=(await (await fetch('./wishes.json')).json()).inbox;
@@ -8180,7 +8180,7 @@ const visitor27=(()=>{
  notice.textContent=error;return !error
  }
  if(again)pw.addEventListener('input',check43);
- if(reg||reset)form.append(element('small','用户名 2–24 位，可用中文、字母、数字、下划线和短横线。密码至少 10 个字符。只用英文字母或数字时最多 72 个，只用常用汉字时最多 24 个。'));
+ if(reg||reset)form.append(element('small','用户名 2–24 位，可用中文、字母、数字、下划线和短横线。密码至少 10 个字符。'));
  const send=element('button',reg?'注册并登录':reset?'重设并登录':'登录');send.type='submit';send.className='primary28';
  form.append(notice,send);box.append(form);
  if(!reg)box.append(button('注册账号',()=>panel('register')));
