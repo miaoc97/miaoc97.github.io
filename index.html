@@ -2733,6 +2733,7 @@ const gpReader=(()=>{
  }
  function appendix(){
   return `<section class="gp-appx"><h2>${t('数学基础、常量与单位','Mathematics, constants and units')}</h2>
+  <a href="#math/vector"><span>∇</span><div><b>${t('矢量分析','Vector Analysis')}</b><small>${t('矢量运算、微分与积分、曲线坐标系、狄拉克 δ 函数','Vector operations, differentiation, integration, curvilinear coordinates and the Dirac delta')}</small></div>${chev()}</a>
   ${[['1.1',t('矢量代数','Vector algebra'),t('梯度、散度、旋度与坐标系','Gradient, divergence, curl and coordinates')],['1.2',t('张量代数','Tensor algebra'),t('并矢、张量乘法与微分','Dyadics, products and differentiation')],['2.1',t('物理常量表','Physical constants'),t('定义常量、实验值与常用精度','Defining constants and measured values')],['3.1',t('单位制','Systems of units'),t('基本单位、量纲与常见换算','Base units, dimensions and conversions')]].map(([key,name,desc])=>`<a href="#math/appendix/${key}"><span>${key}</span><div><b>${name}</b><small>${desc}</small></div>${chev()}</a>`).join('')}</section>`
  }
  function shell(section,id,catalog){
@@ -2756,7 +2757,7 @@ const gpReader=(()=>{
    <aside class="gp-slot" aria-label="${t('章节目录','Contents')}">
     <div class="gp-side">
      <div class="gp-side-main">
-      <div class="gp-side-title"><strong>${title}</strong><small>${isED?t('12 章 · 3 附录','12 chapters · 3 appendices'):unit.appendix?t('附录 '+unit.appendix+' · '+unit.points+' 条','Appendix '+unit.appendix+' · '+unit.points+' items'):(isGR||tong)&&unit.chapter?t('第 '+unit.chapter+' 章 · '+unit.points+' 条','Chapter '+unit.chapter+' · '+unit.points+' items'):t(unit.chapters+' 章 · '+unit.points+' 条',unit.chapters+' ch · '+unit.points+' items')}</small></div>
+      <div class="gp-side-title"><strong>${title}</strong><small>${isED?t('11 章 · 3 附录','11 chapters · 3 appendices'):unit.appendix?t('附录 '+unit.appendix+' · '+unit.points+' 条','Appendix '+unit.appendix+' · '+unit.points+' items'):(isGR||tong)&&unit.chapter?t('第 '+unit.chapter+' 章 · '+unit.points+' 条','Chapter '+unit.chapter+' · '+unit.points+' items'):t(unit.chapters+' 章 · '+unit.points+' 条',unit.chapters+' ch · '+unit.points+' items')}</small></div>
       <label class="gp-find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle r="7.5" cx="10" cy="10"/><path d="m16 16 5 5"/></svg><input type="search" aria-label="${isBook?t('搜索知识点或公式编号','Find a topic or equation'):t('搜索知识点和例题','Search contents')}" placeholder="${isBook?t('搜索知识点或公式编号','Find a topic or equation'):t('搜索知识点和例题','Search contents')}"></label>
       <div class="gp-tools"><button class="gp-locate" type="button">${t('定位当前条目','Locate')}</button><button class="gp-toggle" type="button"></button></div>
      </div>
@@ -2932,10 +2933,21 @@ const gpReader=(()=>{
     if(ch){
      root.querySelector('.gp-side-title strong').textContent=ch.title;
      root.querySelector('.gp-side-title small').textContent=ch.num==='00'?t('导读','Guide'):(/^[ABC]$/.test(ch.num)?t('附录 ','Appendix ')+ch.num:t('第 '+ch.num+' 章','Chapter '+ch.num));
-     const chapterRoute=route+'/'+ch.code;
+     const vector=ch.code==='ch1';
+     const chapterRoute=vector?'math/vector':route+'/'+ch.code;
+     if(vector&& !location.hash.startsWith('#math/vector')){
+      history.replaceState(history.state,'','#math/vector/'+item.code+(anchor?'/'+anchor:''));
+      render('route');return;
+     }
+     if(vector){
+      const back=root.querySelector('.gp-back');
+      back.href='#math';back.lastChild.textContent=menuItems().math;
+      root.querySelector('.gp-side-title small').textContent=menuItems().math;
+      root.querySelector('.q-jump').style.display='none';
+     }
      const label=c=>t(c.title,edEnglish[d.tree.indexOf(c)-1]||'Reading guide');
      const tabs=root.querySelector('.gp-tabs');
-     for(const c of d.tree){
+     for(const c of vector?[]:d.tree.slice(2)){
       const link=document.createElement('a');
       link.href='#'+route+'/'+c.code;
       link.textContent=label(c);
@@ -2948,11 +2960,13 @@ const gpReader=(()=>{
      const search=root.querySelector('.gp-find input');
      search.placeholder=t('搜索本章','Search this chapter');
      search.setAttribute('aria-label',search.placeholder);
-     renderPage(d,item,route,area,anchor);
+     const visible=d.all.filter(n=>vector?n.ancestry[0]==='ch1':ch.code==='ch00'?n.ancestry[0]==='ch00':!['ch00','ch1'].includes(n.ancestry[0]));
+     d.pictures ||= new Map();renderPage({...d,all:visible},item,route,area,anchor);
+     if(vector)document.title=item.title+' · '+ch.title+' · '+menuItems().math+' · 苗乘';
      for(const a of area.querySelectorAll('a[href^="#core/electrodynamics/"]')){
       const [,,target,ref]=a.hash.split('/');
       const dest=d.byCode.get(d.anchors[ref])||d.byCode.get(target)||d.byCode.get(d.jump[target]);
-      if(dest)a.href='#'+route+'/'+dest.ancestry[0]+'/'+dest.code+(ref?'/'+ref:'');
+      if(dest)a.href=(dest.ancestry[0]==='ch1'?'#math/vector/':'#'+route+'/'+dest.ancestry[0]+'/')+dest.code+(ref?'/'+ref:'');
      }
      directory({...d,chapterRoute,tree:ch.children,all:d.all.filter(v=>v.ancestry[0]===ch.code)},item,route,root);
      return;
@@ -2981,11 +2995,11 @@ const gpReader=(()=>{
     const count=c.children.reduce((n,v)=>n+v.children.length,0);
     return '<a class="subject-entry" href="#'+route+'/'+c.code+'"><div class="artbox"><img alt="" src="'+d.images[illustrations[i]]+'"></div><div><h2>'+txt(title)+'</h2><p><span class="q-no">'+label+'</span>'+t(count+' 条',count+' items')+'</p></div></a>';
    }
-   target.innerHTML='<div class="subject-index qft-index ed-cards">'+d.tree.slice(1,13).map(card).join('')+'</div><h2 class="ed-supp">'+t('附录','Appendices')+'</h2><div class="subject-index qft-index ed-cards">'+d.tree.slice(13).map(card).join('')+'</div>';
+   target.innerHTML='<div class="subject-index qft-index ed-cards">'+d.tree.slice(2,13).map(card).join('')+'</div><h2 class="ed-supp">'+t('附录','Appendices')+'</h2><div class="subject-index qft-index ed-cards">'+d.tree.slice(13).map(card).join('')+'</div>';
   }).catch(()=>{target.innerHTML='<button class="gp-retry">'+t('重新加载','Retry')+'</button>';target.firstChild.onclick=edIndex});
  }
  function edHome(){
-  return '<article class="wrap subpage subject-page wide subject-home qft-home"><a class="subject-parent" href="#core">'+menuItems().core+'</a><h1>'+t('电动力学导论','Introduction to Electrodynamics')+'</h1><div class="subject-tabs ed-tabs"><a href="#core/electrodynamics/ch00/intro">'+t('读法与符号','Notation')+'</a><a href="#core/electrodynamics/ch00/lookup">'+t('按问题查公式','Formula finder')+'</a><a href="#core/electrodynamics/ch00/part-1">'+t('四篇导读','Reading guide')+'</a></div><div id="ed-list" aria-live="polite">'+t('正在加载章节…','Loading chapters…')+'</div></article>';
+  return '<article class="wrap subpage subject-page wide subject-home qft-home"><a class="subject-parent" href="#core">'+menuItems().core+'</a><h1>'+t('电动力学导论','Introduction to Electrodynamics')+'</h1><div id="ed-list" aria-live="polite">'+t('正在加载章节…','Loading chapters…')+'</div></article>';
  }
  return {has,shell,mount,edHome,edIndex,appendix,pointCount:route=>courses[route]?.points}
 })();
@@ -5879,7 +5893,8 @@ function render(mode='route'){
   history.replaceState(null,'','#lab');id=undefined;
  }
  const edHome=key==="core"&&id==="electrodynamics"&&!part;
- const inGP=gpReader.has(key+'/'+id)&&part!=='related';
+ const vector=key==='math'&&id==='vector';
+ const inGP=vector||gpReader.has(key+'/'+id)&&part!=='related';
  const inChem=key==='chemistry' && id && Object.hasOwn(chemistrySubjects(),id);
  const pendingChem=inChem && !chemistryProfiles.ready();
  const inCourse=(inChem && !pendingChem)||(key==='teaching' && id && id!=='downloads' && Object.hasOwn(schoolSubjects(),id));
@@ -5917,6 +5932,7 @@ function render(mode='route'){
   </article>`;
  }
  else if(edHome)main.innerHTML=gpReader.edHome();
+ else if(vector)main.innerHTML=gpReader.shell('core','electrodynamics',coreSubjects());
  else if(inGP)main.innerHTML=gpReader.shell(key,id,catalog);
  else main.innerHTML=gr?grReader(gr):catalog?subjectPage(name,id,catalog):routes[name]();
  document.querySelector('footer').innerHTML=`<div class="wrap foot"><span>© 2026 Cheng Miao</span><a href="mailto:${mail}">${icon('mail',17)}${mail}</a></div>`;
@@ -5934,6 +5950,7 @@ function render(mode='route'){
  if(name==='games')mountCampus();
  if(book)gpReader.mount('research/'+id,bookPart,compatible?oldGR.id:at,compatible?at:ref);
  else if(edHome)gpReader.edIndex();
+ else if(vector)gpReader.mount('core','electrodynamics',part||'1',at);
  else if(inGP)gpReader.mount(key,id,part,at);
  if(archive&&!gr)restoreGr();
  if(inCourse){
