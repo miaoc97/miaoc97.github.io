@@ -19417,6 +19417,35 @@ function duoCourt(){
   const mine=[],theirs=[],mask=F.actions;
   let cursor=0,ack=0,lastAdvance=now(),remotePause=false,remoteRetry=false;
   const unpack=v=>{const z={tap:mask[(v>>9)-1]||null};mask.forEach((k,i)=>z[k]=!!(v&(1<<i)));return z};
+  // A confirmed simulation contains only agreed inputs. Rebuild the visible
+  // prediction from it only when a remote input actually differs.
+  const confirmed=F.create({mode:'local',team:false,scene,red:[heroes[0]],blue:[heroes[1]]},99);
+  const predicted=[],windowFrames=18;
+  let verified=0,partnerSeen=false,urgent=false;
+  function pairAt(i,remote){
+   const a=unpack(mine[i]),b=unpack(remote);
+   return side?[b,a]:[a,b]
+  }
+  function estimate(i){
+   if(i<theirs.length)return theirs[i];
+   // Only continue a held direction or guard. Never predict an attack or jump.
+   return (theirs[theirs.length-1]||0)&11
+  }
+  function reconcile(w){
+   let changed=false;
+   while(verified<cursor&&verified<theirs.length){
+    const bits=theirs[verified];
+    if(predicted[verified]!==bits)changed=true;
+    F.step(confirmed,pairAt(verified,bits));confirmed.events.length=0;
+    verified++
+   }
+   if(!changed)return;
+   const copy=typeof structuredClone==='function'?structuredClone(confirmed):JSON.parse(JSON.stringify(confirmed));
+   for(let j=verified;j<cursor;j++){
+    predicted[j]=estimate(j);F.step(copy,pairAt(j,predicted[j]));copy.events.length=0
+   }
+   Object.assign(w,copy)
+  }
   const net=duel={side,game,scene,heroes,retry:false,paused:false,done:false,
    options:{mode:'local',team:false,scene,red:[heroes[0]],blue:[heroes[1]]},
    close(){
@@ -19428,7 +19457,9 @@ function duoCourt(){
     if(duel!==net)return;
     net.close();SchoolRing.select();Campus.notify(msg)
    },
+   get urgent(){return urgent},
    packet(){
+    urgent=false;
     const start=Math.max(0,Math.min(ack,mine.length)-2);
     publish({duel:game,from:me,h:p[0].id,p:game===1&&ack===0?p:undefined,scene,fromTick:start,
      seq:mine.slice(start,start+36),ack:theirs.length,pause:net.paused,again:net.retry})
@@ -19441,7 +19472,7 @@ function duoCourt(){
     }
     if(x.duel===game+1&&net.retry){beginDuel(scene,game+1);duel.receive(x);return}
     if(x.duel!==game||!Array.isArray(x.seq)||x.seq.length>36||!Number.isInteger(x.fromTick)||x.fromTick<0||!Number.isInteger(x.ack)||x.ack<0)return;
-    last=now();remotePause=!!x.pause;remoteRetry=!!x.again;
+    partnerSeen=true;last=now();remotePause=!!x.pause;remoteRetry=!!x.again;
     ack=Math.max(ack,Math.min(x.ack,mine.length));
     for(let j=0;j<x.seq.length;j++){
      const v=x.seq[j];
@@ -19453,16 +19484,20 @@ function duoCourt(){
     const box=document.querySelector('.netFlag');
     const waiting=remotePause?'对手暂停':now()-lastAdvance>650?'等待对手同步…':'';
     if(box&&box.textContent!==waiting)box.textContent=waiting;
-    if(remotePause||net.paused)return null;
-    if(mine.length<cursor+10&&mine.length<ack+34){
+    if(remotePause||net.paused||!partnerSeen)return null;
+    reconcile(r.w);
+    if(cursor>=theirs.length+windowFrames||cursor>=ack+34)return null;
+    if(mine.length===cursor){
      let bits=(mask.indexOf(r.taps[side])+1)<<9;
      mask.forEach((k,i)=>{if(r.inputs[side][k])bits|=1<<i});
+     urgent=urgent||bits!==(mine[cursor-1]||0);
      mine.push(bits);r.taps[side]=null
     }
-    if(cursor>=theirs.length||cursor>=mine.length)return null;
+    // Never publish a match result on an unconfirmed frame.
+    if(r.w.phase==='point'&&r.w.left<=1&&cursor>=theirs.length)return null;
     lastAdvance=now();
-    const local=unpack(mine[cursor]),remote=unpack(theirs[cursor++]);
-    return side?[remote,local]:[local,remote]
+    const bits=estimate(cursor);predicted[cursor]=bits;
+    return pairAt(cursor++,bits)
    }
   };
   SchoolRing.online(net);net.packet()
@@ -19516,7 +19551,7 @@ function duoCourt(){
   if(busy)return;
   const code=create?Array.from(crypto.getRandomValues(new Uint8Array(6)),i=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[i%32]).join(''):$('input').value.trim().toUpperCase();
   if(!/^[A-Z0-9]{6}$/.test(code)){status.textContent='请输入六位房间码';return}
-  cap=+size.value;size.disabled=true;host=create;owner='';busy=true;last=now();ref=0;end='';topic='realtime:qhfz-court-v4-'+code;
+  cap=+size.value;size.disabled=true;host=create;owner='';busy=true;last=now();ref=0;end='';topic='realtime:qhfz-court-v5-'+code;
   $('#makeD').disabled=$('#joinD').disabled=true;status.textContent='正在连接…';
   try{
    const c=(await (await fetch('./wishes.json')).json()).inbox;
@@ -19623,7 +19658,7 @@ function duoCourt(){
    if(t-last>14000&&duel.done){duel.close();return}
    if(t-last>14000)return duel.exit('与对手的连接已断开');
    if(t-beat>20000){beat=t;send('heartbeat',{},'phoenix')}
-   if(t-sent>=45){duel.paused=layer.open&&!duel.done||document.hidden;duel.packet();sent=t}
+   if(t-sent>=(duel.done&&!duel.retry?240:duel.urgent?22:42)){duel.paused=layer.open&&!duel.done||document.hidden;duel.packet();sent=t}
    return
   }
   if((!joined||!host&&!end)&&t-last>10000)return stop('未收到房主响应，请核对房间码后重试');
