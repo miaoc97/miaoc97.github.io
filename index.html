@@ -2306,7 +2306,20 @@ main .title33 .grade31:before{content:attr(data-caption);display:block;text-alig
 main .title33 .grade31 select{position:absolute;inset:0;opacity:0;cursor:pointer}
 main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius:8px}
 }
-</style><style>.claim32{padding:12px 0;border-block:1px solid var(--rule);margin:10px 0}.claim32 summary{cursor:pointer;font-size:14px;color:var(--teal)}.claim32 small{margin-top:10px}.account28 h3{overflow-wrap:anywhere}</style></head>
+</style><style>.claim32{padding:12px 0;border-block:1px solid var(--rule);margin:10px 0}.claim32 summary{cursor:pointer;font-size:14px;color:var(--teal)}.claim32 small{margin-top:10px}.account28 h3{overflow-wrap:anywhere}</style><style>
+.links34 a{display:block;width:fit-content;color:var(--teal);padding:.42rem 0;line-height:1.6;font-size:clamp(14px,3.6vw,17px)}
+.links34 a:hover{text-decoration:underline;text-underline-offset:4px}
+.wish34,.wp .wish34 .wp-nick,.anon34{display:flex;align-items:center;flex-direction:row;flex-wrap:nowrap;gap:.6rem}
+.wish34 .wp-nick{min-width:0;flex:1}
+.wp .wish34 .wp-nick input{min-width:0;width:0;flex:1}
+.wp .anon34{white-space:nowrap;cursor:pointer;gap:.3rem}
+.wp .anon34 input[type=checkbox]{width:17px;height:17px;min-height:0;margin:0;padding:0;flex:none;appearance:auto;accent-color:var(--teal)}
+.wish34 input:disabled{opacity:.55}
+.find27[data-mode="0"] .fhead{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:6px}
+.find27[data-mode="0"] .fhead>*{min-width:0;width:100%;max-width:none;padding:8px 4px}
+.find27[data-mode="0"] .fhead input{grid-column:1/-1;padding-inline:10px}
+@media(max-width:480px){.find27[data-mode="0"] .fhead select{font-size:13px}}
+</style></head>
 <body>
  <header id="header"></header>
  <main id="main" tabindex="-1"></main>
@@ -3579,12 +3592,12 @@ function schoolHome(){
  const rows=[['teaching',t('物理','Physics'),schoolSubjects()],['chemistry',t('化学','Chemistry'),chemistrySubjects()]];
  return page(menuItems().school,rows.map(([key,title,items])=>{
   const template=document.createElement('template');
-  template.innerHTML=subjectPage(key,undefined,items);
+  template.innerHTML=subjectPage(key,undefined,Object.fromEntries(Object.entries(items).filter(([id])=>id!=='downloads')));
   const list=template.content.querySelector('.subject-index');
   list.classList.remove('studio-many');
   list.setAttribute('aria-label',title);
   return '<section class="school-row"><h2>'+title+'</h2>'+list.outerHTML+'</section>';
- }).join(''),'wide subject-home');
+ }).join('')+'<section class="school-row"><h2><a href="#teaching/downloads">'+t('资料下载','Downloads')+'</a></h2>'+downloadsPage()+'</section>','wide subject-home');
 }
 function mathSubjects(){return {}}
 function math(){
@@ -3641,87 +3654,18 @@ function loadDlCounts(){
   });
 }
 function downloadsPage(){
- const dlIcon='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11m-4.5-3.5L12 15l4.5-3.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
- const countIcon='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16M7 16V9m5 7V5m5 11v-4"/></svg>';
- const paperIcon='<svg viewBox="0 0 64 82" aria-hidden="true" focusable="false"><path d="M8 4h31l15 15v59H8z" fill="#fff" stroke="#207274" stroke-width="2.2" stroke-linejoin="round"/><path d="M39 4v15h15" fill="none" stroke="#207274" stroke-width="2.2" stroke-linejoin="round"/><g fill="none" stroke="#709c9b" stroke-width="1.8"><rect x="17" y="30" width="6" height="6" rx="1"/><rect x="17" y="42" width="6" height="6" rx="1"/><rect x="17" y="54" width="6" height="6" rx="1"/></g><path d="M29 33h19M29 45h19M29 57h12" fill="none" stroke="#9dbab6" stroke-width="1.8" stroke-linecap="round"/><path d="M18 57l1.7 2 3-3.8" fill="none" stroke="#cb643c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
- const pages=[
-  ['01',t('力学','Mechanics'),t('12 章 70 节 · 228 条','12 chapters · 70 sections · 228 items'),t('编号 1–228','Nos. 1–228')],
-  ['02',t('电磁学','Electromagnetism'),t('9 章 49 节 · 181 条','9 chapters · 49 sections · 181 items'),t('编号 229–409','Nos. 229–409')],
-  ['03',t('热学 · 光学 · 近代物理','Heat · Optics · Modern physics'),t('6 章 37 节 · 131 条','6 chapters · 37 sections · 131 items'),t('编号 410–540','Nos. 410–540')]
- ];
- const chemPages=[
-  ['01',t('化学基础','Chemistry basics'),t('72 条 · 编号 1–72','72 items · Nos. 1–72'),t('第 1–2 页 · 上篇 37 / 下篇 35','Pages 1–2 · 37 + 35')],
-  ['02',t('无机化学','Inorganic chemistry'),t('61 条 · 编号 73–133','61 items · Nos. 73–133'),t('第 3–4 页 · 上篇 31 / 下篇 30','Pages 3–4 · 31 + 30')],
-  ['03',t('物质结构与性质','Structure and properties of matter'),t('109 条 · 编号 134–242','109 items · Nos. 134–242'),t('第 5–6 页 · 上篇 60 / 下篇 49','Pages 5–6 · 60 + 49')],
-  ['04',t('化学反应原理','Principles of chemical reactions'),t('95 条 · 编号 243–337','95 items · Nos. 243–337'),t('第 7–8 页 · 上篇 48 / 下篇 47','Pages 7–8 · 48 + 47')],
-  ['05',t('有机化学','Organic chemistry'),t('116 条 · 编号 338–453','116 items · Nos. 338–453'),t('第 9–10 页 · 上篇 57 / 下篇 59','Pages 9–10 · 57 + 59')],
-  ['06',t('化学实验','Chemistry experiments'),t('90 条 · 编号 454–543','90 items · Nos. 454–543'),t('第 11–12 页 · 上篇 43 / 下篇 47','Pages 11–12 · 43 + 47')]
- ];
  const files=[
-  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/hs-catalog-v1/hs-physics-catalog-3p-portrait.pdf',asset:'hs-physics-catalog-3p-portrait.pdf',base:15,name:'课程目录_高中物理_三页合订_竖版.pdf',
-   title:t('高中物理课程目录 · 三页合订（竖版）','High-school physics syllabus · Three-page edition (portrait)'),
-   tags:[t('竖版 · A4 纵向','Portrait · A4'),'PDF',t('3 页','3 pages'),t('540 个可点选复选框','540 clickable checkboxes')],
-   desc:t('三页均为 A4 纵向排版，适合在屏幕上一页页往下读，也方便打印成竖式纸质清单。',
-    'Three A4 portrait pages: easy to scroll on screen and to print as a portrait paper checklist.'),
-   size:t('约 1.2 MB · 适合 A4 打印','about 1.2 MB · made for A4 printing')},
-  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/hs-catalog-v1/hs-physics-catalog-3p-landscape.pdf',asset:'hs-physics-catalog-3p-landscape.pdf',base:22,name:'课程目录_高中物理_三页合订_横版.pdf',
-   title:t('高中物理课程目录 · 三页合订（横版）','High-school physics syllabus · Three-page edition (landscape)'),
-   tags:[t('横版 · A4 横向','Landscape · A4'),'PDF',t('3 页','3 pages'),t('540 个可点选复选框','540 clickable checkboxes')],
-   desc:t('三页均为 A4 横向排版，每页分栏更多、条目更紧凑，适合打印后横向打钩。',
-    'Three A4 landscape pages with more columns per page, compact for printing and ticking by hand.'),
-   size:t('约 1.2 MB · 适合 A4 打印','about 1.2 MB · made for A4 printing')},
-  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/chem-catalog-v1/chem-catalog-12p-portrait.pdf',asset:'chem-catalog-12p-portrait.pdf',base:0,name:'课程目录_中学化学_十二页合订_竖版.pdf',
-   title:t('中学化学课程目录 · 十二页合订（竖版）','High-school chemistry syllabus · Twelve-page edition (portrait)'),
-   tags:[t('竖版 · A4 纵向','Portrait · A4'),'PDF',t('12 页','12 pages'),t('543 个可点选复选框','543 clickable checkboxes')],
-   desc:t('十二页均为 A4 纵向排版，六个板块各占两页（上篇、下篇），适合在屏幕上一页页往下读，也方便打印成竖式纸质清单。',
-    'Twelve A4 portrait pages: each of the six blocks takes two pages (part 1 and part 2). Easy to scroll on screen and to print as a portrait paper checklist.'),
-   size:t('约 2.3 MB · 适合 A4 打印','about 2.3 MB · made for A4 printing')},
-  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/chem-catalog-v1/chem-catalog-12p-landscape.pdf',asset:'chem-catalog-12p-landscape.pdf',base:0,name:'课程目录_中学化学_十二页合订_横版.pdf',
-   title:t('中学化学课程目录 · 十二页合订（横版）','High-school chemistry syllabus · Twelve-page edition (landscape)'),
-   tags:[t('横版 · A4 横向','Landscape · A4'),'PDF',t('12 页','12 pages'),t('543 个可点选复选框','543 clickable checkboxes')],
-   desc:t('十二页均为 A4 横向排版，每页分栏更多，适合打印后横向打钩。',
-    'Twelve A4 landscape pages with more columns per page, compact for printing and ticking by hand.'),
-   size:t('约 2.3 MB · 适合 A4 打印','about 2.3 MB · made for A4 printing')}
+  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/hs-catalog-v1/hs-physics-catalog-3p-portrait.pdf',name:'课程目录_高中物理_三页合订_竖版.pdf',
+   title:t('高中物理课程目录 · 三页合订（竖版）','High-school physics syllabus · Three-page edition (portrait)')},
+  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/hs-catalog-v1/hs-physics-catalog-3p-landscape.pdf',name:'课程目录_高中物理_三页合订_横版.pdf',
+   title:t('高中物理课程目录 · 三页合订（横版）','High-school physics syllabus · Three-page edition (landscape)')},
+  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/chem-catalog-v1/chem-catalog-12p-portrait.pdf',name:'课程目录_中学化学_十二页合订_竖版.pdf',
+   title:t('中学化学课程目录 · 十二页合订（竖版）','High-school chemistry syllabus · Twelve-page edition (portrait)')},
+  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/chem-catalog-v1/chem-catalog-12p-landscape.pdf',name:'课程目录_中学化学_十二页合订_横版.pdf',
+   title:t('中学化学课程目录 · 十二页合订（横版）','High-school chemistry syllabus · Twelve-page edition (landscape)')}
  ];
- const tiles=list=>list.map(p=>'<div class="dl-pg"><em>'+p[0]+'</em><b>'+p[1]+'</b><span>'+p[2]+'</span><span>'+p[3]+'</span></div>').join('');
- const cards=list=>list.map(f=>
-   '<section class="dl-card">'+
-    '<div class="dl-icon" aria-hidden="true">'+paperIcon+'</div>'+
-    '<div class="dl-info"><h2>'+f.title+'</h2>'+
-    '<div class="dl-tags">'+f.tags.map((x,i)=>'<span class="dl-tag'+(i?'':' dl-tag-main')+'">'+x+'</span>').join('')+'</div>'+
-    '<p class="dl-desc">'+f.desc+'</p>'+
-    '<div class="dl-actions"><a class="dl-btn" href="'+f.href+'" download="'+f.name+'">'+dlIcon+'<span>'+t('下载 PDF','Download PDF')+'</span></a>'+
-    '<span class="dl-size">'+f.size+'</span></div>'+
-    '<p class="dl-count" data-dl-count="'+f.asset+'" data-dl-base="'+f.base+'">'+countIcon+'<span></span></p>'+
-    '</div></section>').join('');
- setTimeout(loadDlCounts,0);
- return '<div class="dl-page">'+
-  '<p class="dl-lead">'+t('这里收录中学物理和中学化学两套课程目录打钩清单（PDF）。每条知识点前都有复选框：在电脑或平板上可以直接点选，也可以打印后手写打钩。',
-   'Two printable course checklists (PDF): high-school physics and high-school chemistry. Every item has a checkbox: tick it in a PDF reader, or print the pages and mark them by hand.')+'</p>'+
-  '<section class="dl-sec" aria-label="'+t('高中物理','High-school physics')+'">'+
-   '<div class="dl-sechd"><h2>'+t('高中物理课程目录','High-school physics syllabus')+'</h2><span class="dl-secmeta">'+t('三页合订 · 3 页 · 540 条','Three-page edition · 3 pages · 540 items')+'</span></div>'+
-   '<p class="dl-intro">'+t('按板块整理为三页打钩清单，覆盖力学、电磁学、热学、光学与近代物理共 540 条知识点，跨页连续编号 1–540。',
-    'Arranged as a three-page checklist covering mechanics, electromagnetism, heat, optics and modern physics: 540 items, numbered 1–540 continuously across the pages.')+'</p>'+
-   '<div class="dl-pages" aria-label="'+t('三页内容','What is on each page')+'">'+tiles(pages)+'</div>'+
-   '<div class="dl-list">'+cards(files.slice(0,2))+'</div>'+
-  '</section>'+
-  '<section class="dl-sec" aria-label="'+t('中学化学','High-school chemistry')+'">'+
-   '<div class="dl-sechd"><h2>'+t('中学化学课程目录','High-school chemistry syllabus')+'</h2><span class="dl-secmeta">'+t('十二页合订 · 12 页 · 543 条','Twelve-page edition · 12 pages · 543 items')+'</span></div>'+
-   '<p class="dl-intro">'+t('按六个板块整理为十二页打钩清单：每个板块分上、下两页，共 543 条知识点，跨页连续编号 1–543。',
-    'Arranged as a twelve-page checklist: six blocks, each split into two pages (part 1 and part 2), 543 items numbered 1–543 continuously across the pages.')+'</p>'+
-   '<div class="dl-pages dl-pages-6" aria-label="'+t('六个板块','Six blocks')+'">'+tiles(chemPages)+'</div>'+
-   '<div class="dl-list">'+cards(files.slice(2))+'</div>'+
-  '</section>'+
-  '<div class="dl-note"><h3>'+t('使用提示','How to use')+'</h3><ul>'+
-   '<li>'+t('在电脑或平板上用 PDF 阅读器打开，直接点击方框即可打钩；勾选后如需保留，请另外保存一份副本。','Open the PDF in a reader and click any box to tick it; save a copy to keep the marks.')+'</li>'+
-   '<li>'+t('打印时选择 A4、实际大小（100%），即可作为纸质清单逐条手写打钩；每套各有竖版与横版，按阅读或打印习惯选用。','Print on A4 at 100% scale to use it as a paper checklist; each set comes in portrait and landscape, so pick whichever suits you.')+'</li>'+
-   '<li>'+t('物理三页跨页连续编号 1–540，化学十二页连续编号 1–543；PDF 书签可按板块与章跳转，方便快速定位。','Items run 1–540 across the three physics pages and 1–543 across the twelve chemistry pages; use the PDF bookmarks to jump between blocks and chapters.')+'</li>'+
-   '<li>'+t('“已下载 N 次”＝启用统计前的下载（高中物理：竖版 15 次、横版 22 次）加上 GitHub Releases 记录的下载次数（中学化学从 0 起计），约每 10 分钟更新一次；它统计的是下载请求次数。','The “Downloaded N times” figure = downloads before tracking began (high-school physics: 15 portrait, 22 landscape) plus downloads recorded by GitHub Releases (chemistry starts from 0); it refreshes about every 10 minutes and counts download requests.')+'</li>'+
-  '</ul></div>'+
- '</div>';
+ return '<div class="links34">'+files.map(f=>'<a href="'+f.href+'" download="'+f.name+'">'+f.title+'</a>').join('')+'</div>';
 }
-
-
 function schoolSubjects(){
  return {
   mechanics:{
@@ -5419,7 +5363,7 @@ function poolHTML(english=false){
   </div>
   <form class="wp-form" method="post">
    <div class="wp-target" role="status" hidden><span></span><button class="wp-cancel" type="button">${l('取消回复','Cancel reply')}</button></div>
-   <label class="wp-nick">${l('昵称','Name')}<input type="text" name="nickname" maxlength="20" autocomplete="off" placeholder="${l('选填，留空即匿名，不能冒充苗老师','Optional. Do not impersonate Mr. Miao.')}"></label>
+   <div class="wish34"><label class="wp-nick">${l('昵称','Name')}<input type="text" name="nickname" maxlength="20" autocomplete="off" placeholder="${l('不能冒充苗老师','Public name')}"></label><label class="anon34"><input type="checkbox" name="anonymous">${l('匿名','Anonymous')}</label></div>
    <div class="wp-caption"><label for="wp-note">${l('留言','Message')}</label><span class="wp-counter">0 / 500</span></div>
    <textarea id="wp-note" rows="4" maxlength="500" required name="message" placeholder="${l('写下你的心愿……','Write your wish…')}"></textarea>
    <input type="text" name="website" tabindex="-1" autocomplete="off" hidden>
@@ -5437,7 +5381,9 @@ function poolHTML(english=false){
 }
 function mountPool(root,english=false){
  const L=(zh,eng)=>english?eng:zh;
- const get=s=>root.querySelector(s),form=get('.wp-form'),msg=form.elements.message,name=form.elements.nickname;visitor27.fillNick();
+ const get=s=>root.querySelector(s),form=get('.wp-form'),msg=form.elements.message,name=form.elements.nickname,anon=form.elements.anonymous;
+ anon.onchange=()=>{name.disabled=anon.checked;name.required=!anon.checked;name.setCustomValidity('');feedback('')};
+ visitor27.fillNick();
  const count=get('.wp-counter'),status=get('.wp-status'),result=get('.wp-result'),list=get('.wp-entries');
  const more=get('.wp-more'),refresh=get('.wp-refresh'),submit=form.querySelector('[type=submit]');
  const target=get('.wp-target'),cancel=get('.wp-cancel'),heading=get('.wp-caption label');
@@ -5521,7 +5467,7 @@ function mountPool(root,english=false){
  }
  function lock(){
   refresh.disabled=more.disabled=waiting||sending;
-  name.readOnly=msg.readOnly=cancel.disabled=sending;
+  anon.disabled=name.readOnly=msg.readOnly=cancel.disabled=sending;
   submit.disabled=waiting||sending||!config;
  }
  async function show(reset=true){
@@ -5565,7 +5511,8 @@ function mountPool(root,english=false){
  form.onsubmit=async e=>{
   e.preventDefault();
   if(waiting||sending||!config)return;
-  const content=msg.value.trim(),nickname=name.value.trim(),website=form.elements.website.value;
+  const content=msg.value.trim(),nickname=anon.checked?'':name.value.trim(),website=form.elements.website.value;
+  if(!anon.checked&&!nickname){feedback(L('请填写昵称或勾选匿名。','Enter a name or select Anonymous.'),true);name.focus();return}
   if(reservedName(nickname)){feedback(messageError('reserved_name'),true);name.focus();return}
   if(!content||(parentID&&prefix&&content===prefix.trim())){msg.setCustomValidity(L('请先写下内容。','Please write a message.'));msg.reportValidity();return}
   if(website||content.length>500||nickname.length>20){feedback(messageError('invalid'),true);return}
@@ -7496,7 +7443,7 @@ function render(mode='route'){
  document.title=(name==='home'?'':title+' · ')+'苗乘 · Cheng Miao';
  head.innerHTML=header(sectionFor(name,id));
  if(pendingChem)chemistryProfiles.load(main);
- else if(inCourse)schoolCourse.show(main,id,part,Object.fromEntries(Object.entries(catalog).map(([k,v])=>[k,v.title])),mode,key);
+ else if(inCourse)schoolCourse.show(main,id,part,Object.fromEntries(Object.entries(catalog).filter(([k])=>k!=='downloads').map(([k,v])=>[k,v.title])),mode,key);
  else if(modern)main.innerHTML=gpReader.shell('general/modern',part,modernSubjects());
  else if(book)main.innerHTML=gpReader.shell('research/'+id,bookPart,researchTopics(id));
  else if(inGR&&!gr&&(part==='related'||archive)){
@@ -7835,6 +7782,10 @@ document.addEventListener('click',event=>{
    if(full[id]&&(full[id].content||id==='geometry'))return dShort('math/'+id,'math',id,location.hash.split('/')[2],full[id])
   }
   if(section==='general'&&id==='optics')return dShort('general/optics','general',id,location.hash.split('/')[2],full[id]);
+  if(section==='teaching'){
+   if(id==='downloads')return page(t('资料下载','Downloads'),downloadsPage());
+   delete full.downloads
+  }
   let markup=native.subjectPage(section,id,full);
 
   if(Object.keys(full).length>6)markup=markup.replace('class="subject-index ','class="subject-index studio-many ');
@@ -7988,7 +7939,7 @@ const visitor27=(()=>{
  const [tabs,bar,status,list]=dialog.children, key='cm.reader.v1',icons=['M16 16l5 5M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0','M7 8a5 5 0 1 0 10 0a5 5 0 1 0-10 0M3 21q1-7 9-7t9 7','M6 4h12v17l-6-4-6 4Z'];
  const element=(tag,txt='')=>{let x=document.createElement(tag);x.textContent=txt;return x};
  const button=(txt,fn)=>{let x=element('button',txt);x.type='button';x.onclick=fn;return x};
- let data={saved:[],recent:[],marks:[]},index,loading,tab=0,hash='',timer,query='',scope='',memory=false;
+ let data={saved:[],recent:[],marks:[]},index,loading,tab=0,hash='',timer,query='',scope='',area34='',topic34='',memory=false;
  function read(){try{let d=JSON.parse(localStorage.getItem(key)||'{}');for(const k of ['saved','recent','marks'])data[k]=Array.isArray(d[k])?d[k].filter(r=>Array.isArray(r)&&typeof r[0]==='string'&&/^#[a-z]/.test(r[0])):[]}catch{memory=true}}
  read();
  const sessionKey='cm.learner.28',groups=['marks','recent','saved'],blank=()=>({marks:[],saved:[],recent:[]});
@@ -8069,6 +8020,11 @@ const visitor27=(()=>{
  const nick=account?.nickname||'';
  for(const input of document.querySelectorAll('.wp-form input[name=nickname]')){
  if(force||input.dataset.autoNick===undefined||input.value===input.dataset.autoNick)input.value=nick;
+ const anon=input.form.elements.anonymous;
+ if(force||input.dataset.autoNick===undefined||(!input.dataset.autoNick&&nick&&!anon.dataset.used)){
+ anon.checked=!input.value;input.disabled=anon.checked;input.required=!anon.checked
+ }
+ anon.oninput=()=>{anon.dataset.used='1'};
  input.dataset.autoNick=nick;
  }
  }
@@ -8266,19 +8222,22 @@ const visitor27=(()=>{
  })},{passive:true});
  function normalize(s){return s.normalize('NFKC').toLowerCase().replace(/[-–—·\s，、。]/g,'')}
  function load(){
- if(!loading)loading=fetch('topics-27.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>index=rows.map(([u,title,path,kind])=>[u,title,path,kind,normalize(title),normalize(path+' '+title+' '+kind)]));
+ if(!loading)loading=fetch('topics-27.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>index=rows.map(([u,title,path,kind])=>{if(u==='#teaching/downloads')path='中学物理 中学化学 课程目录 PDF 横版 竖版';return [u,title,path,kind,normalize(title),normalize(path+' '+title+' '+kind)]}));
  loading.then(()=>{if(tab===0&&dialog.open)results()}).catch(()=>{loading=null;if(tab===0){status.textContent='索引加载失败，请重试';list.replaceChildren(button('重试',()=>{list.replaceChildren();load()}))}})
  }
  function results(){
  if(tab!==0)return;
  list.replaceChildren();list.scrollTop=0;
+ if(!area34){status.textContent='请先选择搜索范围，可进一步限定子栏目。';return}
  if(!index){status.textContent='正在加载搜索索引…';return}
  const parts=query.trim().replace(/\bqft\b/ig,'量子场论').replace(/\bgr\b/ig,'广义相对论').split(/\s+/).map(normalize).filter(Boolean),term=parts.join('');
- if(!term&&!scope){status.textContent='搜索章节、知识点、例题、实验或游戏。用空格组合关键词。';
- for(const v of ['角动量','钠 水','微积分','单摆','量子场论','扫雷'])list.append(button(v,()=>{query=v;bar.firstChild.value=v;results()}));return}
+ if(!term&&!scope){status.textContent='输入关键词开始搜索，可用空格组合多个关键词。';return}
  const hits=[];
  for(const r of index){
  if(scope&&scope!==r[3])continue;
+ const prefix=topic34||area34;
+ if(prefix!=='*'&&r[0]!==prefix&&!r[0].startsWith(prefix+'/'))continue;
+ if(area34==='#teaching'&&r[0]==='#teaching/downloads')continue;
  if(parts.every(p=>r[5].includes(p)))hits.push([r,term?(r[4]===term?0:r[4].startsWith(term)?1:r[4].includes(term)?2:parts.every(p=>r[4].includes(p))?3:4):0])
  }
  hits.sort((a,b)=>a[1]-b[1]);status.textContent=hits.length?'找到 '+hits.length+' 条结果':'没有找到，试试缩短关键词或切换分类。';
@@ -8349,7 +8308,22 @@ const visitor27=(()=>{
  select.setAttribute('aria-label','结果分类');select.add(new Option('全部',''));for(const v of ['知识点','例题','章节','栏目','虚拟实验','课间'])select.add(new Option(v,v));select.value=scope;
  input.oninput=()=>{query=input.value;results()};select.onchange=()=>{scope=select.value;results()};
  input.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')list.querySelector('a')?.click();if(e.key==='ArrowDown'){e.preventDefault();list.querySelector('a')?.focus()}};
- bar.append(input,select);input.focus();input.select();results();if(!index)load()
+ const area=element('select'),topic=element('select');
+ area.setAttribute('aria-label','搜索范围');topic.setAttribute('aria-label','子栏目');
+ for(const [key,label] of Object.entries({'':'选择搜索范围','*':'全站','#teaching':'中学物理','#chemistry':'中学化学','#general':'普通物理','#math':'数学','#core':'四大力学','#research':'高能物理','#frontier':'前沿','#lab':'虚拟实验','#games':'课间','#teaching/downloads':'资料下载'}))area.add(new Option(label,key));
+ area.value=area34;
+ function narrow(){
+ topic.replaceChildren(new Option('全部子栏目',''));
+ if(index)for(const [u,title,,kind] of index){
+ if(kind!=='栏目'||u.split('/').length!==2||!u.startsWith(area34+'/')||u==='#teaching/downloads')continue;
+ topic.add(new Option(({力:'力学',热:'热学',光:'光学',电磁:'电磁学'})[title]||title,u))
+ }
+ topic.value=topic34;topic.disabled=topic.length<2;input.disabled=select.disabled=!area34;results()
+ }
+ area.onchange=()=>{area34=area.value;topic34='';narrow()};
+ topic.onchange=()=>{topic34=topic.value;results()};
+ bar.append(area,topic,select,input);narrow();if(area34){input.focus();input.select()}else area.focus();
+ if(!index){load();loading.then(()=>{if(area.isConnected)narrow()}).catch(()=>{})}
  }else{
  let rows=which===1?data.saved:which===2?data.recent:data.marks;
  if(which===3){
