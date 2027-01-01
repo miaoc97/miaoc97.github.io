@@ -2118,6 +2118,23 @@ License: SIL-1.1
 .md-content .manual-note{font-size:.92em;color:var(--sub)}
 @media(max-width:530px){.gp-tong .md-content .manual-note,.re-preview .md-tong-notes .manual-note{font-size:.9em}}
 </style>
+<style>.re-dialog .note-tools{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem}
+.re-dialog .note-tools label[for]{flex-basis:100%}
+.re-dialog .note-tools button{padding:.3rem .64rem;font-size:14px;min-height:34px;background:var(--soft);white-space:nowrap}
+.re-dialog .note-tools button:hover,.re-dialog .note-tools button[aria-expanded=true]{background:var(--teal);color:white}
+.re-dialog [data-bold]{font-weight:750}
+.re-dialog [data-underline],.md-content u{text-decoration:underline;text-underline-offset:.18em}
+.re-dialog [data-palette]:not([hidden]){display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;width:100%;padding:.5rem;border:1px solid var(--rule);border-radius:8px}
+.re-dialog .note-tools [data-hex]:not([data-hex=""]){background:var(--swatch);border:2px solid white;box-shadow:0 0 0 1px var(--rule);width:28px;height:28px;min-height:28px;border-radius:50%}
+.re-dialog .note-tools [data-hex]:hover{outline:2px solid var(--teal)}
+.re-dialog [data-palette] label{display:flex;align-items:center;gap:.35rem;font-size:.85rem}
+.re-dialog [data-custom]{width:32px;height:32px;padding:2px;margin:0}
+.gp-body :is(.q-note,.manual-note,small),.gp-qft .gp-body :is(.manual-note,.q-note),.re-preview .gp-body .manual-note{font-size:.92em;color:var(--sub)}
+.gp-body :is(.manual-note,.q-note) :is(.manual-note,.q-note){font-size:inherit}
+.gp-body .md-ink :is(strong,u,em,.manual-note,.q-note),.gp-qft .gp-body .md-ink :is(strong,u,em,.manual-note,.q-note){color:inherit}
+.md-content strong,.gp-qft .md-content strong{font-weight:700;color:inherit}
+@media(max-width:530px){.gp-tong .gp-body :is(.manual-note,.q-note,small),.re-preview .md-tong-notes .manual-note{font-size:.90em}}
+</style>
 </head>
 <body>
  <header id="header"></header>
@@ -6391,7 +6408,7 @@ const readingEditor=(()=>{
    if(localStorage.getItem(key(id))!==raw)throw Error('《'+d.title+'》草稿发生变化，请重新选择。');
    if((fresh[id]?.[0]?.stamp||'')!==(d.parent||''))throw Error('《'+d.title+'》线上已有新版本，整批尚未提交。请取消勾选或重新核对。');
    const latest={title:d.title,body:d.body,stamp:new Date().toISOString()};
-   if(d.format==='markdown'){latest.format='markdown';latest.prose=!!d.prose}
+   if(d.format==='markdown'){latest.format='markdown';latest.prose=!!d.prose;latest.explicitNotes=!!d.explicitNotes}
    else if(d.blocks)latest.blocks=d.blocks;
    fresh[id]=[latest,...(fresh[id]||[]).slice(0,4)];
    batch.push({id,raw,stamp:latest.stamp,latest})
@@ -6544,7 +6561,7 @@ Please report this to https://github.com/markedjs/marked.`,e){let r="<p>An error
 if(__exports != exports)module.exports = exports;return module.exports}));
 //# sourceMappingURL=marked.umd.js.map
 
-  return new module.exports.Marked({gfm:true,renderer:{html({text}){if(text==='<small>'||text==='</small>')return text;return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}}})
+  return new module.exports.Marked({gfm:true,renderer:{html({text}){if(/^(?:<\/?(?:small|strong|u)>|<span style="color:#[a-fA-F0-9]{6}">|<\/span>)$/.test(text))return text;return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}}})
  })();
  function paragraphs(root){
   const top=Array.from(root.querySelectorAll('ul')).filter(u=>!u.parentElement.closest('ul,ol,table,pre,figure'));
@@ -6649,6 +6666,8 @@ if(__exports != exports)module.exports = exports;return module.exports}));
    if(n.matches('.gp-equation')&&n.querySelector('img'))return '\n\n'+write(n.querySelector('img'))+'\n\n';
    if(n.matches('img'))return '!['+n.alt.replace(/\$/g,'').replace(/[\[\]\n]/g,' ')+']('+n.dataset.mdKey+')';
    if(n.matches('a:not(.gp-picture)')&&n.getAttribute('href'))return '['+inner()+']('+n.getAttribute('href').replace(/\)/g,'%29')+')';
+   if(n.matches('.q-note,small,.manual-note'))return '<small>'+inner()+'</small>';
+   if(n.matches('u'))return '<u>'+inner()+'</u>';
    if(n.matches('strong,b'))return '**'+inner()+'**';
    if(n.matches('em,i'))return '*'+inner()+'*';
    if(n.matches('br'))return '  \n';
@@ -6664,8 +6683,35 @@ if(__exports != exports)module.exports = exports;return module.exports}));
    else return inner();
    return '\n\n'+(n.id?'[]{#'+n.id+'}':'')+v+'\n\n'
   }
+  function explicitNotes(s){
+   if(!annotations.length)return s;
+   const proxy=el('div'),chunks=[];
+   let cursor=0;
+   for(const m of s.matchAll(/<small>[\s\S]*?<\/small>|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\[[^\]\n]*\]\([^)]+\)|\n\s*\n/g)){
+    const value=s.slice(cursor,m.index);
+    if(value)chunks.push({text:value,raw:value});
+    const raw=m[0];
+    chunks.push({text:raw.replace(/^\$+|\$+$/g,''),raw,special:true});
+    cursor=m.index+raw.length
+   }
+   if(cursor<s.length)chunks.push({text:s.slice(cursor),raw:s.slice(cursor)});
+   const p=el('p');proxy.append(p);
+   for(const c of chunks){
+    if(!c.special)p.append(c.raw);
+    else{const span=el('span',c.text);span.className='gp-tex';span.dataset.raw=c.raw;p.append(span)}
+   }
+   styleNotes(proxy);
+   function flatten(n){
+    if(n.nodeType===3)return n.data;
+    if(n.dataset.raw!==undefined)return n.dataset.raw;
+    const text=Array.from(n.childNodes,flatten).join('');
+    return n.classList.contains('q-note')?'<small>'+text+'</small>':text
+   }
+   const result=flatten(p);
+   return result.replace(/<\/?small>/g,'')===s.replace(/<\/?small>/g,'')?result:s
+  }
   function source(r){
-   if(r.format==='markdown')return prose&&!r.prose?oldBullets(r.body):r.body;
+   if(r.format==='markdown'){const raw=prose&&!r.prose?oldBullets(r.body):r.body;return r.explicitNotes?raw:explicitNotes(raw)}
    const root=!school&&r.body===old.source&&!Object.keys(r.blocks||{}).length?original.cloneNode(true):old.render(r.body,false,r.blocks);
    if(prose)paragraphs(root);
    return Array.from(root.childNodes,write).join('\n\n').replace(/\n{3,}/g,'\n\n').trim()
@@ -6720,13 +6766,17 @@ if(__exports != exports)module.exports = exports;return module.exports}));
       if(href.startsWith('#'))t.className='gp-ref';
       else{t.target='_blank';t.rel='noopener noreferrer'}
      }
-    }else if(n.matches('small')){t=el('span');t.className='manual-note'}else if(safe.has(n.tagName))t=el(n.tagName);
+    }else if(n.matches('small')){t=el('span');t.className='manual-note'}
+    else if(n.matches('u'))t=el('u');
+    else if(n.matches('span')&&/^color:#[a-fA-F0-9]{6}$/.test(n.getAttribute('style')||'')){
+     t=el('span');t.className='md-ink';t.style.color=n.getAttribute('style').slice(6)
+    }else if(safe.has(n.tagName))t=el(n.tagName);
     if(t!==parent)parent.append(t);
     for(const child of n.childNodes)append(t,child);
     if(t!==parent&&t.matches('p')&&t.childNodes.length===1&&t.firstElementChild?.matches('.gp-equation,.m-entry,.gp-picture'))t.replaceWith(t.firstElementChild)
    }
    for(const node of template.content.childNodes)append(out,node);
-   styleNotes(out);
+   if(shortNotes)out.classList.add('md-tong-notes');
    return out
   }
   return {source,render}
@@ -6734,7 +6784,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
  function edit(id,base,codec){
   if(!ok){alert('未能读取线上修订，请刷新重试。');return}
   const v=version,win=dialog=el('dialog');win.className='re-dialog';
-  win.innerHTML='<header><strong>编辑当前条目</strong><button data-close>关闭</button></header><div class="re-scroll"><div class="re-col"><label>版本<select></select></label><label>标题<input maxlength="240"></label><div class="note-tools"><label for="re-source">正文 · Markdown + LaTeX</label><button type="button" data-small title="选中文字设为小字，再点取消">小字</button></div><textarea id="re-source" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea><small>选中文字点「小字」，再点可取消。空行分段，**粗体**，## 小标题，$…$ 行内公式，$$…$$ 行间公式。请保留原有的 \\label 标签以便公式跳转。</small></div><div class="re-col"><strong>实时预览</strong><div class="re-preview"></div></div></div><div class="re-actions"><span role="status"></span><button data-save>保存草稿</button><button data-post>下一步 · 发布到 GitHub</button></div><form hidden><strong data-review></strong><p>勾选要公开的条目，一次提交到 GitHub。</p><label class="batch-all"><input type="checkbox" data-all>全选可发布草稿</label><div data-list></div><div data-known hidden><span></span> <button type="button" data-change>更换</button> <button type="button" data-forget>忘记令牌</button></div><label data-input>GitHub 令牌 · 本仓库 Contents 读写权限<input type="password" autocomplete="off" placeholder="粘贴 GitHub 令牌"></label><label data-keep><input type="checkbox" checked style="display:inline;width:auto;margin-right:.4em">在此浏览器加密记住令牌</label><small data-tip></small><button type="button" data-cancel>取消</button> <button type="submit">确认公开发布</button></form>';
+  win.innerHTML='<header><strong>编辑当前条目</strong><button data-close>关闭</button></header><div class="re-scroll"><div class="re-col"><label>版本<select></select></label><label>标题<input maxlength="240"></label><div class="note-tools"><label for="re-source">正文 · Markdown + LaTeX</label><button type="button" data-small>注释</button><button type="button" data-bold>加粗</button><button type="button" data-underline>下划线</button><button type="button" data-color aria-expanded="false">颜色 ▾</button><div data-palette hidden><label><input type="color" value="#146668" data-custom>自定义</label><button type="button" data-hex="">默认色</button></div></div><textarea id="re-source" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea><small>选中文字设置格式，再点可取消。空行分段，**粗体**，## 小标题，$…$ 行内公式，$$…$$ 行间公式。请保留原有的 \\label 标签以便公式跳转。</small></div><div class="re-col"><strong>实时预览</strong><div class="re-preview"></div></div></div><div class="re-actions"><span role="status"></span><button data-save>保存草稿</button><button data-post>下一步 · 发布到 GitHub</button></div><form hidden><strong data-review></strong><p>勾选要公开的条目，一次提交到 GitHub。</p><label class="batch-all"><input type="checkbox" data-all>全选可发布草稿</label><div data-list></div><div data-known hidden><span></span> <button type="button" data-change>更换</button> <button type="button" data-forget>忘记令牌</button></div><label data-input>GitHub 令牌 · 本仓库 Contents 读写权限<input type="password" autocomplete="off" placeholder="粘贴 GitHub 令牌"></label><label data-keep><input type="checkbox" checked style="display:inline;width:auto;margin-right:.4em">在此浏览器加密记住令牌</label><small data-tip></small><button type="button" data-cancel>取消</button> <button type="submit">确认公开发布</button></form>';
   const q=s=>win.querySelector(s),title=q('input'),body=q('textarea'),msg=q('[role=status]'),sel=q('select'),preview=q('.re-preview'),form=q('form'),pass=q('[type=password]');
   let dirty=false,timer,posting=false,draft;
   try{draft=JSON.parse(localStorage.getItem(key(id)))}catch{}
@@ -6744,7 +6794,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
   const history=[...(draft?[['本机草稿',draft]]:[]),...(db[id]||[]).map((r,i)=>[(i?'历史版本':'当前发布')+' · '+new Date(r.stamp).toLocaleString(),r]),['初始原稿',base]];
   history.forEach(([label],i)=>sel.add(new Option(label,i)));
   let selected=0;
-  function values(){return {title:title.value.trim(),body:body.value.trim(),format:'markdown',prose:true}}
+  function values(){return {title:title.value.trim(),body:body.value.trim(),format:'markdown',prose:true,explicitNotes:true}}
   function paint(){
    const data=values();preview.replaceChildren();
    if(!data.title||!data.body)throw Error('请填写标题和正文。');
@@ -6786,36 +6836,59 @@ if(__exports != exports)module.exports = exports;return module.exports}));
    if(target[1]!==draft)msg.textContent='正在查看历史版本，点保存草稿可恢复。'
   };
   title.oninput=body.oninput=()=>{dirty=true;clearTimeout(timer);msg.textContent='保存中…';timer=setTimeout(()=>save(),300)};
-  const smallButton=q('[data-small]');
-  smallButton.onmousedown=e=>e.preventDefault();
-  smallButton.onclick=()=>{
-   const s=body.value,a=body.selectionStart,b=body.selectionEnd;
-   const left='<small>',right='</small>',chosen=s.slice(a,b),scroll=body.scrollTop;
-   const start=s.lastIndexOf(left,a-left.length);
-   const end=start<0?-1:s.indexOf(right,start+left.length);
-   const inside=start>=0&&a>=start+left.length&&b<=end;
-   const whole=chosen.startsWith(left)&&chosen.endsWith(right)&&chosen.indexOf(right)===chosen.length-right.length;
-   let from=a,to=b,replacement,x,y;
-   if(inside||whole){
-    from=inside?start:a;to=inside?end+right.length:b;
-    replacement=s.slice(from+left.length,to-right.length);
-    x=inside?a-left.length:from;y=inside?b-left.length:from+replacement.length
-   }else{
-    if(/<\/?small>/.test(chosen)||/\n\s*\n/.test(chosen)){
-     msg.textContent='请在同一段内选取文字，避免跨越已有的小字标记。';return
-    }
-    for(const m of s.matchAll(/\\\$|\$\$[\s\S]*?\$\$|\$[^$\n]+\$/g)){
-     const mid=i=>i>m.index&&i<m.index+m[0].length;
-     if(mid(a)||mid(b)||m[0].startsWith('$$')&&a<=m.index&&b>=m.index+m[0].length){
-      msg.textContent='请选取完整的行内公式，行间公式单独排版。';return
-     }
-    }
-    replacement=left+chosen+right;x=a+left.length;y=x+chosen.length
+  const tools=q('.note-tools'),palette=q('[data-palette]'),custom=q('[data-custom]');
+  const colors=[['朱红','#b3352d'],['橙色','#b45309'],['琥珀','#8a6500'],['绿色','#217046'],['青色','#146668'],['蓝色','#245eb3'],['紫色','#773caa'],['玫红','#ac346b']];
+  for(const [name,hex] of colors){
+   const b=el('button');b.type='button';b.title=name;b.setAttribute('aria-label',name);
+   b.dataset.hex=hex;b.style.setProperty('--swatch',hex);palette.insertBefore(b,custom.parentNode)
+  }
+  const colorButton=q('[data-color]');
+  function menu(open){palette.hidden=!open;colorButton.setAttribute('aria-expanded',String(open))}
+  tools.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};
+  colorButton.onclick=()=>menu(palette.hidden);
+  body.addEventListener('pointerdown',()=>menu(false));
+  function setStyle(kind,color){
+   const s=body.value,a=body.selectionStart,b=body.selectionEnd,scroll=body.scrollTop,chosen=s.slice(a,b);
+   let left=kind==='color'?'<span style="color:'+color+'">':'<'+kind+'>',right=kind==='color'?'</span>':'</'+kind+'>';
+   menu(false);
+   const tags=/<(\/?)(small|strong|u|span)(?: style="color:(#[0-9a-fA-F]{6})")?>/g;
+   const groups=[],stack=[];
+   for(const m of s.matchAll(tags)){
+    const end=m.index+m[0].length;
+    if(a>m.index&&a<end||b>m.index&&b<end){msg.textContent='请选中格式标签内的文字。';return}
+    if(!m[1])stack.push({start:m.index,lo:end,kind:m[2]==='span'?'color':m[2],color:m[3]});
+    else if(stack.length)groups.push({...stack.pop(),hi:m.index,end})
    }
-   body.focus({preventScroll:true});body.setRangeText(replacement,from,to,'end');
-   body.setSelectionRange(x,y);body.scrollTop=scroll;
+   if(kind==='strong'){
+    for(const m of s.matchAll(/\*\*([^\n]+?)\*\*/g))groups.push({start:m.index,lo:m.index+2,hi:m.index+m[0].length-2,end:m.index+m[0].length,kind})
+   }
+   const match=groups.find(g=>g.kind===kind&&(a>=g.lo&&b<=g.hi||a===g.start&&b===g.end));
+   if(!match&&kind==='color'&&!color){msg.textContent='把光标放进已着色的文字中，再点默认色。';return}
+   for(const m of s.matchAll(/\\\$|\$\$[\s\S]*?\$\$|\$[^$\n]+\$/g)){
+    const mid=i=>i>m.index&&i<m.index+m[0].length;
+    if(mid(a)||mid(b)||m[0].startsWith('$$')&&a<=m.index&&b>=m.index+m[0].length){
+     msg.textContent='请选取完整的行内公式，行间公式单独排版。';return
+    }
+   }
+   let from=a,to=b,v=chosen,x=a,y=b;
+   if(match){
+    from=match.start;to=match.end;v=s.slice(match.lo,match.hi);
+    x=from+Math.max(0,a-match.lo);y=from+Math.min(v.length,b-match.lo);
+    if(kind!=='color'||!color){left='';right=''}
+   }else{
+    if(/\n\s*\n/.test(chosen)||groups.some(g=>(a<=g.start&&b>g.start&&b<g.end)||(a>g.start&&a<g.end&&b>=g.end))){
+     msg.textContent='请在同一段内选择文字，避免截断已有的格式。';return
+    }
+   }
+   body.focus({preventScroll:true});body.setRangeText(left+v+right,from,to,'end');
+   body.setSelectionRange(x+left.length,y+left.length);body.scrollTop=scroll;
    body.dispatchEvent(new Event('input',{bubbles:true}))
-  };
+  }
+  q('[data-small]').onclick=()=>setStyle('small');
+  q('[data-bold]').onclick=()=>setStyle('strong');
+  q('[data-underline]').onclick=()=>setStyle('u');
+  palette.onclick=e=>{const b=e.target.closest('[data-hex]');if(b)setStyle('color',b.dataset.hex)};
+  custom.onchange=()=>setStyle('color',custom.value);
   const flush=()=>{if(dirty)save()};
   window.addEventListener('pagehide',flush);
   document.addEventListener('visibilitychange',flush);
