@@ -2070,6 +2070,30 @@ License: SIL-1.1
 .re-heading{font-weight:600;font-size:1.25rem}
 @media(max-width:720px){.re-scroll{display:block}.re-col{max-height:none;overflow:visible;padding:.8rem}.re-actions{padding:.65rem}.re-actions span:not(:empty){flex-basis:100%}.re-actions button{flex:auto}.re-dialog textarea{height:30dvh}.re-col+.re-col{border-top:1px solid var(--rule)}}
 </style>
+<style>.rb-panel{margin:0 0 .8rem}
+.rb-chips,.rb-fields>div{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.rb-chips button,.rb-fields button{font-size:.85rem;padding:.26rem .48rem;overflow-wrap:anywhere;text-align:left}
+.rb-chips [aria-expanded=true]{background:var(--teal);color:white}
+.rb-fields:not(:empty){border:1px solid var(--rule);border-left:3px solid var(--teal);border-radius:8px;padding:.7rem;margin-top:.6rem;background:var(--soft)}
+.rb-fields>div{margin-bottom:.6rem}
+.rb-fields strong{margin-right:auto;color:var(--teal)}
+.rb-fields label{font-size:.85rem;color:var(--sub)}
+.rb-fields textarea{height:auto;min-height:2.7rem;background:white;color:var(--ink);padding:.45rem;line-height:1.5;margin:.18rem 0 .6rem}
+.re-preview [data-edit-block]{cursor:pointer}
+.re-preview [data-edit-block]:hover{outline:1px dashed var(--teal);outline-offset:2px}
+.study-tools{container-type:inline-size;gap:.4rem}
+.study-tools .learn-bulk{display:contents}
+.study-tools .study-exit{margin-left:0}
+.study-tools .learn-bulk .study-range{order:2;white-space:nowrap}
+.study-tools .study-range:first-child{margin-left:auto}
+.study-tools .learn-bulk button:not(.study-range){order:4}
+@container (max-width:630px){
+ .study-tools .study-status,.study-tools .study-exit,.study-tools>a{order:3;font-size:.84rem}
+ .study-tools>a{flex-basis:40%}
+ .study-tools .study-exit{margin-left:auto}
+ .study-tools .study-toggle,.study-tools .re-open,.study-tools .learn-bulk .study-range{padding:.35rem .35rem;font-size:clamp(11px,3.7cqi,14px);line-height:1.6;white-space:nowrap}
+}
+</style>
 </head>
 <body>
  <header id="header"></header>
@@ -6116,6 +6140,42 @@ const readingEditor=(()=>{
    n.className=block?'gp-block':'gp-inline'
   }
  }
+ function segments(root){
+  const list=[];
+  function visit(n){
+   if(n.matches('svg,script,style,.gp-number,button,.katex,math'))return;
+   if(n.matches('img')){
+    list.push({label:'图片说明（替代文字）',value:n.alt,set:v=>n.alt=v});return
+   }
+   let run=[];
+   function finish(){
+    if(!run.length)return;
+    const group=run;run=[];
+    const value=group.map(x=>x.nodeType===3?x.data.replace(/\$/g,'\\$'):'$'+x.textContent+'$').join('');
+    if(!value.trim())return;
+    const cell=n.closest('td,th'),row=cell?.closest('tr');
+    const label=cell?'第 '+(row.rowIndex+1)+' 行 · 第 '+(cell.cellIndex+1)+' 列':n.closest('figcaption')?'图注':n.closest('.gp-flow')?'公式':n.closest('li')?'列表项':n.closest('a')?'链接文字':n.matches('strong,b')?'粗体文字':'正文';
+    list.push({label,value,set(v){
+     const f=document.createDocumentFragment();
+     for(const m of v.matchAll(/\\\$|\$\$[\s\S]+?\$\$|\$[^$\n]+\$|[^$\\]+|[\s\S]/gu)){
+      const a=m[0];
+      if(a==='$')throw Error(label+' 的 $ 未配对。');
+      if(a.startsWith('$')){
+       const b=a.startsWith('$$')?2:1,span=el('span',a.slice(b,-b));span.className='gp-tex';f.append(span)
+      }else f.append(a==='\\$'?'$':a)
+     }
+     group[0].before(f);for(const x of group)x.remove()
+    }})
+   }
+   for(const x of n.childNodes){
+    if(x.nodeType===3||x.matches?.('.gp-tex'))run.push(x);
+    else if(x.nodeType===1){finish();visit(x)}
+   }
+   finish();
+   if(n.matches('td,th')&&!n.childNodes.length)list.push({label:'空单元格',value:'',set:v=>{n.textContent=v}})
+  }
+  visit(root);return list
+ }
  function codec(body,school){
   const parts=new Map();
   function token(node,label){
@@ -6134,7 +6194,9 @@ const readingEditor=(()=>{
    return token(n,n.matches('a.gp-ref')?'引用':n.matches('figure,.gp-figures')?'插图':'原块')
   }
   const source=school?token(body,'原图文'):Array.from(body.childNodes,encode).filter(t=>t.trim()).join('\n\n');
-  function render(str,live=false){
+  const blocks=new Map();
+  for(const [k,n] of parts)if(/^⟦(原块|插图)/.test(k))blocks.set(k,segments(n));
+  function render(str,live=false,changes={},interactive=false){
    const out=el('div');out.className='gp-body re-copy';
    const used=new Set();
    for(const text of str.trim().split(/\n\s*\n/)){
@@ -6144,9 +6206,18 @@ const readingEditor=(()=>{
      const a=m[0];
      if(eq&&!a.startsWith('$$'))throw Error('请把编号紧挨着对应的行间公式。');
      if(a.startsWith('⟦')){
-      const orig=parts.get(a);
+      let orig=parts.get(a);
       if(!orig||used.has(a))throw Error('未知或重复的原文标记 '+a);
       used.add(a);
+      if(blocks.has(a)){
+       orig=orig.cloneNode(true);
+       if(interactive){orig.dataset.editBlock=a;orig.title='点击编辑 '+a}
+       const fields=segments(orig);
+       for(const [i,change] of Object.entries(changes[a]||{})){
+        if(fields[i]?.value!==change.was){if(interactive)throw Error(a+' 原稿有变化，请恢复此块原稿后重试。');continue}
+        fields[i].set(change.text)
+       }
+      }
       if(a.startsWith('⟦公式'))eq=orig;
       else if(a.startsWith('⟦段落')){flush();line=orig.cloneNode(false)}
       else if(a.startsWith('⟦原图文')){flush();if(live)out.append(orig);else{const preview=orig.cloneNode(true);preview.querySelectorAll('button').forEach(b=>b.disabled=true);if(!preview.querySelector('img'))preview.textContent='原图文保留在此处';out.append(preview)}}
@@ -6168,7 +6239,7 @@ const readingEditor=(()=>{
    for(const k of parts.keys())if(k.startsWith('⟦公式')&&!used.has(k))throw Error('请保留公式编号 '+k+'，以便引用跳转。');
    return out
   }
-  return {source,render}
+  return {source,render,blocks}
  }
  async function api(token,params,sha){
   const r=await fetch(sha?endpoint.split('/contents/')[0]+'/git/blobs/'+sha:endpoint+(params?'':'?ref=main'),{method:params?'PUT':'GET',headers:{Authorization:'Bearer '+token,Accept:params?'application/vnd.github+json':'application/vnd.github.object+json','Content-Type':'application/json'},body:params?JSON.stringify(params):undefined,credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:limit(30000)});
@@ -6194,26 +6265,71 @@ const readingEditor=(()=>{
  function edit(id,base,codec){
   if(!ok){alert('未能读取线上修订，请刷新重试。');return}
   const v=version,win=dialog=el('dialog');win.className='re-dialog';
-  win.innerHTML='<header><strong>编辑当前条目</strong><button data-close>关闭</button></header><div class="re-scroll"><div class="re-col"><label>版本<select></select></label><label>标题<input maxlength="240"></label><label>正文<textarea spellcheck="false"></textarea></label><small>空行分段，$…$ 行内公式，$$…$$ 行间公式。⟦…⟧ 代表原稿中的内容，删除原图文标记可替换扫描页。请保留公式编号。</small></div><div class="re-col"><strong>实时预览</strong><div class="re-preview"></div></div></div><div class="re-actions"><span role="status"></span><button data-save>保存草稿</button><button data-post>发布到 GitHub</button></div><form hidden><p>只发布当前标题和正文，所有访客可见。令牌仅在本次站主会话内使用。</p><label>GitHub 令牌 · 本仓库 Contents 读写权限<input type="password" autocomplete="off" placeholder="粘贴 GitHub 令牌"></label><button type="button">取消</button> <button type="submit">确认公开发布</button></form>';
+  win.innerHTML='<header><strong>编辑当前条目</strong><button data-close>关闭</button></header><div class="re-scroll"><div class="re-col"><label>版本<select></select></label><label>标题<input maxlength="240"></label><label>正文<textarea spellcheck="false"></textarea></label><small>点击正文中的原块标记或下方按钮可展开编辑。空行分段，$…$ 行内公式，$$…$$ 行间公式。⟦…⟧ 代表原稿中的内容，删除原图文标记可替换扫描页。请保留公式编号。</small></div><div class="re-col"><strong>实时预览</strong><div class="re-preview"></div></div></div><div class="re-actions"><span role="status"></span><button data-save>保存草稿</button><button data-post>发布到 GitHub</button></div><form hidden><p>只发布当前标题和正文，所有访客可见。令牌仅在本次站主会话内使用。</p><label>GitHub 令牌 · 本仓库 Contents 读写权限<input type="password" autocomplete="off" placeholder="粘贴 GitHub 令牌"></label><button type="button">取消</button> <button type="submit">确认公开发布</button></form>';
   const q=s=>win.querySelector(s),title=q('input'),body=q('textarea'),msg=q('[role=status]'),sel=q('select'),preview=q('.re-preview'),form=q('form'),pass=q('[type=password]');
   let dirty=false,timer,posting=false,draft;
   try{draft=JSON.parse(localStorage.getItem(key(id)))}catch{}
   const history=[...(draft?[['本机草稿',draft]]:[]),...(db[id]||[]).map((r,i)=>[(i?'历史版本':'当前发布')+' · '+new Date(r.stamp).toLocaleString(),r]),['初始原稿',base]];
   history.forEach(([label],i)=>sel.add(new Option(label,i)));
+  let changes={},opened='';
+  const panel=el('section'),chips=el('div'),fields=el('div');
+  panel.className='rb-panel';chips.className='rb-chips';fields.className='rb-fields';panel.append(chips,fields);
+  body.closest('label').after(panel);
+  function showBlock(k,focus=true){
+   opened=k;fields.replaceChildren();
+   for(const b of chips.children)b.setAttribute('aria-expanded',String(b.dataset.key===k));
+   if(!k)return;
+   const head=el('div'),reset=el('button','恢复此块原稿'),close=el('button','收起');
+   head.append(el('strong',k),reset,close);fields.append(head);
+   reset.onclick=()=>{if(confirm('恢复此块的原始内容？')){delete changes[k];showBlock(k,false);body.oninput()}};
+   close.onclick=()=>showBlock('');
+   const list=codec.blocks.get(k);
+   list.forEach(({label,value},i)=>{
+    const wrap=el('label',label),input=el('textarea');
+    input.value=changes[k]?.[i]?.text??value;
+    input.rows=Math.min(7,Math.max(1,Math.ceil(input.value.length/24)));input.spellcheck=false;
+    input.oninput=()=>{
+     const edits=changes[k]??={};
+     if(input.value===value)delete edits[i];else edits[i]={was:value,text:input.value};
+     if(!Object.keys(edits).length)delete changes[k];
+     body.oninput();
+    };
+    wrap.append(input);fields.append(wrap)
+   });
+   if(!list.length)fields.append(el('small','此块没有可编辑的文字，可在正文中替换标记。'));
+   if(focus){fields.scrollIntoView({block:'nearest'});fields.querySelector('textarea')?.focus({preventScroll:true})}
+  }
+  function buttons(){
+   chips.replaceChildren();
+   for(const [k,list] of codec.blocks){
+    if(!body.value.includes(k))continue;
+    const b=el('button',k+' '+(list[0]?.value.trim().slice(0,14)||'展开编辑'));
+    b.dataset.key=k;b.type='button';b.setAttribute('aria-expanded',String(opened===k));
+    b.onclick=()=>showBlock(opened===k?'':k);chips.append(b)
+   }
+   panel.hidden=!chips.childElementCount
+  }
+  body.addEventListener('click',()=>{
+   for(const k of codec.blocks.keys()){
+    const at=body.value.indexOf(k);
+    if(at>=0&&body.selectionStart>=at&&body.selectionStart<=at+k.length){showBlock(k);break}
+   }
+  });
+  preview.onclick=e=>{const t=e.target.closest('[data-edit-block]');if(t){e.preventDefault();showBlock(t.dataset.editBlock)}};
   let selected=0;
-  function values(){return {title:title.value.trim(),body:body.value.trim()}}
+  function values(){return {title:title.value.trim(),body:body.value.trim(),blocks:changes}}
   function paint(){
    const data=values();preview.replaceChildren();
    if(!data.title||!data.body)throw Error('请填写标题和正文。');
-   const header=plain.render(data.title),copy=codec.render(data.body);
+   const header=plain.render(data.title),copy=codec.render(data.body,false,data.blocks,true);
    header.classList.add('re-heading');preview.append(header,copy);typeset(preview);
    return data
   }
   function refresh(){try{paint();msg.textContent=dirty?'尚未保存':''}catch(e){msg.textContent=e.message}}
-  function load(i){selected=i;const r=history[i][1];title.value=r.title;body.value=r.body;dirty=false;refresh();if(r===draft)msg.textContent=draft.parent!==(current(id)?.stamp||'')?'线上已有更新，请切换版本核对。':'已载入本机草稿'}
+  function load(i){selected=i;const r=history[i][1];title.value=r.title;body.value=r.body;changes=JSON.parse(JSON.stringify(r.blocks||{}));showBlock('');buttons();dirty=false;refresh();if(r===draft)msg.textContent=draft.parent!==(current(id)?.stamp||'')?'线上已有更新，请切换版本核对。':'已载入本机草稿'}
   function save(){try{localStorage.setItem(key(id),JSON.stringify({...values(),parent:current(id)?.stamp||''}));dirty=false;draft=JSON.parse(localStorage.getItem(key(id)));if(history[0][0]!=='本机草稿'){history.unshift(['本机草稿',draft]);sel.replaceChildren(...history.map(([label],i)=>new Option(label,i)))}else history[0][1]=draft;sel.value='0';selected=0;msg.textContent='草稿已保存到本机';return true}catch{msg.textContent='保存失败，请检查浏览器存储空间。';return false}}
   sel.onchange=()=>{if(dirty&&!confirm('放弃尚未保存的修改？')){sel.value=selected;return}load(+sel.value)};
-  title.oninput=body.oninput=()=>{dirty=true;clearTimeout(timer);timer=setTimeout(refresh,200)};
+  title.oninput=body.oninput=()=>{if(opened&&!body.value.includes(opened))showBlock('');buttons();dirty=true;clearTimeout(timer);timer=setTimeout(refresh,200)};
   win.oncancel=e=>{e.preventDefault();q('[data-close]').click()};
   q('[data-close]').onclick=()=>{if(!posting&&(!dirty||confirm('放弃尚未保存的修改？')))win.close()};
   win.onclose=()=>{clearTimeout(timer);pass.value='';win.remove();if(dialog===win)dialog=null};
@@ -6251,7 +6367,7 @@ const readingEditor=(()=>{
    const draw=()=>{
     if(!h.isConnected)return;
     try{
-     const out=c.render(r.body),heading=plain.render(r.title);
+     const out=c.render(r.body,false,r.blocks),heading=plain.render(r.title);
      if(!gp)typeset(out);
      if(gp)h.lastChild.textContent=' '+r.title;
      else{typeset(heading);h.replaceChildren(...heading.firstChild.childNodes)}
@@ -6385,7 +6501,7 @@ const study=(()=>{
      const desc=point[0]+' / '+point[1]+' / '+point[6]+(key===9?' / '+point[7]:'');
      if(confirm(desc+'\n'+label+'共 '+scope.length+' 条（含 '+scope.filter(r=>r[5]).length+' 道例题或习题），将新增 '+todo.length+' 条已学标记。\n此次操作覆盖完整目录，不受关键词和类型筛选限制。继续吗？'))batch(todo.map(r=>r[2]),null);
     });
-    button.disabled=busy||!todo.length;box.append(button);
+    button.className='study-range';button.disabled=busy||!todo.length;box.append(button);
    }
   }
   if(undo){
