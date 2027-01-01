@@ -2111,6 +2111,13 @@ License: SIL-1.1
 .re-preview .gp-body .q-note{font-size:.92em;color:var(--sub)}
 @media(max-width:530px){.re-preview .gp-body.md-tong-notes .q-note{font-size:.9em}}
 </style>
+<style>
+.re-dialog .note-tools{display:flex;justify-content:space-between;align-items:center;gap:.5em}
+.re-dialog [data-small]{font-size:14px;line-height:1.5;padding:.35rem .95rem;background:var(--soft);white-space:nowrap}
+.re-dialog [data-small]:hover,.re-dialog [data-small]:focus-visible{background:var(--teal);color:white}
+.md-content .manual-note{font-size:.92em;color:var(--sub)}
+@media(max-width:530px){.gp-tong .md-content .manual-note,.re-preview .md-tong-notes .manual-note{font-size:.9em}}
+</style>
 </head>
 <body>
  <header id="header"></header>
@@ -6537,7 +6544,7 @@ Please report this to https://github.com/markedjs/marked.`,e){let r="<p>An error
 if(__exports != exports)module.exports = exports;return module.exports}));
 //# sourceMappingURL=marked.umd.js.map
 
-  return new module.exports.Marked({gfm:true,renderer:{html({text}){return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}}})
+  return new module.exports.Marked({gfm:true,renderer:{html({text}){if(text==='<small>'||text==='</small>')return text;return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}}})
  })();
  function paragraphs(root){
   const top=Array.from(root.querySelectorAll('ul')).filter(u=>!u.parentElement.closest('ul,ol,table,pre,figure'));
@@ -6581,13 +6588,13 @@ if(__exports != exports)module.exports = exports;return module.exports}));
   const annotations=Array.from(original.querySelectorAll('.q-note'),n=>noteKey(n.textContent));
   const shortNotes=body.closest('.gp-tong')!==null;
   function styleNotes(root){
-   if(!annotations.length)return;
+   if(shortNotes)root.classList.add('md-tong-notes');if(!annotations.length)return;
    const pairs={'（':'）','〔':'〕'};
    const ranges=[],remaining=annotations.slice(),loose=[];
    const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
    let node,scope,stack=[];
    while(node=walk.nextNode()){
-    if(node.parentElement.closest('.gp-tex,.gp-equation,.gp-number,a,pre,code,svg,math,.q-note'))continue;
+    if(node.parentElement.closest('.gp-tex,.gp-equation,.gp-number,a,pre,code,svg,math,.q-note,.manual-note'))continue;
     const parent=node.parentElement.closest('p,li,td,th,blockquote,h1,h2,h3,h4,figcaption');
     if(!parent)continue;
     if(parent!==scope){stack=[];scope=parent}
@@ -6713,7 +6720,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
       if(href.startsWith('#'))t.className='gp-ref';
       else{t.target='_blank';t.rel='noopener noreferrer'}
      }
-    }else if(safe.has(n.tagName))t=el(n.tagName);
+    }else if(n.matches('small')){t=el('span');t.className='manual-note'}else if(safe.has(n.tagName))t=el(n.tagName);
     if(t!==parent)parent.append(t);
     for(const child of n.childNodes)append(t,child);
     if(t!==parent&&t.matches('p')&&t.childNodes.length===1&&t.firstElementChild?.matches('.gp-equation,.m-entry,.gp-picture'))t.replaceWith(t.firstElementChild)
@@ -6727,7 +6734,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
  function edit(id,base,codec){
   if(!ok){alert('未能读取线上修订，请刷新重试。');return}
   const v=version,win=dialog=el('dialog');win.className='re-dialog';
-  win.innerHTML='<header><strong>编辑当前条目</strong><button data-close>关闭</button></header><div class="re-scroll"><div class="re-col"><label>版本<select></select></label><label>标题<input maxlength="240"></label><label>正文 · Markdown + LaTeX<textarea spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></label><small>空行分段，**粗体**，## 小标题，$…$ 行内公式，$$…$$ 行间公式。请保留原有的 \\label 标签以便公式跳转。</small></div><div class="re-col"><strong>实时预览</strong><div class="re-preview"></div></div></div><div class="re-actions"><span role="status"></span><button data-save>保存草稿</button><button data-post>下一步 · 发布到 GitHub</button></div><form hidden><strong data-review></strong><p>勾选要公开的条目，一次提交到 GitHub。</p><label class="batch-all"><input type="checkbox" data-all>全选可发布草稿</label><div data-list></div><div data-known hidden><span></span> <button type="button" data-change>更换</button> <button type="button" data-forget>忘记令牌</button></div><label data-input>GitHub 令牌 · 本仓库 Contents 读写权限<input type="password" autocomplete="off" placeholder="粘贴 GitHub 令牌"></label><label data-keep><input type="checkbox" checked style="display:inline;width:auto;margin-right:.4em">在此浏览器加密记住令牌</label><small data-tip></small><button type="button" data-cancel>取消</button> <button type="submit">确认公开发布</button></form>';
+  win.innerHTML='<header><strong>编辑当前条目</strong><button data-close>关闭</button></header><div class="re-scroll"><div class="re-col"><label>版本<select></select></label><label>标题<input maxlength="240"></label><div class="note-tools"><label for="re-source">正文 · Markdown + LaTeX</label><button type="button" data-small title="选中文字设为小字，再点取消">小字</button></div><textarea id="re-source" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea><small>选中文字点「小字」，再点可取消。空行分段，**粗体**，## 小标题，$…$ 行内公式，$$…$$ 行间公式。请保留原有的 \\label 标签以便公式跳转。</small></div><div class="re-col"><strong>实时预览</strong><div class="re-preview"></div></div></div><div class="re-actions"><span role="status"></span><button data-save>保存草稿</button><button data-post>下一步 · 发布到 GitHub</button></div><form hidden><strong data-review></strong><p>勾选要公开的条目，一次提交到 GitHub。</p><label class="batch-all"><input type="checkbox" data-all>全选可发布草稿</label><div data-list></div><div data-known hidden><span></span> <button type="button" data-change>更换</button> <button type="button" data-forget>忘记令牌</button></div><label data-input>GitHub 令牌 · 本仓库 Contents 读写权限<input type="password" autocomplete="off" placeholder="粘贴 GitHub 令牌"></label><label data-keep><input type="checkbox" checked style="display:inline;width:auto;margin-right:.4em">在此浏览器加密记住令牌</label><small data-tip></small><button type="button" data-cancel>取消</button> <button type="submit">确认公开发布</button></form>';
   const q=s=>win.querySelector(s),title=q('input'),body=q('textarea'),msg=q('[role=status]'),sel=q('select'),preview=q('.re-preview'),form=q('form'),pass=q('[type=password]');
   let dirty=false,timer,posting=false,draft;
   try{draft=JSON.parse(localStorage.getItem(key(id)))}catch{}
@@ -6779,6 +6786,36 @@ if(__exports != exports)module.exports = exports;return module.exports}));
    if(target[1]!==draft)msg.textContent='正在查看历史版本，点保存草稿可恢复。'
   };
   title.oninput=body.oninput=()=>{dirty=true;clearTimeout(timer);msg.textContent='保存中…';timer=setTimeout(()=>save(),300)};
+  const smallButton=q('[data-small]');
+  smallButton.onmousedown=e=>e.preventDefault();
+  smallButton.onclick=()=>{
+   const s=body.value,a=body.selectionStart,b=body.selectionEnd;
+   const left='<small>',right='</small>',chosen=s.slice(a,b),scroll=body.scrollTop;
+   const start=s.lastIndexOf(left,a-left.length);
+   const end=start<0?-1:s.indexOf(right,start+left.length);
+   const inside=start>=0&&a>=start+left.length&&b<=end;
+   const whole=chosen.startsWith(left)&&chosen.endsWith(right)&&chosen.indexOf(right)===chosen.length-right.length;
+   let from=a,to=b,replacement,x,y;
+   if(inside||whole){
+    from=inside?start:a;to=inside?end+right.length:b;
+    replacement=s.slice(from+left.length,to-right.length);
+    x=inside?a-left.length:from;y=inside?b-left.length:from+replacement.length
+   }else{
+    if(/<\/?small>/.test(chosen)||/\n\s*\n/.test(chosen)){
+     msg.textContent='请在同一段内选取文字，避免跨越已有的小字标记。';return
+    }
+    for(const m of s.matchAll(/\\\$|\$\$[\s\S]*?\$\$|\$[^$\n]+\$/g)){
+     const mid=i=>i>m.index&&i<m.index+m[0].length;
+     if(mid(a)||mid(b)||m[0].startsWith('$$')&&a<=m.index&&b>=m.index+m[0].length){
+      msg.textContent='请选取完整的行内公式，行间公式单独排版。';return
+     }
+    }
+    replacement=left+chosen+right;x=a+left.length;y=x+chosen.length
+   }
+   body.focus({preventScroll:true});body.setRangeText(replacement,from,to,'end');
+   body.setSelectionRange(x,y);body.scrollTop=scroll;
+   body.dispatchEvent(new Event('input',{bubbles:true}))
+  };
   const flush=()=>{if(dirty)save()};
   window.addEventListener('pagehide',flush);
   document.addEventListener('visibilitychange',flush);
