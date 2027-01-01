@@ -1389,11 +1389,16 @@ body:has(.hj-dialog[open]){overflow:hidden}
 .q-save{color:var(--sub);font-size:.9rem;padding-top:.8rem}
 .q-save summary{color:var(--teal);width:fit-content;cursor:pointer}
 .q-save p{margin-top:.45rem;max-width:48rem}
-.q-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:1.65rem 0;gap:1.3rem}
+.q-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:1.65rem 0;gap:1.3rem}
 .q-games a{display:flex;gap:1rem;align-items:center;min-height:3.5rem;position:relative;color:var(--teal)}
 .q-group h2{font:600 1.4rem/1.6 var(--serif);color:var(--deep);padding:.8rem 0;border-bottom:1px solid var(--rule)}
 .q-number{font:italic 1.15rem Georgia,serif;color:var(--teal);background:color-mix(in srgb,currentColor 8%,transparent);padding:.5em;border-radius:50%}
-.q-games a:not(:nth-child(3n+1)){border-inline-start:1px solid var(--rule);padding-inline-start:clamp(1rem,2.75vw,3.1rem)}
+.q-games a:nth-child(even){border-inline-start:1px solid var(--rule);padding-inline-start:clamp(1rem,2.75vw,3.1rem)}
+@media(min-width:1180px){
+ .q-games{grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
+ .q-games a:not(:first-child){padding-inline-start:1rem;border-inline-start:1px solid var(--rule)}
+ .q-games a{gap:.7rem}
+}
 .q-games strong{display:flex;gap:.6rem;align-items:center;font:600 1.22rem/1.5 var(--serif);color:var(--deep)}
 .q-games small{font-size:.9rem;color:var(--sub);display:block;margin-top:.22rem;line-height:1.55}
 .q-games a:hover strong{color:#138080;text-decoration:underline}
@@ -1422,7 +1427,7 @@ body:has(.q-player) #header,body:has(.q-player)>footer{display:none}
  .q-games{gap:1rem}
  .q-games a{gap:.65rem}
  .q-games .q-mark{width:30px;height:30px}
- .q-games a:not(:nth-child(3n+1)){padding-inline-start:1.1rem}
+ .q-games a:nth-child(even){padding-inline-start:1.1rem}
  .q-games small{font-size:.85rem}
  .q-tips div{gap:.75rem}
 }
@@ -3984,47 +3989,46 @@ function campusGame(mode){
  };
  const mark=(key,n=18,cls='')=>`<svg aria-hidden="true" class="${cls}" width="${n}" height="${n}" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${n>25?1.5:1.8}" fill="none">${marks[key]}</svg>`;
  const groups=[
- [t('校园故事','Campus stories'),[
- ['story','借我一分钟','One Minute on Air','编排放学电台的最后一分钟','Plan the final broadcast'],
- ['escape','逃学行动','School escape','三关潜行，夺回放学铃','Sneak through three stages'],
- ['disc','飞盘手与雪球','Frisbee & Snowball','结识操场上的新搭档','Meet a new partner']
+ [t('热门对战','Popular battles'),[
+  ['fight','放学擂台','After-school arena','联机 1v1、2v2 · 电脑补位','Online 1v1 or 2v2 with bots'],
+  ['pool','中式八球','Chinese eight-ball','和苗老师打一局台球','Play against Teacher Miao'],
+  ['chen','东廊追逐','Corridor chase','躲开年级主任，坚持 30 秒','Dodge pursuit for 30 seconds'],
+  ['defense','温室防守','Greenhouse defense','收集阳光，守住三条风道','Protect three lanes']
  ]],
- [t('运动与对战','Sports & duels'),[
- ['fight','放学擂台','After-school arena','联机 1v1、2v2 · 电脑补位','Online 1v1 or 2v2 with bots'],
- ['chen','东廊追逐','Corridor chase','躲开年级主任，坚持 30 秒','Dodge pursuit for 30 seconds'],
- ['pool','中式八球','Chinese eight-ball','和苗老师打一局台球','Play against Teacher Miao'],
+ [t('棋牌室','Board games'),[
+  ['xiangqi','中国象棋','Xiangqi','楚河汉界，排兵布阵','Command your pieces'],
+  ['chess','国际象棋','Chess','在 301 教室对弈','Play in room 301'],
+  ['reveal','揭棋','Club reveal chess','走出暗子，揭晓身份','Move to reveal pieces','jieqi'],
+  ['five','五子棋','Five in a row','抢先连成五子','Connect five stones']
+ ]],
+ [t('休闲冒险','Casual adventures'),[
+  ['escape','逃学行动','School escape','三关潜行，夺回放学铃','Sneak through three stages'],
+  ['roof','屋脊邮差','Rooftop courier','横版跳跃','Platform jumping'],
+  ['bytes','像素落块','Pixel blocks','旋转拼接，消除整行','Rotate and clear lines'],
+  ['story','借我一分钟','One Minute on Air','编排放学电台的最后一分钟','Plan the final broadcast']
+ ]],
+ ];
+ const scenes=groups.flatMap(([,rows])=>rows);
+ // Keep older campus links working without listing them in Break Time.
+ const otherScenes=[
+ ['disc','飞盘手与雪球','Frisbee & Snowball','结识操场上的新搭档','Meet a new partner'],
  ['sport','压哨投篮','Buzzer beater','在终场哨前出手','Shoot before the buzzer'],
  ['ping','乒乓对拉','Table tennis','看准落点，挥拍回球','Time your return'],
- ['road','抢回下课铃','Reclaim the bell','挑战校园广播站','Take on the radio station']
- ]],
- [t('实验室与工坊','Labs & workshops'),[
+ ['road','抢回下课铃','Reclaim the bell','挑战校园广播站','Take on the radio station'],
  ['trick','风道台球桌','Trick shots','正面碰撞、反弹借库与动量接力','Collisions, banks and relays'],
  ['chem','元素锁与分瓶','Element lock','找出磁贴，完成校准','Find tiles and calibrate'],
  ['garden','温室种植','Greenhouse','在生物实验室培育植物','Grow plants in the lab'],
- ['defense','温室防守','Greenhouse defense','收集阳光，守住三条风道','Protect three lanes'],
  ['art','叶脉拼图','Leaf puzzle','转动碎片，接通叶脉','Reconnect the veins'],
- ['books','书签配对','Bookmark pairs','翻开书签，寻找相同图案','Match the hidden pairs']
- ]],
- [t('花实楼棋社','Chess club'),[
- ['chess','国际象棋','Chess','在 301 教室对弈','Play in room 301'],
- ['xiangqi','中国象棋','Xiangqi','楚河汉界，排兵布阵','Command your pieces'],
- ['reveal','棋社揭棋','Club reveal chess','走出暗子，揭晓身份','Move to reveal pieces','jieqi'],
- ['five','窗边五子棋','Five in a row','抢先连成五子','Connect five stones']
- ]],
- [t('游园会与街机','Arcade & fair'),[
- ['roof','屋脊邮差','Rooftop courier','横版跳跃','Platform jumping'],
+ ['books','书签配对','Bookmark pairs','翻开书签，寻找相同图案','Match the hidden pairs'],
  ['bricks','看台打砖块','Breakout','控制反弹角度，清空砖块','Bounce and clear bricks'],
- ['bytes','像素落块','Pixel blocks','旋转拼接，消除整行','Rotate and clear lines'],
  ['wings','纸翼穿行','Paper wings','掌握节奏，穿过空隙','Fly through the gaps'],
  ['cable','贪吃线路','Circuit snake','转向收集，避开自身','Collect and avoid your tail'],
  ['fuses','电路扫雷','Circuit mines','根据数字排查电路','Trace clues on the circuit'],
  ['shelf','书箱归位','Book crates','把书箱推到指定位置','Push crates into place'],
  ['bugs','花圃捉虫','Garden bugs','眼疾手快，守护花圃','Catch bugs in the garden'],
  ['clubs','校园游园会','School fair','查看十项挑战与集章进度','View all ten challenges and stamps']
- ]]
  ];
- const scenes=groups.flatMap(([,rows])=>rows);
- const spot=scenes.find(r=>r[0]===mode);
+ const spot=scenes.find(r=>r[0]===mode)||otherScenes.find(r=>r[0]===mode);
  const dest=campusURL+(spot?'#'+(spot[5]||spot[0]):'');
  const external=`<a class="q-pop" target="_blank" rel="noopener noreferrer" href="${dest}">${t('新窗口打开','Open in new tab')}${mark('ext',17)}</a>`;
  if(mode==='qhfz'||spot){
