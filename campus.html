@@ -3425,7 +3425,7 @@ const sources={
   ]
 }
 ;
-const artfiles=["01-苗老师.png","02-课代表.png","03-篮球队员.png","04-摄影社社员.png","05-美术课代表.png","06-年级主任-紫色翻领衫.png","06-年级主任-紫色翻领衫.png","02B-课代表-红外套.png","02C-课代表-米白羽绒服.png","07-飞盘手与雪球.png"];
+const artfiles=["01-苗老师.png","02-班长.png","03-篮球队员.png","04-摄影社社员.png","05-美术课代表.png","06-年级主任-紫色翻领衫.png","06-年级主任-紫色翻领衫.png","02B-班长-红外套.png","02C-班长-米白羽绒服.png","07-飞盘手与雪球.png"];
 </script>
 <script>// Small UI glyphs.
 const iconTable={
@@ -3517,7 +3517,7 @@ function playSfx(k){
  {name:'花辰楼',tag:'01',x:30,y:17,desc:'东廊追逐从这里出发。篮球队员已经溜到长椅旁边了。',class:'primary',image:'qclass',action:'看教室'},
  {name:'花实楼',tag:'02',x:60.4,y:16,desc:'穿过水沐讲堂的白色拱门。苗老师守在二楼左侧的物理实验室门口，三楼有两间棋室。',class:'labpin',image:'front',action:'楼前与实验室'},
  {name:'花茂楼',x:12.7,y:35.5,desc:'看到弧形的红砖墙和白色小门楼，地图的左边就认准了。阅览室靠窗的桌上放着玉兰书签。'},
- {name:'小广场',x:39.2,y:46,desc:'花辰楼和花远楼之间。课代表从收件箱里翻出一盒没有署名的红磁带。',class:'square'},
+ {name:'小广场',x:39.2,y:46,desc:'花辰楼和花远楼之间。班长从收件箱里翻出一盒没有署名的红磁带。',class:'square'},
  {name:'花阳楼',x:68.6,y:48.3,desc:'图上靠近操场的窄翼。远处的跑道从这里露出来。'},
  {name:'花远楼',x:40.5,y:66.4,desc:'小广场另一头的初中楼。花辰楼走廊的窗外，可以望见一排排红砖窗柱。',image:'qhall2',action:'从东廊望去'},
  {name:'操场',x:86.2,y:45,desc:'向东走到球场，替补席底下藏着一个篮球。'},
@@ -3551,7 +3551,7 @@ function sceneLayers(key){
  return key==='front'?`url('${frontSigns}'),${base}`:base
 }
 </script>
-<script>const names=['苗老师','课代表','篮球队员','摄影社社员','美术课代表','年级主任','年级主任','课代表','课代表','飞盘手'];
+<script>const names=['苗老师','班长','篮球队员','摄影社社员','美术课代表','年级主任','年级主任','班长','班长','飞盘手'];
 const bio=[
  ['物理老师','在花实楼二楼左手边的物理实验室门口等你。口袋里总揣着一截粉笔和一颗台球。','进来，帮我扶一下尺子。'],
  ['放学电台','负责在小广场收听众来信，能用一支铅笔把一盒磁带倒回开头。','稿子先放一边，咱们听听操场。'],
@@ -4270,7 +4270,7 @@ const Garden=(()=>{
  // Letters c, t, j denote a cone, a bucket and a paddle carrier.
  const plots=[
   {name:'第一束光',prize:'cane',icon:'sun',topic:'第一节自习',sun:200,pace:.88,
-   line:'课代表把向日葵转了个方向。第一位主任，从中路来。',
+   line:'班长把向日葵转了个方向。第一位主任，从中路来。',
    tip:'向日葵放左边，豌豆放右边。上、下两路也要及时补种。',
    waves:[[2,4,'1 0 2 1'],[22,2.6,'0 2 1 1 0 2']]},
   {name:'午休铃响',prize:'mist',icon:'cane',topic:'中路集结',sun:180,pace:.96,
@@ -4286,7 +4286,7 @@ const Garden=(()=>{
    tip:'第二波从上路打头阵。磁叶草优先拆甲，也能直接用地雷拦下铁桶。',
    waves:[[2,3.25,'1 0 2 1c 0c 2'],[27,2.8,'0t 2c 1 0c 2t 1c 0'],[51,2.3,'1t 1 2c 0t 1c 2t 0c 2']]},
   {name:'云遮天窗',prize:'bell',icon:'bloom',topic:'两次阴天',sun:200,pace:1.02,clouds:[[19,36],[49,63]],
-   line:'天窗忽然暗了。课代表敲了敲花盆，里面还亮着一小团金色。',
+   line:'天窗忽然暗了。班长敲了敲花盆，里面还亮着一小团金色。',
    tip:'阴天时天窗暂停送光，向日葵照常产光。玉兰能同时击中挤在一起的敌人。',
    waves:[[2,3,'1 0 2 1c 0c 2c'],[26,2.25,'1t 1c 1 0t 2c 2c 0c 1'],[50,1.8,'0t 2t 0c 2c 1t 1c 1 0c 2t']]},
   {name:'请绕行',prize:'iris',icon:'bell',topic:'花架检修',sun:200,pace:1.02,closed:[2,10,16],
@@ -5798,7 +5798,7 @@ const Arcade=(()=>{
    </div>
    <div class="aConsole">
     <div class="radioMsg">${imgTag(people[w.helper||'rep'][0],'radioFace')}
-     <div><b id="caller">${w.helper?roleName(w.helper)+' · 接应':'课代表 · 实验室'}</b><span id="note">${ruleSet[w.leader].plus}</span></div>
+     <div><b id="caller">${w.helper?roleName(w.helper)+' · 接应':'班长 · 实验室'}</b><span id="note">${ruleSet[w.leader].plus}</span></div>
     </div>
     <div class="stickPanel"><div class="stick" role="group" aria-label="拖动摇杆移动"><b></b><i></i></div><small>拖动方向</small></div>
     <div class="powerRow">
@@ -5836,7 +5836,7 @@ const Arcade=(()=>{
   if(r.phase!=='ready')return;
   r.phase='running';r.stage.classList.remove('awaiting');r.t0=performance.now();
   r.brief.hidden=true;playSfx(fxFor(r.w.leader));r.canvas.focus({preventScroll:true});
-  say(r,'课代表','撑住 '+r.w.need+' 秒。凑够就能撤！',140)
+  say(r,'班长','撑住 '+r.w.need+' 秒。凑够就能撤！',140)
  }
  function pause(r){
   if(r!==live||r.phase==='paused')return;
@@ -5868,7 +5868,7 @@ const Arcade=(()=>{
   return {x:0,y:0};
  }
  function say(r,who,line,duration=84){
-  const pid=who==='课代表'?1:people[r.w.helper||'rep'][0];
+  const pid=who==='班长'?1:people[r.w.helper||'rep'][0];
   const face=$('.radioFace',r.stage);if(face.getAttribute('src')!==characters[pid]){face.src=characters[pid];face.alt=names[pid]}
   r.caller.textContent=who;r.note.textContent=line;r.talkUntil=r.w.tick+duration;
  }
@@ -5895,7 +5895,7 @@ const Arcade=(()=>{
   if(w.helper&&w.used)$('small',r.buttons.support).textContent=w.assist?fmt(Math.ceil(w.assist/6)/10)+' 秒':'已接应';
   r.stage.classList.toggle('atRisk',risk);
   if(w.tick>=r.talkUntil&&r.phase==='running'){
-   const who=t>=w.need||!w.helper?'课代表':roleName(w.helper);
+   const who=t>=w.need||!w.helper?'班长':roleName(w.helper);
    const msg=risk&&!w.dashCD?'快冲刺，穿过他们！':t>=w.need?'够了，随时能收队！':risk&&!w.used?'快喊我接应！':w.used?'绕过长椅，别被堵住。':helpers[w.helper].tip;
    if(r.note.textContent!==msg)say(r,who,msg,0)
   }
@@ -5908,16 +5908,16 @@ const Arcade=(()=>{
     case 'dash':playSfx('dash');break;
     case 'flash':say(r,who,'拍毕业照，二位别动！',108);playSfx('flash');break;
     case 'decoy':say(r,who,'我画的路，你可别走。',104);playSfx('mark');break;
-    case 'warning':if(!w.dash)say(r,'课代表','躲开红线，他要冲了！',42);playSfx('tick');break;
+    case 'warning':if(!w.dash)say(r,'班长','躲开红线，他要冲了！',42);playSfx('tick');break;
     case 'cover':say(r,who,'我来掩护，快跑！',110);playSfx('ball');break;
-    case 'firstFlash':say(r,'课代表','他们定住了。门已经开了！',108);playSfx('flash');break;
-    case 'firstArrow':say(r,'课代表','他们走反了，快进门！',90);break;
-    case 'warningLeak':say(r,'课代表','有人报信！两秒后增援。',110);playSfx('beep');break;
-    case 'leak':say(r,'课代表','增援到了，换方向！',52);playSfx('key');break;
-    case 'alarm':say(r,'课代表','假铃响了，主任集体减速。',88);playSfx('beep');break;
-    case 'extra':case 'overtime':say(r,'课代表','又来一位主任！',68);playSfx('key');break;
-    case 'enough':say(r,'课代表','够了！随时可以收队。',118);playSfx('beep');break;
-    case 'evidence':say(r,'课代表','够开机和打印了！',102);playSfx('paper');break;
+    case 'firstFlash':say(r,'班长','他们定住了。门已经开了！',108);playSfx('flash');break;
+    case 'firstArrow':say(r,'班长','他们走反了，快进门！',90);break;
+    case 'warningLeak':say(r,'班长','有人报信！两秒后增援。',110);playSfx('beep');break;
+    case 'leak':say(r,'班长','增援到了，换方向！',52);playSfx('key');break;
+    case 'alarm':say(r,'班长','假铃响了，主任集体减速。',88);playSfx('beep');break;
+    case 'extra':case 'overtime':say(r,'班长','又来一位主任！',68);playSfx('key');break;
+    case 'enough':say(r,'班长','够了！随时可以收队。',118);playSfx('beep');break;
+    case 'evidence':say(r,'班长','够开机和打印了！',102);playSfx('paper');break;
     case 'bounce':playSfx('bounce');break;
    }
    if(['cover','flash','bounce','decoy','dash'].includes(e.name))
@@ -6539,7 +6539,7 @@ const signalText=h=>!h?'每局有一名同学会告密。坚持 9 秒才能查�
  h.signal==='report'?'外勤组发出了匿名消息。有人把你的位置报给了主任。':'外勤组没有报信。可疑频道在这组之外。';
 function recruitUI(m){
  const note=mapPins[mapPick];
- return tabStart(m,'assignment draft',`<div class="mapInset">${makeMap()}<p>${note?'<b>'+note.name+'　</b>'+note.desc:'两位年级主任守在花实楼。引开他们，课代表才能进实验室。'}</p></div>
+ return tabStart(m,'assignment draft',`<div class="mapInset">${makeMap()}<p>${note?'<b>'+note.name+'　</b>'+note.desc:'两位年级主任守在花实楼。引开他们，班长才能进实验室。'}</p></div>
   <div class="teams"><div class="kicker">01　/　招募同学</div><h2>第一位队友选谁？</h2>
   <p class="introText">篮球队员已有一张罚没单，正在等你。先找一个帮手，另一位会在首次引开主任后加入。</p>
   <div class="candidates">${['photo','art'].map(k=>btn('recruit',faceTag(k)+`<span><b>${roleName(k)}</b><small>${ruleSet[k].support}</small></span>`+icon('next'),k,'teamChoice')).join('')}</div>
@@ -6579,8 +6579,8 @@ function deployUI(m){
   <section><h3><em>02</em> 小广场接应　<span>每轮一次</span></h3>
    <div class="chooseAid">${others.map(helperButton).join('')}${helperButton('solo')}</div>
    <p class="infoLine">${s.helper?'Q　'+ruleSet[s.helper].support:'独自领跑，其他同学留在实验室。'}</p>
-   <h3><em>03</em> 实验室　<span>课代表驻守</span></h3>
-   <p class="infoLine labAssist">${lab.length?lab.map(k=>roleName(k)+' · '+ruleSet[k].lab).join('<br>'):'课代表独自操作。可用时间会带到下一轮。'}</p>
+   <h3><em>03</em> 实验室　<span>班长驻守</span></h3>
+   <p class="infoLine labAssist">${lab.length?lab.map(k=>roleName(k)+' · '+ruleSet[k].lab).join('<br>'):'班长独自操作。可用时间会带到下一轮。'}</p>
    ${clueBox()}
   </section></div>
   <footer class="briefFoot"><div><b>目标 ${check.need} 秒 · ${focus}</b><small>${s.extra?'加派一名巡查　':''}${s.bell?'伪铃声就绪　':''}已存 ${s.budget.toFixed(1)} 秒　·　绿植 ${s.seeds.length} 株</small></div>
@@ -6592,11 +6592,11 @@ function lockUI(m){
  const rows=entries.map((symbol,i)=>btn('element',`<small>${i+3}</small><b>${symbol}</b><span>${cn[i]}</span>`,i+3,'atomButton')).join('');
  const slots=[0,1,2].map(j=>`<b>${s.code[j]?entries[s.code[j]-3]:'·'}</b>`).join('<i>→</i>');
  return tabStart(m,'lockCard',`<div class="kicker">化学实验室　/　第一道锁</div>
-  <h2>谁动过元素周期表？</h2><p>课代表找回了七块磁贴。机器只认其中三块，按纸条顺序装回去。</p>
+  <h2>谁动过元素周期表？</h2><p>班长找回了七块磁贴。机器只认其中三块，按纸条顺序装回去。</p>
   <div class="lockClue">① 呼吸需要的氧　　② 原子序数比碳小 1 的元素　　③ 第二周期最左边的元素</div>
   <div class="atoms">${rows}</div>
   <div class="codeRow"><div>${slots}</div>${btn('erase','清空','','btn subtle')}</div>
-  <p class="finePrint">${s.lockTries>1?'课代表用手指敲了敲纸边的 8、5、3。':labNote||'磁贴左上角是原子序数。解锁和思考不耗时间。'}</p>`)
+  <p class="finePrint">${s.lockTries>1?'班长用手指敲了敲纸边的 8、5、3。':labNote||'磁贴左上角是原子序数。解锁和思考不耗时间。'}</p>`)
 }
 
 function nurseryUI(m){
@@ -6717,7 +6717,7 @@ function veinUI(key='',val=''){
  }).join('');
  const goal=leaves.map((on,i)=>`<span class="leafExit ${on?'lit':''}" aria-label="${i+1} 号叶尖${on?'已连接':'未连接'}">${leafGlyph()}</span>`).join('');
  const text=done?'整片玉兰叶亮起来了。温室防守时点「金叶」或按 R，再点一个盆位。':'点碎片顺时针转动。把左侧叶柄连向右边三枚叶尖，十二块碎片都要点亮。';
- const msg=done?'空位会长出玉兰或豌豆。已有植物会立刻恢复，之后攻速提高 50%。每场可用一次。':highlight>=0?'课代表帮你摆正了金框里的碎片。':'拼好可获得一片金叶，在战斗中补种或强化一盆植物。';
+ const msg=done?'空位会长出玉兰或豌豆。已有植物会立刻恢复，之后攻速提高 50%。每场可用一次。':highlight>=0?'班长帮你摆正了金框里的碎片。':'拼好可获得一片金叶，在战斗中补种或强化一盆植物。';
  fillLayer('botany',s.freeArt?'花阳楼 · 叶脉拼图':'生物实验室 · 叶脉拼图',`<div class="veinSheet"><div class="veinBoard">
  <div class="stem">${leafGlyph()}</div><div class="veinGrid">${pieces}</div><div class="ends">${goal}</div>
  </div><section><div class="kicker">选做　/　思考不扣秒</div><h3>${done?'获得一片金叶':'碎掉的玉兰标本'}</h3>
@@ -6805,7 +6805,7 @@ const ClubCore=(function createCore(raw){
  ["bricks","看台打砖块","操场北看台","court",1535,186,110,92,"弹球反射","ball","计分板卡在了零比零。接住回弹的球，把上面的旧灯全敲下来。","#ff946d",["开场哨","三角旗","加时赛","冠军杯","满座欢呼"],"左右或拖动底板，空格发球。在板边接球能打出大斜线。接住道具可加长底板、分球或穿透。","拖动挡板 · 空格或轻点发球",["left","right","a"],"分"],
  ["bytes","像素落块","机房左桌","computer",365,597,385,160,"旋转消除","art","社刊封面还少几个像素。拼出同色的小方阵，就能把它们印到画布上。","#8ce4ca",["点亮屏幕","像素校徽","星光编译","彩色终端","深夜加印"],"左右平移，上键旋转，下键加速，空格直落。填满一行，或拼成同色的 2×2 方阵即可消除。X 可换一次图块。","平移并旋转 · 满行或同色方阵消除",["left","right","down","up","b","a"],"分"],
  ["wings","纸翼穿行","白羊路西段","court",407,768,128,88,"节奏飞行","rep","这是写给明年春天的信。让纸飞机穿过彩旗，顺手收集沿路的金环。","#85d9ef",["白羊微风","放学晚霞","夜航灯火","逆风快递"],"点画面或按空格抬头，松开会慢慢下落。穿过旗门，穿金环有额外分。长按可连续拍翼。","轻点或按空格抬升 · 穿过旗门",["a"],"分"],
- ["ping","乒乓对拉","操场东侧","court",1542,484,85,76,"球拍对战","ball","单打缺个人，来左边这张桌。练会擦边球，我就带你去挑战苗老师。","#8abdfd",["篮球队员","课代表","苗老师","双人同屏"],"上下或拖动左拍，空格发球。移动中回球能改变角度，亮起时按 X 蓄力扣杀。先得 5 分获胜。","上下移动 · 空格发球 · X 扣杀",["up","down","b","a"],"分"],
+ ["ping","乒乓对拉","操场东侧","court",1542,484,85,76,"球拍对战","ball","单打缺个人，来左边这张桌。练会擦边球，我就带你去挑战苗老师。","#8abdfd",["篮球队员","班长","苗老师","双人同屏"],"上下或拖动左拍，空格发球。移动中回球能改变角度，亮起时按 X 蓄力扣杀。先得 5 分获胜。","上下移动 · 空格发球 · X 扣杀",["up","down","b","a"],"分"],
  ["cable","贪吃线路","机房右桌","computer",1291,597,385,160,"转向收集","m","小车把充电线拖出了一条贪吃蛇。别绕晕了自己，紫色的插口是成对的。","#b3eb83",["接上电源","绕过芯片","穿梭端口","夜间排障"],"方向键或在画面上滑动转向。吃掉黄色电池，避开边框、芯片和自己的线路。紫色插口连通两地。","方向键或滑动转向 · 收集电池",["left","up","down","right"],"分"],
  ["fuses","电路扫雷","机房中桌","computer",831,597,385,160,"数字推理","rep","有几块芯片出了故障。第一次落笔一定安全，读一读旁边的数字。","#9cd7f8",["初次检修","接触不良","全楼断电","毕业检修"],"点开所有正常芯片。数字表示周围八格的故障数。右键或长按标记，旗数满足后点数字可展开周围。","点击翻开 · 右键或长按插旗",["b","a"],"秒"],
  ["shelf","书箱归位","阅览室书架","library",559,683,147,114,"推箱解谜","photo","闭馆前，把木箱推到地上的金色书签处。靠住墙角可就拉不回来了。","#ffbe78",["新书到馆","转个弯","借还通道","窄走廊","两两相望","交换书架","转角遇见","闭馆铃声"],"方向键推箱，或点空地走过去，点相邻木箱推动。只能推，一次推一箱。Z 撤销，X 提示下一步。","方向键移动 · Z 撤销 · X 提示",["left","up","down","right","z","b"],"步"],
@@ -6869,7 +6869,7 @@ const Broadcast=(()=>{
  const clips={
   pass:{name:'击地传球',voice:'ball',glyph:'ball',sfx:'catchPass',sound:'咚，啪。球在地上弹了一下，稳稳落进手心。',line:'东边球场，替补席上有个球。看见我把手举起来，你就把球传过来。',reply:'他还说，今天一到球场，没等人家喊，他就把两只手举起来了。',tip:'对准绿线，把球传给队友。'},
   page:{name:'翻书声',voice:'art',glyph:'book',sfx:'paper',sound:'哗啦。书一摊开，有两页被风吹得贴在了一起。',line:'阅览室靠窗那桌，帮我按一下这本书好吗？我想把这朵玉兰描完。',reply:'他给我看了一张玉兰书签。叶子是美术课代表画的，最后一片花瓣是他画的。',tip:'记住书签的图案，找齐三对。'},
-  horse:{name:'落子声',voice:'rep',glyph:'race',sfx:'placePiece',sound:'嗒。棋子落下。椅子往外挪了半尺。',line:'花实楼三楼，三〇二。进门第一张桌，红棋给你摆好了。只会走马也行。',reply:'他说刚和课代表下了半盘棋。棋钟没动一下，只有他肚子响了三声。',tip:'让红马跳到金星上。'},
+  horse:{name:'落子声',voice:'rep',glyph:'race',sfx:'placePiece',sound:'嗒。棋子落下。椅子往外挪了半尺。',line:'花实楼三楼，三〇二。进门第一张桌，红棋给你摆好了。只会走马也行。',reply:'他说刚和班长下了半盘棋。棋钟没动一下，只有他肚子响了三声。',tip:'让红马跳到金星上。'},
   host:{name:'我来领路',voice:'me',glyph:'radio',sfx:'key',sound:'话筒的红灯亮了。',line:'明天四点半，我在小广场的玉兰树下等你。认准我手里这盒红磁带。',tip:'约在玉兰树下，和新人一起走。'},
   door:{name:'把话筒递出去',voice:'guest',glyph:'people',sfx:'knock',sound:'门外传来一声咳嗽。你把话筒线拉得长了一点。',line:'我在外面听你们录了半天。那个……明天，我可不可以也来帮忙？',tip:'留点空白，听听门外的人怎么说。'}
  };
@@ -6880,12 +6880,12 @@ const Broadcast=(()=>{
  };
  const answers={stay:'我也在门外站过',knock:'我会先敲门'};
  const keys=Object.keys(endings);
- const names={n:'现场',me:'你',m:'苗老师',tape:'磁带里的声音',rep:'课代表',real:'年级主任',art:'美术课代表',ball:'篮球队员',photo:'摄影社社员',disc:'飞盘手',guest:'门外的同学',mic:'放学电台'};
+ const names={n:'现场',me:'你',m:'苗老师',tape:'磁带里的声音',rep:'班长',real:'年级主任',art:'美术课代表',ball:'篮球队员',photo:'摄影社社员',disc:'飞盘手',guest:'门外的同学',mic:'放学电台'};
  // Each task is a beat in the conversation. A returning player resumes at this beat, including unfinished moves.
  function script(id,a){
   switch(id){
    case 'intro':return [
-    ['n','社团招新前一天。你第一次给放学电台值班，课代表就把一盒红磁带塞进了你手里。','paper'],
+    ['n','社团招新前一天。你第一次给放学电台值班，班长就把一盒红磁带塞进了你手里。','paper'],
     ['rep','招新节目剪好了，全是进球和领奖。六点前还空着一分钟。收件箱里只剩这一盒，没写名字。'],
     ['n','你用铅笔卷紧松掉的磁带，按下播放键。咚、咚、咚——两短一长，像是有人在敲桌子。','tap3'],
     ['tape','能借我一分钟吗？我上高一那年，在物理实验室门口站了三天。门一直开着。'],
@@ -7135,7 +7135,7 @@ const Roam=(()=>{
   ...clubs.list.map(({id,title,loc,zone,x,y})=>[id,title,loc,id,zone,x,y])
  ];
  const planes=[
-  ['court',462,393,'玉兰树下','第一张','招新前，来小广场。这里风大，放纸飞机正好。——课代表'],
+  ['court',462,393,'玉兰树下','第一张','招新前，来小广场。这里风大，放纸飞机正好。——班长'],
   ['court',1406,120,'跑道北弯','第二张','进球的那一刻我听见哨声，以为要罚球。原来是主任吹的下课哨。'],
   ['court',354,873,'白羊路口','第三张','高三最后一节美术课。画完白羊路，老师让我们再添几个走路的人。'],
   ['hall',1476,699,'化学室窗前','第四张','量筒收齐了。差的一只在窗台，养着上个班留下的薄荷。'],
@@ -8061,7 +8061,7 @@ const Campus=(()=>{
    table.cat=['cat','橘子踩过中间的电路板。几块芯片熄了，旁边的灯却排成了数字。','fuses','检查电路']
   }else if(p.zone==='library'){
    table.art=['art','我把《色彩》放到画架上了，剩下几箱书得归位。地上那些金色书签就是图书老师留的记号。','shelf','整理书箱'];
-   table.cat=['cat','橘子小心翼翼地迈过棋盘，还是带跑了一颗黑子。课代表在窗边重新摆好了棋。','five','坐下对弈']
+   table.cat=['cat','橘子小心翼翼地迈过棋盘，还是带跑了一颗黑子。班长在窗边重新摆好了棋。','five','坐下对弈']
   }else if(p.zone==='court'){
    if(id==='photo')table.photo=['photo','拍球的瞬间快门总慢半拍。你去东边跟他们对拉几球，我再试一次？','ping','去球桌'];
    if(id==='ball'&&p.stamps.includes('sport'))table.ball=['ball','准头不错！北边看台的灯牌还差几块没修好。听说从挡板边沿打出去，球会拐大弯。','bricks','去北看台'];
@@ -8272,7 +8272,7 @@ const Campus=(()=>{
 <script>'use strict';
 const Mobile=(()=>{
  const C=Campus,B=C.button,state=()=>C.profile.daily,story=()=>Daily.stories[state().id];
- const names={teacher:'苗老师',bcj:'年级主任',cat:'橘子',disc:'飞盘手',ball:'篮球队员',photo:'摄影社社员',rep:'课代表',art:'美术课代表'};
+ const names={teacher:'苗老师',bcj:'年级主任',cat:'橘子',disc:'飞盘手',ball:'篮球队员',photo:'摄影社社员',rep:'班长',art:'美术课代表'};
  const faces={teacher:0,bcj:6,disc:9,ball:2,photo:3,rep:1,art:4};
  const avatar=id=>id==='cat'?'<i class="catFace">橘</i>':imgTag(faces[id],'mobFace','');
  const icon='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 5h6m-4 13h2"/></svg>';
@@ -9059,7 +9059,7 @@ const OnAir=(()=>{
    if(k==='horseHint')return challenge(id,'试试发亮的格子。剩下最少 '+(G.route(t.path.at(-1)).length-1)+' 步。',true);
    if(k==='horseBack'&&t.path.length>1)t.path.pop();
    if(k==='horseReset')t.path=[G.start];
-   if(k==='radioJump'&&!G.jump(t,n))return challenge(id,'这步走不了。点青色圆点，或让课代表提示一步。');
+   if(k==='radioJump'&&!G.jump(t,n))return challenge(id,'这步走不了。点青色圆点，或让班长提示一步。');
    playSfx('clack');if(!solve(id))challenge(id)
   }
  }
@@ -10535,7 +10535,7 @@ const FieldFight=(()=>{
   {id:'teacher',name:'苗老师',pic:0,tag:'物理 · 控场',color:'#6feeda',deep:'#249788',hp:110,speed:2.16,reach:51,
    quote:'别背公式。看白球停在哪儿。',
    skills:[['动量传递','白球触边折返，回来时还能再命中一次。',146,12,36],['引力漩涡','锁定对手脚边，吸住附近的人并向上弹开。',249,15,43],['三体碰撞','三颗星体环绕落点收束，连续爆发三次。',0,11,54]]},
-  {id:'rep',name:'课代表',pic:1,tag:'数学 · 反击',color:'#74baff',deep:'#345ade',hp:119,speed:2.82,reach:49,
+  {id:'rep',name:'班长',pic:1,tag:'数学 · 反击',color:'#74baff',deep:'#345ade',hp:119,speed:2.82,reach:49,
    quote:'这次，步骤分也要拿满。',
    skills:[['单调递增','向前连续三击，后一击比前一击重。',118,6,34],['错题订正','短暂架招，反弹飞行物，近身受击则自动反击。',170,2,32],['极值点','沿折线高速突进，多段斩击后挑空。',0,6,42]]},
   {id:'ball',name:'篮球队员',pic:2,tag:'体育 · 突进',color:'#ff9c51',deep:'#c54225',hp:120,speed:2.48,reach:54,
@@ -13652,7 +13652,7 @@ const SchoolRing=(()=>{
   w.board[i]=s;w.history.push(i);w.line=check(w.board,i,s);w.hint=-1;
   tone(w,'clack');w.until=0;
   if(w.line){
-   const winner=w.local?(s===1?'黑方':'白方'):s===1?'你':'课代表';
+   const winner=w.local?(s===1?'黑方':'白方'):s===1?'你':'班长';
    finish(w,w.local||s===1,winner+'先连成五子，这盘共下了 '+w.history.length+' 手。',w.history.length);return
   }
   if(w.history.length===w.board.length){finish(w,'draw','棋盘已满，双方和棋。',w.history.length);return}
@@ -13680,7 +13680,7 @@ const SchoolRing=(()=>{
    w.keysOn=false;w.cursor=u+v*n;
    if(k==='tap')place(w,w.cursor)
   },
-  goal:w=>w.local?'黑方先行，任一方向连五子':'执黑对阵课代表，先连五子',
+  goal:w=>w.local?'黑方先行，任一方向连五子':'执黑对阵班长，先连五子',
   stats:w=>[['黑子',Math.ceil(w.history.length/2)],['白子',Math.floor(w.history.length/2)],['轮到',w.delay?'思考中':w.side===1?'黑方':'白方']],
   progress:w=>w.history.length/(n*n)})
 })(typeof module==='object'?require('./club-core.js'):ClubCore);
@@ -14844,7 +14844,7 @@ const Clubs=(function clubInterface(){
   if(id==='bytes')return w.placed<2&&w.swap&&w.x===4&&w.piece?.every(cell=>cell[1]===0)?'开局试试连续两次直落，拼同色方阵':'轻点旋转　·　横滑移动　·　下滑直落';
   if(id==='cable'&&!w.moving)return '按方向键或在画面上滑动发车';
   if(id==='fuses')return w.marking?'正在插旗　·　切换回翻开模式可继续排查':!w.data?'点任意芯片开始排查，首格安全':'数字是周围八格的故障数';
-  if(id==='five')return w.delay?'课代表正在想下一步…':`${w.side===1?'黑方':'白方'}落子　·　点击交叉点，或方向键选点后回车`;
+  if(id==='five')return w.delay?'班长正在想下一步…':`${w.side===1?'黑方':'白方'}落子　·　点击交叉点，或方向键选点后回车`;
   return q.tip
  }
  function sync(){
@@ -18855,7 +18855,7 @@ const ChessRoom=(()=>{
  const portrait=i=>[images.xqEasy,images.xqMid,images.s0][i];
  function showOpponent(){
   if(local)return;
-  const box=$('.boardOpponent'),name=m.xq?(level===2?'苗老师 · 大师':ranks[level]):'课代表';
+  const box=$('.boardOpponent'),name=m.xq?(level===2?'苗老师 · 大师':ranks[level]):'班长';
   box.dataset.face=m.xq?level:'rep';
   const img=$('img',box),src=m.xq?portrait(level):images.s1;
   if(img.getAttribute('src')!==src)img.src=src;
@@ -19038,7 +19038,7 @@ function choiceData(){
    return [event,'争取了 '+s.earned.toFixed(1)+' 秒',`${log}${sanction}<br><span class="reportLine">${intel}</span>${recruit}`,opt('lab',target+icon('next'),'','gold')];
   }
   case 'retry':return ['储氧 −1 格','没有人违纪，主任没走。','钥匙拧了两圈。实验室的门还锁着，班牌上的实到人数还是零。',opt('again','重新部署','','gold')];
-  case 'airout':return ['储氧耗尽','风车停了。','教室重新变得安静。这回让课代表记住开机需要的三秒，别把最后一格氧都耗在走廊。',opt('reset','重新招募同学','','gold')];
+  case 'airout':return ['储氧耗尽','风车停了。','教室重新变得安静。这回让班长记住开机需要的三秒，别把最后一格氧都耗在走廊。',opt('reset','重新招募同学','','gold')];
   case 'loss':{
    const r=s.record;
    const tip=r.collected<240?'先在最左格种向日葵，给三路各补一盆豌豆。':
@@ -19060,7 +19060,7 @@ function puzzleUI(m){
   const fluid=Array.from({length:caps[i]},(_,j)=>`<i class="${j>=caps[i]-v?'water':''}"></i>`).join('');
   return btn('bottle',`<span class="vesselArea"><span class="jug"><span class="cap">${symbols[i]}</span><span class="tank">${fluid}</span></span></span><span class="level"><span>${bottle[i]}</span><span><b>${v}</b> / ${caps[i]}</span></span>`,i,'vessel'+(selected===i?' selected':''),`aria-label="${bottle[i]}，${v} 格，容量 ${caps[i]} 格" aria-pressed="${selected===i}" ${(done||out)?'disabled':''}`);
  }).join('');
- const msg=labNote||(out?(s.practice?'余时不足 3 秒。点「重新练习」重置设备。':'余时不足 3 秒，换轮会保留瓶量和剩余时间。'):done?'分好了！两份都是四格，启动供氧还需 3 秒。':s.v.join()==='1,4,3'?'课代表说，“中瓶别动。剩下两瓶，凑一块儿。”':'先选倒出瓶，再选接收瓶。倒到一边空或另一边满为止。');
+ const msg=labNote||(out?(s.practice?'余时不足 3 秒。点「重新练习」重置设备。':'余时不足 3 秒，换轮会保留瓶量和剩余时间。'):done?'分好了！两份都是四格，启动供氧还需 3 秒。':s.v.join()==='1,4,3'?'班长说，“中瓶别动。剩下两瓶，凑一块儿。”':'先选倒出瓶，再选接收瓶。倒到一边空或另一边满为止。');
  const actions=(out?'':done?opt('power',icon('check')+'开机 · 3 秒','','gold'):btn('hint','提示一步','','btn subtle'))+
   (s.practice?btn('practice','重新练习','chem',out?'btn gold':'btn subtle')+btn('training','换项目','','btn subtle'):btn('bench','去工坊','','btn subtle')+btn('save',s.oxygen<=1?'氧尽重来':'换轮 −1 氧','',out?'btn gold':'btn subtle'));
  announce(s.v.join('，')+'。'+msg);
@@ -19117,7 +19117,7 @@ function placeUI(n){
 }
 function gallery(){
  curHero=-1;
- fillLayer('gallery','人物簿',`<div class="portraits">${variants.map(([pid],i)=>btn('hero',`<div class="tile"><small>${pad(i+1)}</small>${imgTag(pid)}</div><span>${names[pid]}</span>`,i,'thumbnail')).join('')}</div><p class="evidence">点选人物看大图。课代表可切换造型。</p>`)
+ fillLayer('gallery','人物簿',`<div class="portraits">${variants.map(([pid],i)=>btn('hero',`<div class="tile"><small>${pad(i+1)}</small>${imgTag(pid)}</div><span>${names[pid]}</span>`,i,'thumbnail')).join('')}</div><p class="evidence">点选人物看大图。班长可切换造型。</p>`)
 }
 function heroUI(i,pid=variants[i][0],big=false){
  const [role,desc,quote]=bio[i];
