@@ -3089,10 +3089,10 @@ const DL_STATS_TAG='hs-catalog-v1';
 const DL_STATS_TTL=600000;
 function fmtDlCount(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
 function paintDlCounts(map){
- const els=document.querySelectorAll('[data-dl-count]');
- els.forEach(el=>{
-  const n=map[el.getAttribute('data-dl-count')];
-  if(typeof n!=='number'){el.hidden=true;return;}
+ document.querySelectorAll('[data-dl-count]').forEach(el=>{
+  const base=Number(el.getAttribute('data-dl-base'))||0;
+  const got=map[el.getAttribute('data-dl-count')];
+  const n=base+(typeof got==='number'?got:0);
   el.querySelector('span').textContent=t('已下载 ','Downloaded ')+fmtDlCount(n)+t(' 次',' times');
   el.hidden=false;
  });
@@ -3102,7 +3102,7 @@ function loadDlCounts(){
  const key='dlcount:'+DL_STATS_TAG;
  let cached=null;
  try{cached=JSON.parse(localStorage.getItem(key)||'null');}catch(e){}
- if(cached&&cached.m) paintDlCounts(cached.m);
+ paintDlCounts(cached&&cached.m?cached.m:{});
  if(cached&&cached.t&&Date.now()-cached.t<DL_STATS_TTL) return;
  fetch('https://api.github.com/repos/miaoc97/miaoc97.github.io/releases/tags/'+DL_STATS_TAG,{headers:{'Accept':'application/vnd.github+json'}})
   .then(r=>{if(!r.ok) throw new Error('HTTP '+r.status); return r.json();})
@@ -3124,12 +3124,12 @@ function downloadsPage(){
   ['03',t('热学 · 光学 · 近代物理','Heat · Optics · Modern physics'),t('6 章 37 节 · 131 条','6 chapters · 37 sections · 131 items'),t('编号 410–540','Nos. 410–540')]
  ];
  const files=[
-  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/hs-catalog-v1/hs-physics-catalog-3p-portrait.pdf',asset:'hs-physics-catalog-3p-portrait.pdf',name:'课程目录_高中物理_三页合订_竖版.pdf',
+  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/hs-catalog-v1/hs-physics-catalog-3p-portrait.pdf',asset:'hs-physics-catalog-3p-portrait.pdf',base:15,name:'课程目录_高中物理_三页合订_竖版.pdf',
    title:t('高中物理课程目录 · 三页合订（竖版）','High-school physics syllabus · Three-page edition (portrait)'),
    tags:[t('竖版 · A4 纵向','Portrait · A4'),'PDF',t('3 页','3 pages'),t('540 个可点选复选框','540 clickable checkboxes')],
    desc:t('三页均为 A4 纵向排版，适合在屏幕上一页页往下读，也方便打印成竖式纸质清单。',
     'Three A4 portrait pages: easy to scroll on screen and to print as a portrait paper checklist.')},
-  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/hs-catalog-v1/hs-physics-catalog-3p-landscape.pdf',asset:'hs-physics-catalog-3p-landscape.pdf',name:'课程目录_高中物理_三页合订_横版.pdf',
+  {href:'https://github.com/miaoc97/miaoc97.github.io/releases/download/hs-catalog-v1/hs-physics-catalog-3p-landscape.pdf',asset:'hs-physics-catalog-3p-landscape.pdf',base:22,name:'课程目录_高中物理_三页合订_横版.pdf',
    title:t('高中物理课程目录 · 三页合订（横版）','High-school physics syllabus · Three-page edition (landscape)'),
    tags:[t('横版 · A4 横向','Landscape · A4'),'PDF',t('3 页','3 pages'),t('540 个可点选复选框','540 clickable checkboxes')],
    desc:t('三页均为 A4 横向排版，每页分栏更多、条目更紧凑，适合打印后横向打钩。',
@@ -3148,13 +3148,13 @@ function downloadsPage(){
     '<p class="dl-desc">'+f.desc+'</p>'+
     '<div class="dl-actions"><a class="dl-btn" href="'+f.href+'" download="'+f.name+'">'+dlIcon+'<span>'+t('下载 PDF','Download PDF')+'</span></a>'+
     '<span class="dl-size">'+t('约 1.2 MB · 适合 A4 打印','about 1.2 MB · made for A4 printing')+'</span></div>'+
-    '<p class="dl-count" data-dl-count="'+f.asset+'" hidden>'+countIcon+'<span></span></p>'+
+    '<p class="dl-count" data-dl-count="'+f.asset+'" data-dl-base="'+f.base+'">'+countIcon+'<span></span></p>'+
     '</div></section>').join('')+'</div>'+
   '<div class="dl-note"><h3>'+t('使用提示','How to use')+'</h3><ul>'+
    '<li>'+t('在电脑或平板上用 PDF 阅读器打开，直接点击方框即可打钩；勾选后如需保留，请另外保存一份副本。','Open the PDF in a reader and click any box to tick it; save a copy to keep the marks.')+'</li>'+
    '<li>'+t('打印时选择 A4、实际大小（100%），即可作为纸质清单逐条手写打钩。','Print on A4 at 100% scale to use it as a paper checklist.')+'</li>'+
    '<li>'+t('三页跨页连续编号 1–540；PDF 书签可按章跳转，方便快速定位。','Items run 1–540 across the three pages; use the PDF bookmarks to jump between chapters.')+'</li>'+
-   '<li>'+t('“已下载 N 次”来自 GitHub Releases 的下载统计，约每 10 分钟更新一次，记录的是下载请求次数。','The “Downloaded N times” figure comes from GitHub Releases download stats; it refreshes about every 10 minutes and counts download requests.')+'</li>'+
+   '<li>'+t('“已下载 N 次”＝启用统计前的下载（竖版 15 次、横版 22 次）加上 GitHub Releases 记录的下载次数，约每 10 分钟更新一次；它统计的是下载请求次数。','The “Downloaded N times” figure = downloads before tracking began (15 portrait, 22 landscape) plus downloads recorded by GitHub Releases; it refreshes about every 10 minutes and counts download requests.')+'</li>'+
   '</ul></div>'+
  '</div>';
 }
