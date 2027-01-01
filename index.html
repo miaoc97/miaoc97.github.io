@@ -2384,7 +2384,7 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .tools51{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 12px}
 .tools51 button{color:var(--teal);font:14px/1.5 system-ui;cursor:pointer;background:none;border:0;padding:5px 0}
 .tools51 button:hover{text-decoration:underline}
-</style></head>
+</style><style>.tools51 button.return53{font-weight:600;padding-inline:9px;background:var(--soft);border-radius:7px}.tools51:has(.return53){gap:4px 10px;align-items:center}@media(max-width:560px){.tools51 .return53{margin-right:55%}}</style></head>
 <body>
  <header id="header"></header>
  <main id="main" tabindex="-1"></main>
@@ -8170,7 +8170,7 @@ const visitor27=(()=>{
  }
  }
  function switchTo(next,records,courses=[]){
- document.querySelectorAll('dialog.sheet51[open]').forEach(d=>d.close());review52=request52=null;epoch51++;selection51=courses||[];subject=course=unit=chosen=filter=mapPage="";
+ document.querySelectorAll('dialog.sheet51[open]').forEach(d=>d.close());back53=null;review52=request52=null;epoch51++;selection51=courses||[];subject=course=unit=chosen=filter=mapPage="";
  resetRole();
  clearTimeout(timer);hash='';flight=null;queue=[];rev=-1;account=next;data=blank();serial++;
  if(!next){read();syncText='仅保存在当前浏览器'}
@@ -8364,13 +8364,19 @@ const visitor27=(()=>{
  body.append(preview)
  })
  }
- function list51(kind){
+ let back53=null;
+ function list51(kind,restore=null){
  sheet51(names51[kind],async({body,api,act,d})=>{
  const inbox=kind==='inbox',r=await api(inbox?'inbox51':'items51',{kind});
  if(!r.items.length)body.append(element('p',inbox?'暂无反馈':'阅读知识点或例题时，可在标题下方添加。'));
  for(const item of r.items){
  const line=element('section'),a=element('a',item.title),text=element('div',item.body);
- a.href=item.url;a.onclick=()=>{d.close();dialog.close()};
+ a.href=item.url;a.onclick=e=>{
+ if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+ back53=kind==='review'?{url:item.url,top:body.scrollTop,offset:a.getBoundingClientRect().top-body.getBoundingClientRect().top}:null;
+ d.close();dialog.close();
+ if(location.hash===item.url){e.preventDefault();tools51();main.querySelector('.title33')?.scrollIntoView({block:'center'})}
+ };
  line.append(a);if(inbox)line.append(element('small',item.author+' · '+new Date(item.created).toLocaleString()));
  line.append(text);
  if(inbox)line.append(act(item.done?'已处理 · 重新打开':'标为已处理',async()=>{await api('resolve51',{fid:item.fid});d.close();list51(kind)}));
@@ -8381,6 +8387,12 @@ const visitor27=(()=>{
  }
  body.append(line)
  }
+ if(restore)requestAnimationFrame(()=>{
+ if(!d.open)return;
+ const link=[...body.querySelectorAll('section a')].find(a=>a.hash===restore.url);
+ body.scrollTop=restore.top;
+ if(link){body.scrollTop+=link.getBoundingClientRect().top-body.getBoundingClientRect().top-restore.offset;link.focus({preventScroll:true})}
+ })
  })
  }
  function update52(){
@@ -8417,6 +8429,9 @@ const visitor27=(()=>{
  });
  add.dataset.review52=id;
  if(!account){row.append(button('＋ 添加至复习本',()=>open(4)));line.after(row);continue}
+ if(back53?.url===id||back53?.url===location.hash){
+ const ret=button('‹ 返回复习本',()=>list51('review',back53));ret.className='return53';row.append(ret)
+ }
  row.append(button('个人笔记',()=>edit51('note',id,title)),add,button('问题反馈',()=>edit51('feedback',id,title)));
  line.after(row);update52();if(!review52)fetch52()
  }
