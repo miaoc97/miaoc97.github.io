@@ -2352,6 +2352,16 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 #header #library27:hover{border-color:var(--teal)}
 @media(max-width:650px){#header #library27{padding:4px 7px;gap:4px;font-size:13px}#header #library27 span{max-width:4em}}
 @media(max-width:365px){#header #library27 span{max-width:3em}}
+</style><style>
+.aside45{font:14px/1.6 system-ui,sans-serif;color:var(--sub);letter-spacing:.02em}
+.hero .aside45{margin:.4em 0;color:#386662}
+.hero .portrait{cursor:pointer;touch-action:manipulation;user-select:none}
+.q-campus .aside45{margin:.4rem 0 1rem}
+#say45{position:fixed;inset:auto 0 8vh;z-index:99999;width:fit-content;max-width:88vw;margin:auto;padding:10px 18px;background:#174f50;color:white;border:0;border-radius:16px;box-shadow:0 4px 20px #1232;font:15px/1.5 system-ui,sans-serif;text-align:center;pointer-events:none}
+.confetti45{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}
+.hero .confetti45{position:absolute;z-index:5}
+.confetti45 i{position:absolute;top:12%;color:#df9e35;font:24px serif}
+.confetti45 .petal45{background:#f6afc4;border-radius:90% 10% 80% 25%;width:10px;height:16px;top:-17px}
 </style></head>
 <body>
  <header id="header"></header>
@@ -3962,7 +3972,7 @@ function campusGame(mode){
    <text x="899" y="532" fill="#44212a" letter-spacing="4" font-size="28">水沐讲堂</text>
   </g></svg>`);
  return `<article class="wrap q-campus">
-  <h1>${menuItems().games}</h1>
+  <h1>${menuItems().games}</h1>${en?'':'<div class="aside45">'+fun45.games+'</div>'}
   ${miniShelf(games,mark)}
   <section class="q-cover" aria-labelledby="q-name">
    <img src="qhfz-campus.webp" alt="" width="1672" height="941" fetchpriority="high">
@@ -5089,6 +5099,7 @@ function home(){
   </div>
   <div class="field">${t('中学物理低级教师','Secondary school physics teacher, junior rank')}</div>
   <p class="intro">${t('分享知识，传播快乐','Sharing knowledge, spreading joy.')}</p>
+  ${en?'':'<div class="aside45">'+fun45.hello+'</div>'}
   ${contactLayout(copy)}
  </div>
  <svg class="picnic" aria-hidden="true" focusable="false" viewBox="0 763 942 522" preserveAspectRatio="xMidYMid slice">
@@ -5401,7 +5412,7 @@ function poolHTML(english=false){
    <div class="wp-target" role="status" hidden><span></span><button class="wp-cancel" type="button">${l('取消回复','Cancel reply')}</button></div>
    <div class="wish34"><label class="wp-nick">${l('昵称','Name')}<input type="text" name="nickname" maxlength="20" autocomplete="off" placeholder="${l('不能冒充苗老师','Public name')}"></label><label class="anon34"><input type="checkbox" name="anonymous">${l('匿名','Anonymous')}</label></div>
    <div class="wp-caption"><label for="wp-note">${l('留言','Message')}</label><span class="wp-counter">0 / 500</span></div>
-   <textarea id="wp-note" rows="4" maxlength="500" required name="message" placeholder="${l('写下你的心愿……','Write your wish…')}"></textarea>
+   <textarea id="wp-note" rows="4" maxlength="500" required name="message" placeholder="${l('悄悄告诉苗老师你的愿望吧～','Write your wish…')}"></textarea>
    <input type="text" name="website" tabindex="-1" autocomplete="off" hidden>
    <div class="wp-send"><p>${l('无需登录，昵称可留空。留言和回复将直接公开，请勿填写联系方式等隐私信息。','No sign-in needed. Leave your name blank to post anonymously. Messages and replies are public. Do not share personal details.')}</p>
     <button type="submit" disabled>${l('投入许愿池','Make a wish')}</button>
@@ -5452,7 +5463,7 @@ function mountPool(root,english=false){
   target.querySelector('span').textContent=entry?L('回复 ','Reply to ')+author(entry)+' · '+entry.message:'';
   const replying=L('回复','Reply'),posting=L('留言','Message');
   heading.textContent=entry?replying:posting;
-  msg.placeholder=entry?L('写下你的回复……','Write a reply…'):L('写下你的心愿……','Write your wish…');
+  msg.placeholder=entry?L('写下你的回复……','Write a reply…'):L('悄悄告诉苗老师你的愿望吧～','Write your wish…');
   submit.textContent=entry?L('公开回复','Post reply'):L('投入许愿池','Make a wish');
   update();feedback('');
  }
@@ -5526,7 +5537,7 @@ function mountPool(root,english=false){
    for(const row of data.items){if(!seen.has(row.id)){list.append(entryNode(row));seen.add(row.id)}}
    cursor+=data.items.length;
    more.hidden=!data.more||!data.items.length;
-   status.textContent=list.childElementCount?'':L('还没有留言，来许下第一个愿望吧。','No messages yet. Make the first wish.');
+   status.textContent=list.childElementCount?'':L('水面十分平静，丢一枚硬币试试？','No messages yet. Make the first wish.');
   }catch{
    status.textContent=L('暂时无法读取最新留言，请点「刷新」重试。','Could not load messages. Select Refresh to try again.');
   }finally{waiting=false;lock()}
@@ -5565,10 +5576,10 @@ function mountPool(root,english=false){
      article.append(block);
      if(container)container.scrollTop+=block.getBoundingClientRect().bottom-container.getBoundingClientRect().bottom+12
     }
-    address(null);feedback(L('回复已公开。','Your reply is public.'));
+    address(null);feedback(L('你的声音已经传达到啦！','Your reply is public.'));
     if(!article)await show();
    }else{
-    msg.value='';update();feedback(L('留言已公开。','Your message is public.'));await show();
+    msg.value='';update();feedback(L('愿望已投入许愿池，正在排队实现中 ✧','Your message is public.'));await show();
    }
   }catch(err){feedback(messageError(err.message),true)}
   finally{sending=false;lock()}
@@ -6375,7 +6386,7 @@ const virtualLab=(()=>{
   if(Array.isArray(arr))saved=new Set(arr.map(i=>old?oldOrder[i]:i).filter(i=>Number.isInteger(i)&&items[i]));
  }catch{}
  function favorite(r){
-  if(saved.has(r.i))saved.delete(r.i);else saved.add(r.i);
+  if(saved.has(r.i))saved.delete(r.i);else{saved.add(r.i);fun45.say('收好啦！(๑˃̵ᴗ˂̵)و')}
   try{localStorage.miaoStudio56=JSON.stringify([...saved])}catch{}
  }
  function loadCovers(scope){
@@ -6407,7 +6418,7 @@ const virtualLab=(()=>{
  function catalog(){
   const search=t('搜索编号、实验或章节','Search by number, title or chapter');
   return `<section class="wrap subpage vl-index">
-    <div class="vl-heading"><h1>${menuItems().lab}</h1></div>
+    <div class="vl-heading"><h1>${menuItems().lab}</h1>${en?'':'<span class="aside45">'+fun45.lab+'</span>'}</div>
     <div class="vl-groups" role="group" aria-label="${t('实验分类','Topics')}">${groups.map((g,i)=>`<button data-cat="${i}" aria-pressed="${filters.cat===i}">${t(g,english[i])}<span>${i?items.filter(r=>r.cat===i).length:items.length}</span></button>`).join('')}</div>
     <div class="vl-tools">
      <label><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="${search}" aria-label="${search}"></label>
@@ -7931,12 +7942,12 @@ document.addEventListener('click',event=>{
    else document.title=decode(document.title).replace(/苗乘 · Cheng Miao$/,()=>fullName).replace(/ · Cheng Miao$/,()=>' · '+(profile.en||profile.zh));
    if(key==='wishes'&&$('#pool-heading'))$('#pool-heading').textContent=text(nav.get(key));
   }
-  visitor27.mount();adjustNav();fitMenu();
+  visitor27.mount();fun45.home();adjustNav();fitMenu();
  };
 })(JSON.parse(document.getElementById("cm-site-config").textContent));
 /* CM-STUDIO:END:1 */
 async function learnerAPI(op,args,endpoint='learner28'){
- const problems={nickname:'请填写 1–20 个字符的公开昵称，不能使用站主专属名称、尖括号或隐藏字符。',badproof:'管理码不正确，请核对后重试',bound:'站主已绑定，请登录已绑定的账号',self:'不能对自己的站主账号执行此操作',large:'记录过多，请分批同步',data:'部分记录格式异常',expired:'登录已过期',denied:'需要站主登录',name:'用户名需为 2–24 位中文、字母、数字、短横线或下划线',password:'密码至少 10 个字符',taken:'用户名已被使用或保留',limit:'操作过于频繁，请 10 分钟后再试',invalid:'用户名或密码错误，或账号已被禁用',badcode:'重置码无效或已过期',disabled:'账号已禁用',missing:'未找到用户'};
+ const problems={nickname:'请填写 1–20 个字符的公开昵称，不能使用站主专属名称、尖括号或隐藏字符。',badproof:'管理码不正确，请核对后重试',bound:'站主已绑定，请登录已绑定的账号',self:'不能对自己的站主账号执行此操作',large:'记录过多，请分批同步',data:'部分记录格式异常',expired:'登录已过期',denied:'需要站主登录',name:'用户名需为 2–24 位中文、字母、数字、短横线或下划线',password:'密码至少 10 个字符',taken:'用户名已被使用或保留',limit:'操作过于频繁，请 10 分钟后再试',invalid:'好像不太对哦 (・_・;) 请检查用户名和密码，或确认账号是否已被禁用。',badcode:'重置码无效或已过期',disabled:'账号已禁用',missing:'未找到用户'};
  let r;
  try{
  const cfg=(await (await fetch('./wishes.json')).json()).inbox;
@@ -7968,6 +7979,55 @@ function manage28(owner,ownName){
  async function reload(){try{const r=await learnerAPI('list',{token:owner()});users=r.users;msg.textContent='已注册 '+r.total+' 人 · 近 7 天活跃 '+r.active+' 人';draw()}catch(e){msg.textContent=e.message}}
  input.oninput=draw;reload()
 }
+const fun45=(()=>{
+ const pick=a=>a[Math.floor(Math.random()*a.length)];
+ const hello=pick(['今天也要好好学习呀 (๑•̀ㅂ•́)و✧','愿你的熵增慢一点 (´▽｀)','宇宙很大，知识很多，慢慢来～','这里没有考试，请放心食用 (￣▽￣)','正在努力降低局部熵值……']);
+ const lab=pick(['大胆调参数，反正仪器坏不了 (￣▽￣)','经费充足，随便做实验。','仅限虚拟实验，今天可以大胆试错。','请在牛顿的监督下进行实验。']);
+ const games=pick(['学习是一种激发态，休息才能回到基态 ( ˘ω˘ )','玩一会儿，就一会儿。','合理摸鱼，有益身心 (´▽｀)','此处不计入学习时长。','老师来了记得切屏。']);
+ const now=()=>new Date(Date.now()+28800000);
+ let petals=false,night=false,tid,last=0,taps=0,seconds=0;
+ function say(text){
+ if(en)return;
+ document.getElementById('say45')?.remove();clearTimeout(tid);
+ const el=document.createElement('div');el.id='say45';el.setAttribute('role','status');el.textContent=text;
+ if(el.showPopover)el.setAttribute('popover','manual');
+ document.body.append(el);el.showPopover?.();tid=setTimeout(()=>el.remove(),3000)
+ }
+ function sparkle(root,flower){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const layer=document.createElement('div');layer.className='confetti45';layer.setAttribute('aria-hidden','true');root.append(layer);
+ for(let i=0;i<(flower?19:10);i++){
+ const item=document.createElement('i');layer.append(item);
+ item.style.left=(flower?Math.random()*95:25+Math.random()*50)+'%';
+ if(!flower)item.textContent='✦';else item.className='petal45';
+ item.animate([{transform:'translate(0,0)',opacity:0},{opacity:.9,offset:.2},{transform:'translate('+Math.round(Math.random()*110-55)+'px,'+(flower?root.clientHeight+35:170)+'px) rotate('+(flower?400:90)+'deg)',opacity:0}],{duration:flower?4500:1150,delay:Math.random()*(flower?2000:350),fill:'both'})
+ }
+ setTimeout(()=>layer.remove(),flower?6600:1600)
+ }
+ function home(){
+ const hero=document.querySelector('.hero');if(!hero)return;
+ const d=now(),hour=d.getUTCHours();
+ if(!petals&&d.getUTCMonth()===3&&d.getUTCDate()===26){petals=true;setTimeout(()=>{
+ const bloom=()=>{if(hero.isConnected)sparkle(hero,true)};
+ const dlg=document.querySelector('dialog[open]');if(dlg)dlg.addEventListener('close',bloom,{once:true});else bloom()
+ },350)}
+ if(!night&&hour>=2&&hour<6){night=true;setTimeout(()=>{
+ const greet=()=>{if(hero.isConnected)say('还没睡？明天的你会有意见的。')};
+ const dlg=document.querySelector('dialog[open]');if(dlg)dlg.addEventListener('close',greet,{once:true});else greet()
+ },350)}
+ }
+ document.addEventListener('click',e=>{
+ if(!e.target.closest('.hero .portrait'))return;
+ const time=performance.now();taps=time-last<900?taps+1:1;last=time;
+ if(taps===3){taps=0;say('不要戳我啦！(＞﹏＜)')}
+ });
+ setInterval(()=>{
+ if(!document.querySelector('main .title33')){seconds=0;return}
+ if(document.hidden||document.querySelector('dialog[open]'))return;
+ seconds+=10;if(seconds>=3600){seconds=0;say('起来活动一下吧，刚体也需要平移。')}
+ },10000);
+ return {hello,lab,games,say,home,stars:()=>sparkle(document.body,false)}
+})();
 const visitor27=(()=>{
  const dialog=document.createElement('dialog');
  dialog.className='find27';dialog.setAttribute('aria-label','全站搜索、收藏与阅读记录');
@@ -8136,7 +8196,7 @@ const visitor27=(()=>{
  if(account){
  box.append(element('h3',t('已登录 · ','Signed in · ')+account.name));const info=element('small',syncText||'正在同步…');info.className='sync28';box.append(info);
  box.append(element('p','收藏 '+data.saved.length+'　阅读 '+data.recent.length+'　标记 '+data.marks.length));
- publicProfile(box);ownerPanel(box);box.append(button('个人知识漏洞地图 →',()=>open(5)),button('立即同步',()=>sync()));
+ publicProfile(box);ownerPanel(box);box.append(button('个人知识漏洞地图 →',()=>open(5)),button('立即同步',async()=>{await sync();if(account&&syncText==='已同步')fun45.say('已经帮你记好啦 ✓')}));
  const merge=button('合并本机游客记录',async()=>{
  let local;try{local=JSON.parse(localStorage.getItem(key)||'{}')}catch{return}
  const updates=[];for(const g of groups)for(const row of local[g]||[])if(Array.isArray(row)&&/^#[a-zA-Z0-9_./-]+$/.test(row[0])&&!data[g].some(x=>x[0]===row[0]))updates.push([g,row[0],row,'merge']);
@@ -8147,7 +8207,7 @@ const visitor27=(()=>{
  box.append(merge,button('退出登录',async()=>{
  const old=account;if(queue.length)await sync();if(old!==account)return;
  if(queue.length&&!confirm('仍有修改未同步，退出会丢失这些修改。继续退出？'))return;
- remember(null);switchTo(null);stash();learnerAPI('logout',{token:old.token}).catch(()=>{})
+ remember(null);switchTo(null);stash();fun45.say('下次见啦～ ( ´ ▽ ` )ﾉ');learnerAPI('logout',{token:old.token}).catch(()=>{})
  }));box.append(element('small','站主可查看已同步的掌握程度。仅在自己的设备上合并游客记录。共用设备用完请退出。'));return
  }
  const reg=mode==='register',reset=mode==='reset';
@@ -8193,7 +8253,7 @@ const visitor27=(()=>{
  send.disabled=true;notice.textContent='请稍候…';
  try{
  const result=await learnerAPI(mode,{name:name.value.trim(),nickname:nick?.value.trim(),password:pw.value,code:code?.value.trim()});
- form.reset();const s={name:result.name,token:result.token,nickname:result.nickname||''};remember(s);switchTo(s,result.records);rev=result.rev;notify('已同步');if(!dialog.open)open(4)
+ form.reset();const s={name:result.name,token:result.token,nickname:result.nickname||''};remember(s);switchTo(s,result.records);rev=result.rev;notify('已同步');if(!dialog.open)open(4);fun45.say(reg?'捕获一只新的学习者！(≧▽≦)':'欢迎回来，今天学点什么呢？')
  }catch(e){notice.textContent=e.message}finally{send.disabled=false}
  }
  }
@@ -8326,7 +8386,7 @@ const visitor27=(()=>{
  const yes=data.saved.some(x=>x[0]===entry()[0]);
  mark.setAttribute('aria-pressed',yes);mark.title=yes?t('取消收藏','Remove bookmark'):t('收藏本页','Bookmark');mark.setAttribute('aria-label',mark.title)
  }
- function toggle(row){if(data.saved.some(x=>x[0]===row[0])){data.saved=data.saved.filter(x=>x[0]!==row[0]);save()}else add('saved',row);refresh()}
+ function toggle(row){if(data.saved.some(x=>x[0]===row[0])){data.saved=data.saved.filter(x=>x[0]!==row[0]);save()}else{add('saved',row);fun45.say('收好啦！(๑˃̵ᴗ˂̵)و')}refresh()}
  function mount(){
  fillNick();const u=location.hash,track=/^#(teaching|chemistry|general|core|research|math|frontier|lab|games|notes)\//.test(u);
  const box=element('div');box.className='tools27';
@@ -8369,7 +8429,7 @@ const visitor27=(()=>{
  if(area34==='#teaching'&&r[0]==='#teaching/downloads')continue;
  if(parts.every(p=>r[5].includes(p)))hits.push([r,term?(r[4]===term?0:r[4].startsWith(term)?1:r[4].includes(term)?2:parts.every(p=>r[4].includes(p))?3:4):0])
  }
- hits.sort((a,b)=>a[1]-b[1]);status.textContent=hits.length?'找到 '+hits.length+' 条结果':'没有找到，试试缩短关键词或切换分类。';
+ hits.sort((a,b)=>a[1]-b[1]);status.textContent=hits.length?'找到 '+hits.length+' 条结果':'什么都没有找到，可能发生了量子隧穿 (´･ω･`)';
  show(hits.map(x=>x[0]))
  }
  function picker(row){
@@ -8422,7 +8482,16 @@ const visitor27=(()=>{
  });
  select.onchange=()=>set(select.value);box.append(select,state);line.append(box);paintGrade()
  }
+ async function celebrate45(id,who){
+ try{
+ if(!loadingMap)loadingMap=fetch('study-map.json?v=phy-cut5').then(r=>{if(!r.ok)throw Error();return r.json()});
+ const rows=mapRows||await loadingMap,unit=rows.find(x=>x[2]===id)?.[8];if(!unit||account!==who||dialog.open)return;
+ const known=new Set(data.marks.filter(x=>x[4]===levels[1]).map(x=>x[0]));
+ if(rows.every(x=>x[8]!==unit||known.has(x[2])))fun45.stars()
+ }catch{loadingMap=null}
+ }
  function grade(row,grade){
+ if(grade===levels[1]&&!dialog.open&&!data.marks.some(x=>x[0]===row[0]&&x[4]===grade))queueMicrotask(()=>celebrate45(row[0],account));
  data.marks=data.marks.filter(v=>v[0]!==row[0]);
  if(grade)data.marks.unshift([...row.slice(0,3),Date.now(),grade]);
  save();paintGrade()
@@ -8486,7 +8555,7 @@ const visitor27=(()=>{
  const here=entry();const label=element('small','当前页 · '+here[1]);label.style.width='100%';bar.prepend(label);
  bar.append(picker(here))
  }
- status.textContent=(account?syncText+' · ':memory?'浏览器存储不可用，仅本次有效。':'仅保存在当前浏览器。')+(rows.length?rows.length+' 条'+(which===2?'，最多保留 100 条。':''):which===1?'打开文章后，点击顶栏的书签图标即可收藏。':which===3?'请在阅读页面选择标记。':'还没有阅读记录。');
+ status.textContent=(account?syncText+' · ':memory?'浏览器存储不可用，仅本次有效。':'仅保存在当前浏览器。')+(rows.length?rows.length+' 条'+(which===2?'，最多保留 100 条。':''):which===1?'这里空空的，快去收藏点什么吧～':which===3?'请在阅读页面选择标记。':'你的学习轨迹尚未开始。');
  if(which===2&&rows.length)bar.append(button('清空阅读记录',()=>{if(confirm('清空当前阅读记录？收藏会保留。')){data.recent=[];save();open(2)}}));
  show(rows);tabs.children[which].focus()
  }
