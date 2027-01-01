@@ -2145,6 +2145,42 @@ License: SIL-1.1
 .re-dialog .note-tools>button:is([data-bold],[data-underline]){font-family:Arial,sans-serif;font-size:16px}
 @media(pointer:coarse){.re-dialog .note-tools>button{min-width:36px;min-height:36px}}
 </style>
+<style>
+.d-cards .subject-entry h2{overflow-wrap:anywhere}
+.d-home .subject-parent,.d-school-back{color:var(--teal);font-size:.91rem}
+.hs-outline .d-school-back{display:block;margin:.6rem .65rem .35rem;line-height:1.55}
+.hs-outline .hs-scroll .m-chapter>summary{display:none}
+.hs-outline .hs-scroll .hs-branch .m-n{min-width:2.55rem}
+.hs-outline .hs-scroll .hs-point,.gp-tree a.gp-link{display:grid;grid-template-columns:2.3rem minmax(0,1fr);gap:.25rem;align-items:baseline}
+.hs-outline .hs-scroll .hs-examples .hs-point,.gp-tree a.gp-link.d-example{grid-template-columns:max-content minmax(0,1fr);gap:.55rem}
+.gp-tree a.gp-link>span:first-child{font-size:.78rem;color:#607b7a;white-space:nowrap}
+.gp-tree a.gp-link.d-example>span:first-child{color:#a55634}
+.gp-tree a.gp-link.d-example[aria-current]{background:#fdf2eb;color:#974323;box-shadow:inset 3px 0 #a55634}
+.gp-tree a.gp-link:not(.d-example)[aria-current]{background:#e8f4f1;color:#085d58}
+@media(prefers-color-scheme:dark){
+.gp-tree a.gp-link.d-example>span:first-child,.hs-scroll .hs-examples .hs-point-num{color:#f0b899}
+.gp-tree a.gp-link>span:first-child{color:#a0c5c0}
+.gp-tree a.gp-link.d-example[aria-current],.hs-scroll .hs-examples .hs-point[aria-current=location]{background:#482f26;color:#ffd2b9}
+.gp-tree a.gp-link:not(.d-example)[aria-current]{background:#173e3d;color:#bdf4ee}
+}
+.gp-wrap .d-pick{display:none;position:relative}
+@media(max-width:850px){.gp-wrap .d-pick{display:flex;align-items:center;min-width:0;max-width:50%}.gp-wrap .d-pick select{position:absolute;inset:0;width:100%;opacity:0}.gp-wrap .d-pick .q-small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.gp-wrap .gp-tabs:has(+.d-pick){display:none}}
+</style>
+<style>
+.d-single{display:grid;grid-template-columns:minmax(230px,26%) minmax(0,1fr);gap:4%}
+.d-single aside{border-right:1px solid var(--rule);padding-right:1.2rem}
+.d-single summary{cursor:pointer;padding:1rem .4rem;color:var(--deep);font-weight:600}
+.d-single .hs-point{display:flex;gap:1rem;padding:.6rem;color:var(--teal);background:var(--tint);font-size:.92rem}
+.d-single .article{width:100%;margin:0;padding:0}
+.d-single h1{font-size:clamp(1.4rem,2.4vw,2.3rem)}
+.d-single-content{min-width:0}
+main .gp-wrap .gp-tabs{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+main .gp-wrap .gp-tabs a{flex:none}
+.d-cards .q-no{margin-right:.65em}
+.hs-outline .hs-scroll .hs-branch.m-row{grid-template-columns:3rem minmax(0,1fr) 1.2rem}
+.hs-outline .hs-scroll .hs-point[hidden]{display:none}
+@media(max-width:850px){.d-single{display:block}.d-single aside{border-right:0;margin-bottom:1.5rem;padding-right:0}.gp-wrap .gp-route .gp-tabs:has(+.d-pick){display:none}}
+</style>
 </head>
 <body>
  <header id="header"></header>
@@ -2698,6 +2734,94 @@ function sectionFor(name,id){
  return name;
 }
 const modernChapters=[{"id": "ch01", "title": "引言", "english": "Introduction", "art": "calculus", "points": 10, "q": 1}, {"id": "ch02", "title": "狭义相对论时空性质", "english": "Spacetime in Special Relativity", "art": "relativity", "points": 20, "q": 10}, {"id": "ch03", "title": "狭义相对论质点力学", "english": "Relativistic Mechanics", "art": "mp-energy", "points": 25, "q": 17}, {"id": "ch04", "title": "辐射的量子性", "english": "Radiation Quanta", "art": "photoelectric", "points": 21, "q": 13}, {"id": "ch05", "title": "粒子的波动性", "english": "Matter Waves", "art": "modes", "points": 24, "q": 16}, {"id": "ch06", "title": "Rutherford–Bohr 原子模型", "english": "The Rutherford–Bohr Model", "art": "mp-orbits", "points": 21, "q": 14}, {"id": "ch07", "title": "波动方程", "english": "Wave Equations", "art": "pde", "points": 23, "q": 14}, {"id": "ch08", "title": "氢原子和类氢离子", "english": "Hydrogen and Hydrogen-like Ions", "art": "atomic", "points": 21, "q": 12}, {"id": "ch09", "title": "多电子原子", "english": "Many-electron Atoms", "art": "mp-shell", "points": 28, "q": 18}, {"id": "ch10", "title": "辐射场的统计性质", "english": "Statistics of Radiation", "art": "distribution", "points": 20, "q": 12}, {"id": "ch11", "title": "分子结构", "english": "Molecular Structure", "art": "chem-organic", "points": 22, "q": 14}, {"id": "ch12", "title": "固体", "english": "Solids", "art": "mp-bands", "points": 26, "q": 14}, {"id": "ch13", "title": "超流与超导", "english": "Superfluidity and Superconductivity", "art": "mp-meissner", "points": 23, "q": 14}, {"id": "ch14", "title": "原子核", "english": "Atomic Nuclei", "art": "mp-nucleus", "points": 28, "q": 18}, {"id": "ch15", "title": "粒子物理", "english": "Particle Physics", "art": "particle-tracks", "points": 27, "q": 16}, {"id": "ch16", "title": "广义相对论的基本概念", "english": "General Relativity", "art": "mp-lens", "points": 26, "q": 14}, {"id": "ch17", "title": "天体和宇宙", "english": "Astrophysics and Cosmology", "art": "mp-stars", "points": 36, "q": 17}, {"id": "ch18", "title": "结语", "english": "Epilogue", "art": "group-theory", "points": 9, "q": 1}];
+const dCatalog={"general/mechanics":[["1","质点运动学","1.5",19,6,0],["2","质点动力学","2.1",21,5,0],["3","动量","3",11,4,0],["4","功和能量","4.1",21,4,0],["5","角动量","5",12,5,0],["6","刚体","6",20,6,0],["7","连续介质力学","7",64,6,0],["8","振动","8.1",33,6,0],["9","波","9",34,6,0]],"general/thermal":[["1","热平衡","1.1.1",23,3,0],["2","热力学第一定律","2.1.1",15,3,0],["3","理想气体","3.1",14,3,0],["4","分子动理论与输运现象","7.1",19,6,0],["5","热力学第二定律","4.1",28,10,0],["6","均匀物质的热力学性质","5.1",11,4,0],["7","单元系的相变","6.1",22,7,0]],"general/electromagnetism":[["1","静电场","1.1.1",43,3,0],["2","稳恒电流","2.1",17,2,0],["3","静磁场","3.1.1",33,2,0],["4","电磁感应","4.1",28,5,0],["5","交变电流","5.1",10,2,0],["6","麦克斯韦电磁理论","6.1",18,7,0]],"core/mechanics":[["1","运动方程","1.1",17,5,0],["2","守恒定律","2",16,6,0],["3","运动方程的积分","3.1",22,5,0],["4","质点碰撞","4.1",17,5,0],["5","小振动与非线性振动","5.1",41,10,0],["6","刚体运动","6",31,9,0],["7","正则方程","7.1",32,9,0]],"core/statistical":[["1","近独立粒子的最概然分布","1.1.1",22,4,0],["2","系综理论","4.1",25,5,0],["3","玻尔兹曼统计","2.1",35,8,0],["4","玻色统计与费米统计","3",39,6,0],["5","涨落与响应","5.1",9,3,0]],"core/quantum":[["1","态叠加原理","1.1",21,6,0],["2","动力学变量和可观测量","2.1",22,7,0],["3","表象理论","3.1",19,7,0],["4","量子条件","4.1",21,6,0],["5","运动方程","5.1",26,6,0],["6","初等应用","6.1",43,5,0],["7","微扰论","7.1",15,5,0],["8","散射","8.1",31,6,0],["9","全同粒子系统","9.1",67,5,0]],"math/appendix":[["2","物理常量表","2.1",4,2,0],["3","单位制","3.1",6,2,0]],"research/qft/part-01":[["01","辐射的微观理论","1-1",7,3,0],["02","Lorentz 不变性和二次量子化","2-1",14,3,0],["03","经典场论","3-1",13,5,0]],"research/qft/part-02":[["04","旧式微扰论","4-1",9,2,0],["05","散射截面与衰变率","5-1",7,3,0],["06","S 矩阵与编时乘积","6-1",7,2,0],["07","Feynman 规则","7-1",21,5,0]],"research/qft/part-03":[["08","自旋为 1 的场与规范不变性","8-1",32,7,0],["09","标量量子电动力学","9-1",11,5,0]],"research/qft/part-04":[["10","旋量","10-1",21,6,0],["11","旋量解与 CPT 对称性","11-1",21,6,0],["12","自旋与统计","12-1",12,6,0],["13","量子电动力学","13-1",16,7,0]],"research/qft/part-05":[["14","路径积分","14-1",33,9,0]],"research/qft/part-06":[["15","Casimir 效应","15-1",15,5,0],["16","真空极化","16-1",18,4,0],["17","反常磁矩","17-1",7,3,0],["18","质量重整化","18-1",28,6,0],["19","重整化微扰论","19-1",24,6,0]],"research/qft/part-07":[["20","红外发散","20-1",33,5,0]],"research/qft/part-08":[["21","可重整性","21-1",19,3,0],["22","不可重整理论","22-1",43,8,0],["23","重整化群","23-1",43,7,0]],"research/qft/part-09":[["24","幺正性的含义","24-1",15,5,0]],"research/qft/part-10":[["25","Yang–Mills 理论","25-1",53,6,0],["26","Yang–Mills 理论的量子化","26-1",25,8,0],["27","胶子散射和旋量-螺旋度形式","27-1",16,8,0]],"research/qft/part-11":[["28","自发对称性破缺","28-1",13,4,0],["29","弱相互作用","29-1",19,6,0],["30","反常","30-1",16,7,0],["31","标准模型的精确检验","31-1",13,4,0]],"research/qft/part-12":[["32","量子色动力学与部分子模型","32-1",18,6,0]],"research/qft/part-13":[["33","有效作用量与 Schwinger 固有时","33-1",20,8,0]],"research/qft/part-14":[["34","背景场","34-1",18,4,0]],"research/qft/part-15":[["35","重夸克物理","35-1",12,5,0]],"research/qft/part-16":[["36","喷注与有效场论","36-1",21,7,0]],"research/qft/part-17":[["A","惯例","A-1",11,5,0]],"research/qft/part-18":[["B","正规化","B-1",18,4,0]],"research/gr/part-01":[["01","狭义相对论与平直时空","1-1",22,10,0]],"research/gr/part-02":[["02","流形","2-1",22,10,0]],"research/gr/part-03":[["03","曲率","3-1",25,10,0]],"research/gr/part-04":[["04","引力","4-1",20,8,0]],"research/gr/part-05":[["05","Schwarzschild 解","5-1",18,8,0]],"research/gr/part-06":[["06","更一般的黑洞","6-1",18,7,0]],"research/gr/part-07":[["07","微扰论与引力辐射","7-1",19,7,0]],"research/gr/part-08":[["08","宇宙学","8-1",22,8,0]],"research/gr/part-09":[["09","弯曲时空中的量子场论","9-1",20,6,0]],"research/gr/part-10":[["A","流形之间的映射","A-1",4,4,1]],"research/gr/part-11":[["B","微分同胚与 Lie 导数","B-1",4,4,1]],"research/gr/part-12":[["C","子流形","C-1",4,4,1]],"research/gr/part-13":[["D","超曲面","D-1",6,6,1]],"research/gr/part-14":[["E","Stokes 定理","E-1",4,4,1]],"research/gr/part-15":[["F","测地线丛","F-1",5,5,1]],"research/gr/part-16":[["G","共形变换","G-1",4,4,1]],"research/gr/part-17":[["H","共形图","H-1",5,5,1]],"research/gr/part-18":[["I","平行传播子","I-1",4,4,1]],"research/gr/part-19":[["J","非坐标基","J-1",5,5,1]],"research/particles/part-01":[["01","导论","1-1",21,3,0]],"research/particles/part-02":[["02","初识量子场","2-1",32,5,0]],"research/particles/part-03":[["03","强相互作用","3-1",29,7,0]],"research/particles/part-04":[["04","弱相互作用","4-1",60,6,0]],"research/strings/part-01":[["00","导论","0-1",12,2,0]],"research/strings/part-02":[["01","经典弦","1-1",30,4,0]],"research/strings/part-03":[["02","量子弦","2-1",32,6,0]],"research/strings/part-04":[["03","开弦与 D 膜","3-1",18,4,0]],"frontier/gravity":[["1","引言","1.0-0",8,2,0],["2","JT引力中的时钟","2.0-1",12,3,0],["3","相交零锥的约化相空间","3.0-1",28,7,0],["4","零锥上的量子化与动力学","4.0-1",31,9,0],["5","因果钻石与黑洞熵","5.0-1",44,8,0],["6","半经典极限","6.0-1",8,3,0],["7","开放问题","7.0-1",13,6,0],["A","零约束与辛约化","A.0-0",19,5,0],["B","哈密顿量的边界项","B.0-0",12,4,0],["C","可观测量代数的表示","C.0-0",17,5,0],["D","经典解附近的涨落","D.0-0",27,5,0],["E","引力振幅与态的延拓","E.0-0",17,6,0]],"math/calculus":[["1","函数与极限","k-1.1.1",80,6,0],["2","微积分的基本概念","k-2.1.1",92,10,0],["3","积分的计算及应用","k-3.1.1",76,6,0],["4","微分中值定理与 Taylor 公式","k-4.1",51,7,0],["5","向量代数与空间解析几何","k-5.1",40,5,0],["6","多元函数微分学","k-6.1.1",101,10,0]]};
+const dEscape=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function dArt(title,route,i){
+ const plates={
+ '数学工具箱':'M18 80H134 M40 91V10 M18 68 Q50 88 77 50 T134 20 M77 50V80 M40 50H77',
+ '运动的描述':'M12 79H137 M20 79V12 M20 71L57 29H84L128 60 M57 29V79 M84 29V79',
+ '匀变速直线运动的研究':'M15 82H138 M23 88V10 M23 69L125 17 M125 17V82 M40 61V82 M57 52V82 M74 43V82 M91 34V82 M108 26V82',
+ '相互作用——力':'M26 74L72 22L119 74 M72 22V85 M67 77L72 85L77 77 M49 48L40 58M40 58L41 49 M40 58L50 56 M95 47L105 59L95 57 M105 59L104 49',
+ '运动和力的关系':'M10 69H138 M37 32H84V68H37Z M60 50H130L121 44M130 50L121 56 M60 59H21L27 54 M21 59L27 64',
+ '动量守恒定律':'M8 71H141 M30 53a18 18 0 1 0 36 0a18 18 0 1 0 -36 0 M87 58a13 13 0 1 0 26 0a13 13 0 1 0 -26 0 M22 22H72L65 16 M72 22L65 28 M124 30H93L99 24M93 30L99 36',
+ '机械波':'M10 50H138 M10 50Q26 6 42 50T74 50T106 50T138 50 M86 16H127L121 11 M127 16L121 21',
+ '电路及其应用':'M63 76H21V23H52V15H96V31H52V23 M96 23H128V76H76 M63 62V90 M76 68V84',
+ '交变电流':'M12 50H138 M18 12V86 M18 50C38 -45 57 145 77 50S116 -45 136 50',
+ '动量':'M18 76L122 24L112 24 M122 24L116 33 M18 76H122V24',
+ '分子动理论':'M18 13H130V87H18Z M30 31L55 48L68 20L88 60L109 28L119 67 M31 74L47 64L63 78',
+ '刚体':'M18 53L112 18L130 51L36 86Z M74 14V86 M42 26C45 1 108 3 108 24L100 19 M108 24L111 14',
+ '微积分的基本概念':'M14 82H135 M23 90V8 M23 75Q85 81 122 12 M49 86L123 31 M88 57V82',
+ '积分的计算及应用':'M12 84H136 M22 90V8 M22 71Q84 -32 128 61 M34 54V84 M50 36V84 M66 27V84 M82 23V84 M98 29V84 M114 42V84',
+ '多元函数微分学':'M18 45Q68 98 130 45 M18 31Q68 84 130 31 M18 17Q68 70 130 17 M18 17V45 M44 35V63 M71 43V71 M98 39V67 M130 17V45 M72 46V8L67 16 M72 8L77 16'
+ };
+ if(plates[title])return '<div class="artbox" aria-hidden="true"><svg viewBox="0 0 148 100" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="'+plates[title]+'" stroke="#207274" stroke-width="1.9"/></svg></div>';
+
+ const matches=[
+ [/实验|测量|仪器|滴定|探究/,'apparatus'],[/黑洞|引力|时空|宇宙|光锥/,'null-cone'],[/磁通|感应|磁场|磁性/,'flux'],[/电流|电路|电源|欧姆/,'wire'],[/电磁波|机械波|波动|辐射/,'emwave'],[/电场|电容|电势|静电/,'plates'],[/气体|温度|热力学|热学|内能/,'cycle'],[/分布|概率|随机|统计|熵/,'distribution'],[/振动|振子|振荡/,'oscillator'],[/相对论|洛伦兹/,'relativity'],[/光电|光子/,'photoelectric'],[/折射|透镜|光学/,'optics'],[/干涉|衍射|波函数|量子化/,'modes'],[/原子核|放射|衰变/,'mp-nucleus'],[/电子|原子|周期|核外/,'atomic'],[/粒子|散射|碰撞/,'scattering'],[/守恒|能量|动能|势能/,'mp-energy'],[/刚体|角动量|圆周|行星|万有引力/,'mp-orbits'],[/运动|位移|速度/,'motion'],[/平衡|矢量|微分|力的/,'vector-field'],[/振子|单摆|摆动/,'period'],[/有机|烃|糖|蛋白质|高分子/,'chem-organic'],[/结构|晶体|化学键/,'chem-structure'],[/反应|电离|水解/,'chem-principles'],[/函数|积分|级数|极限/,'calculus']
+ ];
+ const family=route.startsWith('chemistry')?'chem-basics chem-inorganic chem-structure chem-principles chem-organic chem-experiments':route.startsWith('math')?'calculus linear-algebra vector-field ode complex-analysis pde':route.includes('gravity')?'null-cone basis mp-stars phase mp-orbits':'phase tangent motion basis oscillator vector-field period modes';
+ const choices=family.split(' ');
+ return miniArt(matches.find(([re])=>re.test(title))?.[1]||choices[i%choices.length])
+}
+function dCard(href,title,num,meta,art){
+ num=String(num).replace(/^0(?=\d)/,'');
+ const label=/^[A-Z]$/.test(num)?t('附录 ','Appendix ')+num:t('第 '+num+' 章','Chapter '+num);
+ return '<a class="subject-entry" href="'+dEscape(href)+'">'+art+'<div><h2>'+dEscape(title)+'</h2><p><span class="q-no">'+dEscape(label)+'</span>'+dEscape(meta)+'</p></div></a>'
+}
+function dHome(parent,title,body){
+ return '<article class="wrap subpage subject-page wide subject-home qft-home d-home"><a class="subject-parent" href="#'+parent+'">← '+dEscape(menuItems()[parent])+'</a><h1>'+dEscape(title)+'</h1><div class="subject-index qft-index d-cards">'+body+'</div></article>'
+}
+function dBook(route){
+ const entries=Object.entries(dCatalog).filter(([r])=>r===route||r.startsWith(route+'/part-'));
+ return entries.flatMap(([r,chs])=>chs.map(([num,title,code,count,sections,direct])=>({num:String(num).replace(/^0(?=\d)/,''),title,href:'#'+r+'/'+code,count,route:r,sections:direct?1:sections})));
+}
+function dBookCards(route){
+ return dBook(route).map(({num,title,href,count,route:r,sections},i)=>{
+  let art=dArt(title,route,i),topic='';
+  if(route.startsWith('research/')){
+   const book=researchBooks[route.split('/')[1]],idx=book.parts.findIndex(p=>r.endsWith('/'+p.id)),part=book.parts[idx];
+   if(part){
+    if(dCatalog[r].length>1)topic=t(part.zh.join(''),part.en)+' · ';
+    if(book.figures[idx]&&(!topic||dCatalog[r][0][2]===href.split('/').pop()))art='<div class="artbox" data-kind="'+part.art+'" aria-hidden="true">'+book.figures[idx]+'</div>';
+   }
+  }
+  return dCard(href,title,num,topic+t(sections+' 节 · '+count+' 条',sections+' sections · '+count+' items'),art)
+ }).join('')
+}
+function dTabs(root,route,chapters,current){
+ const back=root.querySelector('.gp-back'),tabs=root.querySelector('.gp-tabs');
+ back.href='#'+route;back.lastChild.textContent=t('全部章节','Chapters');
+ tabs.replaceChildren();
+ let pick=root.querySelector('.q-jump');
+ if(!pick){
+  pick=document.createElement('label');pick.className='q-jump d-pick';
+  pick.innerHTML='<span class="q-small"></span>⌄<select aria-label="切换章节"></select>';tabs.after(pick)
+ }
+ const select=pick.querySelector('select');select.replaceChildren();
+ for(const ch of chapters){
+  const a=document.createElement('a');a.textContent=ch.title;a.href=ch.href;
+  const yes=ch===current;
+  if(yes)a.setAttribute('aria-current','page');
+  tabs.append(a);select.add(new Option(ch.num+' · '+ch.title,ch.href,false,yes))
+ }
+ select.onchange=()=>location.hash=select.value;
+ pick.querySelector('.q-small').textContent=current.title;
+ if(pick.querySelector('.q-large'))pick.querySelector('.q-large').textContent=t('切换章节','Chapters');
+ root.querySelector('.gp-side-title strong').textContent=current.title;
+ root.querySelector('.gp-side-title small').textContent=(/^[A-Z]$/.test(current.num)?'附录 '+current.num:'第 '+current.num+' 章');
+ root.querySelector('.gp-find input').placeholder=t('搜索本章','Search this chapter')
+}
+
+function dShort(route,section,id,part,unit){
+ const optics=route==='general/optics',basis=route==='math/geometry';
+ const name=unit.title,title=optics?unit.desc:basis?reading().basis.title:name+'概览';
+ const sub=optics?'双缝干涉':basis?'坐标基与切向量':unit.desc;
+ const target=basis?'#notes/basis':'#'+route+'/read';
+ if(!part)return dHome(section,name,dCard(target,title,1,'1 节',miniArt(unit.art)));
+ const body=basis?note('basis'):optics?topic(unit.question,'<p>'+unit.body+'</p><div class="formula">'+unit.formula+'</div><p>'+unit.answer+'</p>'):unit.content();
+ return '<div class="wrap subpage d-single"><aside><a href="#'+route+'" class="d-school-back">← 全部章节</a><details open><summary>1.1　'+dEscape(sub)+'</summary><a class="hs-point" aria-current="location" href="'+target+'"><span class="hs-point-num">1</span><span>'+dEscape(optics?unit.question:title)+'</span></a></details></aside><div class="d-single-content">'+(basis?'':'<h1>'+dEscape(title)+'</h1>')+body+'</div></div>'
+}
+
 function modernSubjects(){
  return Object.fromEntries(modernChapters.map(x=>[x.id,{title:t(x.title,x.english),short:t(x.title,x.english)}]));
 }
@@ -3080,7 +3204,7 @@ const gpReader=(()=>{
    link.textContent=t('正文第 '+item.page+' 页 · 导读第 '+item.guide+' 页','Notes p. '+item.page+' · Guide p. '+item.guide);
    get('.gp-extra').prepend(link);
   }
-  const memoKey=route==="core/electrodynamics"?route+"/"+item.ancestry[0]:route;
+  const memoKey=route+'/'+(d.scopeCode||d.chapterRoute||'');
   const state=memo.get(memoKey)||{open:new Set(),filter:'',scroll:0};
   memo.set(memoKey,state);
   const active=code=>item.ancestry.includes(code);
@@ -3091,10 +3215,27 @@ const gpReader=(()=>{
   const follow=()=>groups.filter(active).forEach(c=>state.open.add(c));
   follow();
   const kind=k=>k==='例题'?t('例题','Examples'):t('知识点','Concepts');
-  const leaf=n=>{const href='#'+(d.chapterRoute||route)+'/'+n.code; n={...n,title:readingEditor.name(href,n.title)};return `<a class="gp-link"  href="#${d.chapterRoute||route}/${n.code}" aria-label="${txt(kind(n.kind)+' '+n.index+' '+n.title)}" ${item.code===n.code?'aria-current="location"':''}><span>${txt(n.index)}</span><span>${txt(n.title)}</span></a>`};
-  const entries=nodes=>route==='math/calculus'||route.startsWith('general/modern/')?nodes.map(leaf).join(''):['知识点','例题'].flatMap(k=>nodes.filter(n=>n.kind===k)).map(leaf).join('');
+  const numbering=new Map();
+  const chapterNumber=route.startsWith('general/modern/')?Number(route.slice(-2)):String(d.scopeCode||item.ancestry[0]).replace(/^ch/,'').replace(/^0(?=\d)/,'');
+  let example=0;
+  for(const section of d.tree){
+   let point=0;
+   for(const n of section.children){
+    const number=n.kind==='例题'?'例 '+chapterNumber+'.'+(++example):String(++point);
+    numbering.set(n.code,number)
+   }
+  }
+  const headNo=root.querySelector('.gp-page h1>span:first-child');
+  if(headNo&&numbering.has(item.code))headNo.textContent=numbering.get(item.code);
+  const leaf=n=>{const href='#'+(d.chapterRoute||route)+'/'+n.code; n={...n,index:numbering.get(n.code)||n.index,title:readingEditor.name(href,n.title)};return `<a class="gp-link${n.kind==='例题'?' d-example':''}"  href="#${d.chapterRoute||route}/${n.code}" aria-label="${txt(kind(n.kind)+' '+n.index+' '+n.title)}" ${item.code===n.code?'aria-current="location"':''}><span>${txt(n.index)}</span><span>${txt(n.title)}</span></a>`};
+  const entries=nodes=>['知识点','例题'].flatMap(k=>nodes.filter(n=>n.kind===k)).map(leaf).join('');
   const row=(n,depth=0)=>{
    const on=state.open.has(n.code);
+   if(depth===0){
+    const prefix=chapterNumber;
+    const no=route.startsWith('general/modern/')?Number(route.slice(-2)):(String(n.num).match(/^([0-9]+|[A-Z])\./)?.[1]||prefix);
+    n={...n,num:no+'.'+(d.tree.indexOf(n)+1)}
+   }
    const contents=(depth===1||n.children[0]?.body)?entries(n.children):n.children.map(c=>row(c,depth+1)).join('');
    return `<div class="gp-folder gp-d${depth}"><button type="button" data-code="${txt(n.code)}" aria-expanded="${on}"><span>${txt(n.num)}</span><span>${txt(n.title)}</span>${chev('next',14)}</button><div class="gp-group" ${on?'':'hidden'}>${contents}</div></div>`
   };
@@ -3168,6 +3309,18 @@ const gpReader=(()=>{
    }
    const item=d.byCode.get(d.anchors[anchor])||d.byCode.get(code)||d.byCode.get(d.jump[code])||d.byCode.get(d.jump[chapter?.num])||d.all[0];
    if(!ed)renderPage(d,item,route,area,anchor);
+   if(Object.hasOwn(dCatalog,route)){
+    const base=route.split('/').slice(0,2).join('/'),chs=dBook(base);
+    const ch=d.tree.find(c=>c.code===item.ancestry[0]);
+    if(ch){
+     const now=chs.find(v=>v.route===route&&v.num===String(ch.num).replace(/^0(?=\d)/,''));
+     if(now)dTabs(root,base,chs,now);
+     const single=!!ch.children[0]?.body;
+     const sections=single?[{...ch,num:(now?.num||ch.num)+'.1',title:t('本章内容','Contents')}]:ch.children;
+     directory({...d,tree:sections,all:d.all.filter(v=>v.ancestry[0]===ch.code),scopeCode:ch.code},item,route,root);
+     return
+    }
+   }
    if(route==='core/electrodynamics'){
     const ch=d.tree.find(c=>item.ancestry.includes(c.code));
     if(ch){
@@ -3181,7 +3334,7 @@ const gpReader=(()=>{
      }
      if(vector){
       const back=root.querySelector('.gp-back');
-      back.href='#math';back.lastChild.textContent=menuItems().math;
+      back.href='#math/vector';back.lastChild.textContent=t('全部章节','Chapters');
       root.querySelector('.gp-side-title small').textContent=menuItems().math;
       root.querySelector('.q-jump').style.display='none';
      }
@@ -3241,7 +3394,7 @@ const gpReader=(()=>{
  function edHome(){
   return '<article class="wrap subpage subject-page wide subject-home qft-home"><a class="subject-parent" href="#core">'+menuItems().core+'</a><h1>'+t('电动力学导论','Introduction to Electrodynamics')+'</h1><div id="ed-list" aria-live="polite">'+t('正在加载章节…','Loading chapters…')+'</div></article>';
  }
- return {has,shell,mount,edHome,edIndex,appendix,pointCount:route=>courses[route]?.points}
+ return {courseName:r=>courses[r].name,has,shell,mount,edHome,edIndex,appendix,pointCount:route=>courses[route]?.points}
 })();
 
 function subjectCardArt(section,key,art){
@@ -3254,7 +3407,7 @@ function subjectCardArt(section,key,art){
 function subjectPage(section,id,all){
  const items=Object.entries(all),parent=menuItems()[section];
  if(!Object.hasOwn(all,id)){
-  const extra=section==='math'?gpReader.appendix()+`<section class="area math-notes"><h2>${reading().basis.group}</h2>${notesList(['basis'])}</section>`:'';
+  const extra='';
   return page(parent,`
    <div class="subject-index ${section}-index">${items.map(([key,unit])=>`
     <a href="#${section}/${key}" class="subject-entry" aria-label="${unit.title}">
@@ -3449,15 +3602,7 @@ function researchTopics(subject){
 }
 function researchIndex(subject){
  const isGR=subject==='gr',{parts,figures,source}=researchBooks[subject];
- const cards=parts.map((p,i)=>{
-  const title=t(p.zh.join(''),p.en);
-  const count=source&&gpReader.pointCount('research/'+subject+'/'+p.id);
-  const heading=en?title:p.zh.map(part=>'<span class="q-words">'+part+'</span>').join('');
-  return `<a class="subject-entry" href="#research/${subject}/${p.id}" aria-label="${title}，${t(p.range,p.enRange)}">
-   <div class="artbox" data-kind="${p.art}" aria-hidden="true">${figures[i]}</div>
-   <div><h2>${heading}</h2><p>${count?'<span class="q-no">'+t(p.range,p.enRange)+'</span>'+t(count+' 条',count+' items'):'<span class="q-no">'+String(i+1).padStart(2,'0')+'</span>'+t(p.range,p.enRange)}</p></div>
-  </a>`;
- }).join('');
+ const cards=dBookCards('research/'+subject);
  const more=isGR?`<a class="subject-entry gr-more" href="#research/gr/related">
    <div class="artbox" data-kind="gr-more" aria-hidden="true">
     <svg aria-hidden="true" focusable="false" viewBox="0 0 148 100" fill="none" stroke-linejoin="round" stroke-linecap="round">
@@ -5436,13 +5581,35 @@ const schoolCourse=(()=>{
   const markup=document.createElement('template');
   markup.innerHTML=pages[subject].html;
   const directory=markup.content;
-  const heading=directory.querySelector('.m-heading h2').textContent;
-  const total=directory.querySelector('.m-total').textContent;
+  const chapterNodes=[...directory.querySelectorAll('.m-chapter')];
+  const current=chapterNodes.find(c=>[...c.querySelectorAll('[data-match]')].some(a=>a.hash===currentBase+'/'+location.hash.split('/')[2]))||chapterNodes[0];
+  const info=c=>{
+   const heading=c.querySelector('h3').cloneNode(true);
+   const num=heading.querySelector('em')?.textContent||String(chapterNodes.indexOf(c)+1);
+   heading.querySelectorAll('em,small').forEach(el=>el.remove());
+   return {num,title:heading.textContent.trim(),links:[...c.querySelectorAll('[data-match]')]};
+  };
+  if(!location.hash.split('/')[2]){
+   root.innerHTML=dHome('school',labels[subject],chapterNodes.map((ch,i)=>{
+    const {num,title,links}=info(ch);
+    const lesson=pages[links[0].hash.split('/').pop()];
+    const tmp=document.createElement('template');tmp.innerHTML=lesson.html;
+    const k=tmp.content.querySelector('[data-part]').dataset.part;
+    return dCard(links[0].hash+'/'+k,title,num,links.length+' 节',dArt(title,scope+'/'+subject,i))
+   }).join(''));return null
+  }
+  const chapter=info(current),heading=chapter.title;
+  chapterNodes.forEach(ch=>{if(ch!==current)ch.remove()});
+  const tools=current.querySelector('.m-tools');
+  if(tools){
+   tools.className='m-row';tools.append(document.createElement('span'));tools.lastChild.textContent=heading;
+  }
+  const total=chapter.links.length+' 节';
   const find=directory.querySelector('#m-find');
   const tabs=Object.entries(labels).map(([id,label])=>'<a href="#'+scope+'/'+id+'"'+(id===subject?' aria-current="page"':'')+'>'+label+'</a>').join('');
   const caption=labels[subject]+' · '+heading;
   root.innerHTML='<div class="hs-desk'+(scope==='chemistry'?' hs-chem':'')+'" lang="zh-CN">'+
-   '<div class="hs-strip"><button type="button" class="hs-open" aria-haspopup="dialog" aria-controls="hs-drawer" aria-expanded="false">'+listIcon+heading+'</button><span class="hs-current"></span></div>'+
+   '<div class="hs-strip"><button type="button" class="hs-open" aria-haspopup="dialog" aria-controls="hs-drawer" aria-expanded="false">'+listIcon+'目录</button><span class="hs-current"></span></div>'+
    '<div class="hs-slot"><aside class="hs-outline" aria-label="'+caption+'">'+
     '<div class="hs-title"><h2>'+listIcon+heading+'</h2><button type="button" class="hs-fold"></button><button type="button" class="hs-dismiss" aria-label="关闭目录">'+closeIcon+'</button></div>'+
     '<div class="hs-tabs subject-tabs teaching-tabs" role="group" aria-label="'+menuItems()[scope]+'" lang="'+(en?'en':'zh-CN')+'">'+tabs+'</div>'+
@@ -5455,13 +5622,16 @@ const schoolCourse=(()=>{
   const $=s=>root.querySelector(s),side=$('.hs-outline'),slot=$('.hs-slot'),scroller=$('.hs-scroll'),popup=$('.hs-drawer'),opener=$('.hs-open'),fold=$('.hs-fold');
   const host=$('#m20'),status=$('#m-stat'),totals=$('.m-total');
   $('.hs-search').append(find);
+  const back=document.createElement('a');back.className='d-school-back';back.href=currentBase;back.textContent='← 全部章节 · '+heading;
+  $('.hs-tabs').replaceWith(back);$('.hs-title h2').textContent=labels[subject];
+  find.placeholder='搜索本章';
   find.autocomplete='off';
   find.spellcheck=false;
-  find.placeholder=subject==='experiments'?'搜索实验、器材或例题':'搜索讲名、知识点或例题';
+  find.setAttribute('aria-label','搜索本章');
   const catalog=directory.querySelector('.m-catalog');
   const groups=[...catalog.querySelectorAll('.m-chapter')].map(ch=>{
    const box=document.createElement('details'),title=document.createElement('summary');
-   box.className='m-chapter';
+   box.className='m-chapter';box.open=true;title.hidden=true;
    title.innerHTML=ch.querySelector('h3').innerHTML;
    box.append(title,ch.querySelector('.m-links'));
    ch.replaceWith(box);
@@ -5483,6 +5653,7 @@ const schoolCourse=(()=>{
   };
   const units=new Map();
   const matching=new Map();
+  let exampleCount=0;
   for(const [index,link] of sources.entries()){
    const slug=link.hash.split('/').pop(),page=pages[slug];
    const unit=node('div','hs-unit'),tree=node('div','hs-points');
@@ -5501,6 +5672,7 @@ const schoolCourse=(()=>{
     expander.type='button';
     expander.innerHTML=symbol('<path d="m7 10 5 5 5-5"/>');
     link.querySelector('.m-arrow')?.remove();
+    link.querySelector('.m-n').textContent=Number(chapter.num)+'.'+(index+1);
     expander.prepend(...link.childNodes);
     unit.append(expander);
    }
@@ -5515,7 +5687,7 @@ const schoolCourse=(()=>{
    };
    expand(false);
    if(direct)direct.addEventListener('toggle',()=>expand(direct.open));
-   else expander.onclick=()=>expand(tree.hidden);
+   else expander.onclick=()=>{expand(tree.hidden);updateFold()};
    sourceTemplate.innerHTML=page.html;
    const points=[],sections=[];
    for(const group of sourceTemplate.content.querySelectorAll('#m-concepts,#m-examples')){
@@ -5524,26 +5696,22 @@ const schoolCourse=(()=>{
     const block=node('div','hs-kind'+(isExample?' hs-examples':''));
     for(const row of group.querySelectorAll('.m-entry')){
      const key=row.querySelector('[data-part]').dataset.part;
-     const num=row.querySelector('.m-count').textContent.trim();
+     const num=isExample?'例 '+Number(chapter.num)+'.'+(++exampleCount):String(points.length+1);
      const name=row.querySelector('.m-label').textContent.trim();
      const raw=row.querySelector('[data-pieces]')?.dataset.pieces;
      if(raw){
-      const pieces=JSON.parse(raw),folder=node('details','chem-parts'),head=node('summary','');
-      head.append(node('span','hs-point-num',num),node('span','hs-point-text',name));
-      folder.append(head);
+      const pieces=JSON.parse(raw);
       pieces.forEach(([caption,start],i)=>{
-       const n=i+1,cn=String(n);
-       const id=pieces[i][2]||(i?key+'-'+n:key),a=node('a','hs-point');
+       const cn=String(points.length+1),id=pieces[i][2]||(i?key+'-'+(i+1):key),a=node('a','hs-point');
        a.href=link.hash+'/'+id;
        Object.assign(a.dataset,{key:id,sourceKey:key,clip:start+','+(pieces[i+1]?.[1]??''),parentTitle:name});
        a.title=caption;
        a.setAttribute('aria-label',name+' · '+cn+' '+caption);
-       a.append(node('span','hs-point-num',cn),node('span','hs-point-text',caption));
-       folder.append(a);
-       points.push(a);
+       const display=/^(物理性质|化学性质|概念|定义|用途|应用|分类|特点|反应原理|实验装置|组成与结构|组成与分类|基本概念|计算依据|常见错误|计算步骤|结构与性质|操作要点)$/.test(caption)?name+' · '+caption:caption;
+       a.append(node('span','hs-point-num',cn),node('span','hs-point-text',display));
+       block.append(a);points.push(a);
        matching.set(a,clean(kind+' '+num+' '+name+' '+cn+' '+caption));
       });
-      block.append(folder);
       continue;
      }
      const a=node('a','hs-point');
@@ -5566,9 +5734,9 @@ const schoolCourse=(()=>{
    return point&&!point.hidden&&!point.closest('.hs-points').hidden?point:selected;
   }
   function updateFold(){
-   fold.hidden=groups.length<2||!!clean(find.value);
-   const expanded=groups.every(ch=>ch.open);
-   const kind=subject==='experiments'?'分组':'各章';
+   fold.hidden=!!clean(find.value);
+   const expanded=links.every(l=>!units.get(l).tree.hidden);
+   const kind='全部';
    fold.textContent=(expanded?'收起':'展开')+kind;
    fold.setAttribute('aria-label',fold.textContent);
   }
@@ -5647,8 +5815,8 @@ const schoolCourse=(()=>{
   empty.querySelector('button').onclick=()=>{find.value='';filter();find.focus()};
   for(const ch of groups)ch.addEventListener('toggle',updateFold);
   fold.onclick=()=>{
-   const open=groups.some(c=>!c.open);
-   for(const ch of groups)ch.open=open;
+   const open=links.some(l=>units.get(l).tree.hidden);
+   for(const l of links)units.get(l).expand(open);
    updateFold();
    if(open)reveal(visibleLink());
   };
@@ -5691,7 +5859,7 @@ const schoolCourse=(()=>{
   host.addEventListener('click',e=>{
    const a=e.target.closest('a');
    if(!a||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
-   if(a.hash===currentBase){
+   if(a.hash===currentBase&&a.hasAttribute('data-open-directory')){
     e.preventDefault();e.stopPropagation();
     if(find.value){find.value='';filter()}
     openDirectory();
@@ -5705,7 +5873,7 @@ const schoolCourse=(()=>{
    const key=point.dataset.sourceKey||point.dataset.key,isExample=!!point.closest('.hs-examples');
    const row=read.querySelector('[data-part="'+key+'"]').closest('.m-entry');
    const summary=row.querySelector('summary'),body=read.querySelector('.m-body');
-   const number=summary.querySelector('.m-count').textContent.trim();
+   const number=point.firstElementChild.textContent;
    const tag=isExample?number:(key.startsWith('tool')?'数学工具':subject==='experiments'?'实验知识点':'知识点')+' '+number;
    const pageNumber=summary.querySelector('.m-pg');
    const title=read.querySelector('h1');
@@ -5805,11 +5973,11 @@ const schoolCourse=(()=>{
    }
    reveal(visibleLink());
   }
-  return {subject,identity:scope+'/'+subject,host,select,popup,dismiss,openDirectory};
+  return {subject,byHash,identity:scope+'/'+subject,host,select,popup,dismiss,openDirectory};
  }
  function show(root,subject,part,labels,mode,scope){
-  if(!desk||!desk.host.isConnected||desk.identity!==scope+'/'+subject||mode==='language'||mode==='published')desk=createDesk(root,subject,labels,scope);
-  desk.select(part,location.hash.split('/')[3]);
+  if(!part||!desk||!desk.byHash.has("#"+scope+"/"+subject+"/"+part)||!desk.host.isConnected||desk.identity!==scope+'/'+subject||mode==='language'||mode==='published')desk=createDesk(root,subject,labels,scope);
+  desk?.select(part,location.hash.split('/')[3]);
  }
  if(narrow.addEventListener)narrow.addEventListener('change',()=>{if(desk&&!narrow.matches)desk.dismiss()});
  function mount(mode){
@@ -7106,7 +7274,7 @@ const study=(()=>{
    b.title=yes?'点击改为未学':'点击标记为已学';
   });
   document.querySelectorAll('.study-status').forEach(n=>n.textContent=msg);
-  document.querySelectorAll('.hs-point,.gp-link').forEach(a=>a.classList.toggle('study-checked',learned(a.hash)));
+  document.querySelectorAll('.hs-point,.gp-link').forEach(a=>a.classList.toggle('study-checked',learned(a.hash==='#general/optics/read'?'#general/optics':a.hash)));
  }
  async function sync(id=null){
   if(!code||busy||document.hidden&&!id)return;
@@ -7264,7 +7432,7 @@ const study=(()=>{
   pageNo=Math.max(0,Math.min(pages-1,pageNo));box.replaceChildren();
   if(!rows.length)box.append(el('p','study-empty',total?'当前状态下没有条目。':'未找到符合条件的内容。'));
   for(const [g,s,id,ch,title,ex] of rows.slice(pageNo*30,pageNo*30+30)){
-   const row=el('div','study-item'),a=el('a','');a.href=id;
+   const row=el('div','study-item'),a=el('a','');a.href=id==='#general/optics'?id+'/read':id;
    a.onclick=()=>{focusKey=id};
    const date=learned(id)?' · '+new Date(done[id]).toLocaleDateString('zh-CN'):'';
    a.append(el('small','',[g,s,ch].filter(Boolean).join(' / ')),el('strong','',(ex?'例题 · ':'')+title+date));
@@ -7317,7 +7485,7 @@ const study=(()=>{
   }
   for(const b of root.querySelectorAll('[data-state]'))b.onclick=()=>{f.status=b.dataset.state;pageNo=0;focusKey='';list()};
   cascade();list();
-  if(focusKey)requestAnimationFrame(()=>{const a=[...root.querySelectorAll('.study-item a')].find(a=>a.hash===focusKey);a?.scrollIntoView({block:'center'})});
+  if(focusKey)requestAnimationFrame(()=>{const a=[...root.querySelectorAll('.study-item a')].find(a=>a.hash===focusKey||(focusKey==='#general/optics'&&a.hash===focusKey+'/read'));a?.scrollIntoView({block:'center'})});
  }
  async function activate(secret,next,token,owner,unlock=null){
   const [catalog]=await Promise.all([request('./study-map.json?v=phy-cut5',{mode:'same-origin'}),readingEditor.ready]);
@@ -7390,6 +7558,8 @@ function render(mode='route'){
  }
  const edHome=key==="core"&&id==="electrodynamics"&&!part;
  const vector=key==='math'&&id==='vector';
+ const dRoute=key+'/'+id;
+ const dIndex=!part&&(vector||Object.hasOwn(dCatalog,dRoute));
  const inGP=vector||gpReader.has(key+'/'+id)&&part!=='related';
  const inChem=key==='chemistry' && id && Object.hasOwn(chemistrySubjects(),id);
  const pendingChem=inChem && !chemistryProfiles.ready();
@@ -7429,9 +7599,14 @@ function render(mode='route'){
    ${archive?carrollDirectory():`<h1>${label}</h1>${grReadings()}<a class="gr-source-link" href="#research/gr/archive">${t('《时空与几何》原书目录','Spacetime and Geometry · Full contents')} →</a>`}
   </article>`;
  }
+ else if(dIndex){
+  const title=vector?t('矢量分析','Vector Analysis'):id==='appendix'?'物理常量与单位制':catalog[id]?.title||gpReader.courseName(dRoute);
+  main.innerHTML=dHome(key,title,vector?dCard('#math/vector/ed-1.1.1',title,'1','矢量代数、场论与张量代数',miniArt('vector-field')):dBookCards(dRoute));
+ }
  else if(edHome)main.innerHTML=gpReader.edHome();
  else if(vector)main.innerHTML=gpReader.shell('core','electrodynamics',coreSubjects());
  else if(inGP)main.innerHTML=gpReader.shell(key,id,catalog);
+ else if(key==='notes'&&id==='basis')main.innerHTML=dShort('math/geometry','math','geometry','read',{title:reading().basis.group,art:'basis'});
  else main.innerHTML=gr?grReader(gr):catalog?subjectPage(name,id,catalog):routes[name]();
  document.querySelector('footer').innerHTML=`<div class="wrap foot"><span>© 2026 Cheng Miao</span><a href="mailto:${mail}">${icon('mail',17)}${mail}</a></div>`;
  head.querySelector('.hamburger').onclick=e=>showNav(e.currentTarget.getAttribute('aria-expanded')!=='true');
@@ -7441,7 +7616,7 @@ function render(mode='route'){
  const entry=document.createElement('a');entry.href='#study';entry.textContent=t('学习进度','Study progress');
  document.querySelector('footer .foot').append(entry);
  if(name==='study')study.mount();
- if(key==='general'&&id==='optics')study.mark(main.querySelector('h1'),'#general/optics');
+ if(key==='general'&&id==='optics'&&part)study.mark(main.querySelector('h1'),'#general/optics');
  if(name==='wishes')mountPool(document.getElementById('main'),en);
  if(name==='home'){
   mountContact();
@@ -7452,11 +7627,12 @@ function render(mode='route'){
  if(name==='games')mountCampus();
  if(modern)gpReader.mount('general/modern',part,at,ref);
  else if(book)gpReader.mount('research/'+id,bookPart,compatible?oldGR.id:at,compatible?at:ref);
+ else if(dIndex){}
  else if(edHome)gpReader.edIndex();
  else if(vector)gpReader.mount('core','electrodynamics',part||'1',at);
  else if(inGP)gpReader.mount(key,id,part,at);
  if(archive&&!gr)restoreGr();
- if(inCourse){
+ if(inCourse&&document.getElementById('m20')){
   if(mode==='route')document.getElementById('m20').focus({preventScroll:true});
   schoolCourse.mount(mode);
   readingBack.restore(document.getElementById('m20'));
@@ -7745,6 +7921,12 @@ document.addEventListener('click',event=>{
  };
  subjectPage=function(section,id,all){
   const full=subjects(section,all,true);
+  if(section==='math'){
+   full.appendix={title:t('物理常量与单位制','Constants and units'),desc:t('物理常量表、量纲与单位换算','Physical constants and units'),art:'downloads'};
+   full.geometry={title:t('微分几何','Differential geometry'),desc:reading().basis.title,art:'basis'};
+   if(full[id]&&(full[id].content||id==='geometry'))return dShort('math/'+id,'math',id,location.hash.split('/')[2],full[id])
+  }
+  if(section==='general'&&id==='optics')return dShort('general/optics','general',id,location.hash.split('/')[2],full[id]);
   let markup=native.subjectPage(section,id,full);
 
   if(Object.keys(full).length>6)markup=markup.replace('class="subject-index ','class="subject-index studio-many ');
