@@ -2331,9 +2331,11 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .find27 .account28 .primary28{background:#146668;color:white;transition:background-color .16s ease}
 .find27 .account28 .primary28:hover{background:#105d5f;color:white;border-radius:10px}
 .find27 .account28 .primary28:active{background:#0f5658}
-.account28 .intro38{display:grid;gap:4px;justify-items:start;font:14px/1.65 system-ui,sans-serif;margin:0 0 12px;color:var(--body)}
+.account28 .intro38{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;justify-items:center;font:14px/1.4 system-ui,sans-serif;margin:0 0 12px;color:var(--body)}
 </style><style>
-.intro38>div{display:flex;align-items:center;gap:9px}
+.intro38>div{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;text-wrap:balance}
+.intro38 .guest39{grid-column:1/-1}
+.intro38 br{display:none}.find27 .intro38 .guest39{min-height:26px}@media(max-width:540px){.intro38 br{display:block}.account28 .intro38{font-size:13px;gap:5px 2px}.intro38>div{max-width:4.5em}}
 .intro38 svg{color:var(--teal)}
 .find27 .intro38 .guest39{font:inherit;color:var(--teal);margin:2px 0 0;padding:0 3px;cursor:pointer}
 .find27 .intro38 .guest39:hover{text-decoration:underline;text-underline-offset:3px;background:transparent}
@@ -8148,7 +8150,9 @@ const visitor27=(()=>{
  if(!reset){
  const intro=element('div');intro.className='intro38';
  for(const [key,label] of [['map39',t('个人知识漏洞地图','Personal knowledge gap map')],['sync39',t('学习进度同步','Sync learning progress')],['save39',t('收藏和阅读记录','Bookmarks and reading history')]]){
- const row=element('div');row.innerHTML=icon(key,17);row.append(label);intro.append(row)
+ const row=element('div');row.innerHTML=icon(key,17);const caption=element('span',label);
+ if(!en){const cut=key==='save39'?3:4;caption.replaceChildren(label.slice(0,cut),element('br'),label.slice(cut))}
+ row.append(caption);intro.append(row)
  }
  const guest=button(t('当然不登录也可以','Continue as guest')+' (｡•ᴗ•｡)',()=>dialog.close());
  guest.className='guest39';intro.append(guest);box.append(intro)
