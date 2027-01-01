@@ -8253,7 +8253,8 @@ const Campus=(()=>{
   if(hash==='#3f')goto('upper');
   if(hash==='#escape')EscapeRoom.start();
   if(hash==='#pool'){goto('hall',[314,474]);EightRoom.mount()}
-  if(hash==='#fight')direct('fight');
+  if(['#fight','#chem','#chen','#sport','#art','#books','#road'].includes(hash))direct(hash.slice(1));
+  if(hash==='#trick'){beginTour('phys');enterPractice('phys0')}
   if(hash==='#forms')SchoolRing.gallery();
   if(hash==='#disc')meetDisc();
   if(hash==='#clubs')Clubs.hub();

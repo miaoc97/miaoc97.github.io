@@ -1391,7 +1391,9 @@ body:has(.hj-dialog[open]){overflow:hidden}
 .q-save p{margin-top:.45rem;max-width:48rem}
 .q-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:1.65rem 0;gap:1.3rem}
 .q-games a{display:flex;gap:1rem;align-items:center;min-height:3.5rem;position:relative;color:var(--teal)}
-.q-games a:not(:first-child){border-inline-start:1px solid var(--rule);padding-inline-start:clamp(1rem,2.75vw,3.1rem)}
+.q-group h2{font:600 1.4rem/1.6 var(--serif);color:var(--deep);padding:.8rem 0;border-bottom:1px solid var(--rule)}
+.q-number{font:italic 1.15rem Georgia,serif;color:var(--teal);background:color-mix(in srgb,currentColor 8%,transparent);padding:.5em;border-radius:50%}
+.q-games a:not(:nth-child(3n+1)){border-inline-start:1px solid var(--rule);padding-inline-start:clamp(1rem,2.75vw,3.1rem)}
 .q-games strong{display:flex;gap:.6rem;align-items:center;font:600 1.22rem/1.5 var(--serif);color:var(--deep)}
 .q-games small{font-size:.9rem;color:var(--sub);display:block;margin-top:.22rem;line-height:1.55}
 .q-games a:hover strong{color:#138080;text-decoration:underline}
@@ -1420,7 +1422,7 @@ body:has(.q-player) #header,body:has(.q-player)>footer{display:none}
  .q-games{gap:1rem}
  .q-games a{gap:.65rem}
  .q-games .q-mark{width:30px;height:30px}
- .q-games a:not(:first-child){padding-inline-start:1.1rem}
+ .q-games a:not(:nth-child(3n+1)){padding-inline-start:1.1rem}
  .q-games small{font-size:.85rem}
  .q-tips div{gap:.75rem}
 }
@@ -3955,55 +3957,7 @@ function miniGames(){
   {id:'jieqi',title:t('揭棋','Reveal chess'),hint:t('暗子开局，与电脑对弈','Play against the computer')}
  ];
 }
-function miniCover(id){
- let art='';
- if(id==='billiards'){
-  const ball=(x,y,r,c,n)=>`<g transform="translate(${x} ${y})">
-   <circle cx="1" cy="3" r="${r}" fill="#0c4144" opacity=".34"/><circle r="${r}" fill="${c}"/>
-   <circle r="${r}" fill="url(#q-gloss)"/>${n?`<circle r="6" fill="#fffdf6"/><text text-anchor="middle" y="3.6" font-family="Georgia,serif" font-size="11" font-weight="bold" fill="#243534">${n}</text>`:''}
-   <ellipse cx="-4" cy="-6" rx="3.4" ry="1.7" transform="rotate(-16)" fill="white" opacity=".65"/></g>`;
-  art=`<defs>
-   <radialGradient id="q-felt"><stop stop-color="#4caa94"/><stop offset="1" stop-color="#24786d"/></radialGradient>
-   <radialGradient id="q-gloss" cx=".33" cy=".24" r=".77"><stop stop-color="white" stop-opacity=".3"/><stop offset=".6" stop-opacity="0"/><stop offset="1" stop-color="#1b323c" stop-opacity=".28"/></radialGradient>
-   </defs><path fill="url(#q-felt)" d="M0 0h120v90H0z"/>
-   <path d="M0 6h114v84" stroke="#134e4d" stroke-width="12" fill="none"/><path d="M0 11h108v79" stroke="#68b8a5" stroke-width="2" fill="none"/>
-   <circle cx="109" cy="11" r="9" fill="#103636"/>
-   <path d="M-4 89 33 65" stroke="#f5d19a" stroke-width="5"/><path d="M30 67l3-2" stroke="#fff9e9" stroke-width="5"/>
-   <path d="M46 57 105 14" stroke="#d8f5e8" stroke-dasharray="3 3" stroke-width="1.6"/>
-   ${ball(28,30,11,'#3179c4',2)}${ball(46,56,12,'#fffcf5','')}${ball(79,33,13,'#e65d35',3)}${ball(90,68,12,'#ffc64f',1)}`;
- }else if(id==='minesweeper'){
-  art='<path fill="#e4f2f0" d="M0 0h120v90H0z"/>';
-  const rows=[' 1??',' 1F?',' 12?'];
-  rows.forEach((row,y)=>Array.from(row).forEach((c,x)=>{
-   const fill=c==='?'?'#85c4b9':c==='F'?'#ffe5bc':'#f5fbfa';
-   art+=`<g transform="translate(${x*30+15} ${y*30+15})"><rect x="-13.6" y="-13.6" width="27.2" height="27.2" rx="4" fill="${fill}"/>
-   ${c==='?'?'<path d="M-11 10h22" stroke="#67aa9f" stroke-width="3" stroke-linecap="round"/>':c==='F'?'<path d="M-5-9V9M-10 9H1" stroke="#1b5459" stroke-linecap="round" stroke-width="2.5"/><path d="M-4-10 10-4-4 2Z" fill="#d85831"/>':`<text font-size="18" font-family="Arial,sans-serif" font-weight="700" fill="${c==='2'?'#2a885c':'#2a6889'}" text-anchor="middle" y="6">${c}</text>`}</g>`;
-  }));
- }else{
-  const piece=(x,y,c,label)=>`<g transform="translate(${x} ${y})"><circle cy="2" r="16" fill="#855723" opacity=".5"/>
-   <circle r="16" fill="${label?'#fff3cf':c}" stroke="${c}" stroke-width="1.3"/><circle r="13.3" fill="none" stroke="${label?c:'#83b5a5'}" stroke-width="1.1"/>
-   <text y="7" font-weight="bold" font-size="21" font-family="var(--serif)" fill="${c}" text-anchor="middle">${label}</text></g>`;
-  art=`<path d="M0 0h120v90H0z" fill="#f9e7bf"/><path d="M20 0v90M60 0v90M100 0v90M0 25h120M0 65h120M35 0l85 85M0 85 85 0" fill="none" stroke="#bb945a" stroke-width="1.2"/>
-    ${piece(20,25,'#225a59','')}${piece(60,25,'#265352','將')}${piece(100,65,'#b5482c','車')}`;
- }
- return `<svg class="q-thumb" aria-hidden="true" viewBox="0 0 120 90">${art}</svg>`;
-}
-function miniShelf(games,mark){
- return `<section class="q-minis" aria-label="${t('课间小游戏','Mini-games')}">
-  ${games.map(g=>`<a href="#games/${g.id}">${miniCover(g.id)}<span><strong>${g.title}${mark('arrow',17,'q-ahead')}</strong><small>${g.hint}</small></span></a>`).join('')}
- </section>`;
-}
-function miniPage(games,index,mark){
- return `<article class="wrap q-mini-page">
-  <div class="q-switch">
-    <a class="q-return" href="#games">${mark('back')}${menuItems().games}</a>
-    <div class="q-choices">${games.map((g,i)=>i===index?`<h1 aria-current="page">${g.title}</h1>`:`<a href="#games/${g.id}">${g.title}</a>`).join('')}</div>
-  </div>
-  <div class="q-stage" data-mini="${games[index].id}" data-pos="${index}"></div>
- </article>`;
-}
-
-const campusURL='./campus.html';
+const campusURL='./campus.html?v=campus28';
 function campusGame(mode){
  if(mode==='classic')mode='story'; // Keep older bookmarks working.
  const game=t('放学后的附中','After School at QHFZ');
@@ -4016,18 +3970,52 @@ function campusGame(mode){
   back:'<path d="M20 12H4m6-6-6 6 6 6"/>'
  };
  const mark=(key,n=18,cls='')=>`<svg aria-hidden="true" class="${cls}" width="${n}" height="${n}" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${n>25?1.5:1.8}" fill="none">${marks[key]}</svg>`;
- const games=miniGames(),index=games.findIndex(g=>g.id===mode);
- if(index>=0)return miniPage(games,index,mark);
- const scenes=[
-  ['story',t('借我一分钟','One Minute on Air'),t('编排放学电台的最后一分钟','Plan the final minute on air')],
-  ['pool',t('物理实验室','Physics lab'),t('和苗老师打一局台球','Play pool with Teacher Miao')],
-  ['clubs',t('校园游园会','School fair'),t('挑一款课间小游戏','Pick a mini-game')]
+ const groups=[
+ [t('校园故事','Campus stories'),[
+ ['story','借我一分钟','One Minute on Air','编排放学电台的最后一分钟','Plan the final broadcast'],
+ ['escape','逃学行动','School escape','三关潜行，夺回放学铃','Sneak through three stages'],
+ ['disc','飞盘手与雪球','Frisbee & Snowball','结识操场上的新搭档','Meet a new partner']
+ ]],
+ [t('运动与对战','Sports & duels'),[
+ ['fight','放学擂台','After-school arena','单人、同机双人或联机 2v2','Solo, local or online 2v2'],
+ ['chen','东廊追逐','Corridor chase','躲开年级主任，坚持 30 秒','Dodge pursuit for 30 seconds'],
+ ['pool','中式八球','Chinese eight-ball','和苗老师打一局台球','Play against Teacher Miao'],
+ ['sport','压哨投篮','Buzzer beater','在终场哨前出手','Shoot before the buzzer'],
+ ['ping','乒乓对拉','Table tennis','看准落点，挥拍回球','Time your return'],
+ ['road','抢回下课铃','Reclaim the bell','挑战校园广播站','Take on the radio station']
+ ]],
+ [t('实验室与工坊','Labs & workshops'),[
+ ['trick','风道台球桌','Trick shots','正面碰撞、反弹借库与动量接力','Collisions, banks and relays'],
+ ['chem','元素锁与分瓶','Element lock','找出磁贴，完成校准','Find tiles and calibrate'],
+ ['garden','温室种植','Greenhouse','在生物实验室培育植物','Grow plants in the lab'],
+ ['defense','温室防守','Greenhouse defense','收集阳光，守住三条风道','Protect three lanes'],
+ ['art','叶脉拼图','Leaf puzzle','转动碎片，接通叶脉','Reconnect the veins'],
+ ['books','书签配对','Bookmark pairs','翻开书签，寻找相同图案','Match the hidden pairs']
+ ]],
+ [t('花实楼棋社','Chess club'),[
+ ['chess','国际象棋','Chess','在 301 教室对弈','Play in room 301'],
+ ['xiangqi','中国象棋','Xiangqi','楚河汉界，排兵布阵','Command your pieces'],
+ ['reveal','棋社揭棋','Club reveal chess','走出暗子，揭晓身份','Move to reveal pieces','jieqi'],
+ ['five','窗边五子棋','Five in a row','抢先连成五子','Connect five stones']
+ ]],
+ [t('游园会与街机','Arcade & fair'),[
+ ['roof','屋脊邮差','Rooftop courier','横版跳跃','Platform jumping'],
+ ['bricks','看台打砖块','Breakout','控制反弹角度，清空砖块','Bounce and clear bricks'],
+ ['bytes','像素落块','Pixel blocks','旋转拼接，消除整行','Rotate and clear lines'],
+ ['wings','纸翼穿行','Paper wings','掌握节奏，穿过空隙','Fly through the gaps'],
+ ['cable','贪吃线路','Circuit snake','转向收集，避开自身','Collect and avoid your tail'],
+ ['fuses','电路扫雷','Circuit mines','根据数字排查电路','Trace clues on the circuit'],
+ ['shelf','书箱归位','Book crates','把书箱推到指定位置','Push crates into place'],
+ ['bugs','花圃捉虫','Garden bugs','眼疾手快，守护花圃','Catch bugs in the garden'],
+ ['clubs','校园游园会','School fair','查看十项挑战与集章进度','View all ten challenges and stamps']
+ ]]
  ];
+ const scenes=groups.flatMap(([,rows])=>rows);
  const spot=scenes.find(r=>r[0]===mode);
- const dest=campusURL+(spot?'#'+spot[0]:'');
+ const dest=campusURL+(spot?'#'+(spot[5]||spot[0]):'');
  const external=`<a class="q-pop" target="_blank" rel="noopener noreferrer" href="${dest}">${t('新窗口打开','Open in new tab')}${mark('ext',17)}</a>`;
  if(mode==='qhfz'||spot){
-  const title=spot?spot[1]:game;
+  const title=spot?t(spot[1],spot[2]):game;
   return `<section class="q-player" aria-label="${title}">
     <div class="q-bar"><a href="#games">${mark('back')}${menuItems().games}</a>
     <strong>${title}</strong>${external}
@@ -4053,7 +4041,7 @@ function campusGame(mode){
   </g></svg>`);
  return `<article class="wrap q-campus">
   <h1>${menuItems().games}</h1>${en?'':'<div class="aside45">'+fun45.games+'</div>'}
-  ${miniShelf(games,mark)}
+
   <section class="q-cover" aria-labelledby="q-name">
    <img src="qhfz-campus.webp" alt="" width="1672" height="941" fetchpriority="high">
    <img src="data:image/svg+xml;charset=utf-8,${signs}" alt="" width="1672" height="941">
@@ -4069,21 +4057,14 @@ function campusGame(mode){
    <div class="q-tap">${t('点地点自动寻路，拖动地面行走。','Tap a destination or drag to walk.')}</div>
    ${external}
   </div>
-  <section class="q-games" aria-label="${t('直达游戏场景','Jump to a scene')}">
-    ${scenes.map(([k,title,desc])=>`<a href="#games/${k}">${mark(k,36,'q-mark')}<div><strong>${title}${mark('arrow',16,'q-ahead')}</strong><small>${desc}</small></div></a>`).join('')}
-  </section>
+  ${groups.map(([heading,rows])=>`<section class="q-group"><h2>${heading}</h2>
+  <div class="q-games">${rows.map(([k,zh,eng,desc,hint])=>`<a href="#games/${k}"><span class="q-number">${String(1+scenes.findIndex(r=>r[0]===k)).padStart(2,'0')}</span><div><strong>${t(zh,eng)}${mark('arrow',16,'q-ahead')}</strong><small>${t(desc,hint)}</small></div></a>`).join('')}</div></section>`).join('')}
   <details class="q-save"><summary>${t('如何继续之前的存档？','How do I resume a saved game?')}</summary>
    <p>${t('在同一浏览器中，本站内嵌游戏与新窗口共用存档。想接着玩旧网址或其他设备上的进度，请先在原游戏的「放学手记」里选「导出漫游存档」，再到这里选「导入漫游存档」。导入会覆盖当前进度，请先备份。','The game and its new tab share saves in the same browser on this site. To transfer progress from an older address or another device, open the journal (放学手记) there and select 导出漫游存档. Back up your current progress here before replacing it with 导入漫游存档.')}</p>
   </details>
  </article>`
 }
 function mountCampus(){
- const stage=main.querySelector('.q-stage');
- if(stage){
-  homeCleanup.push(mountHomeGames(stage,Number(stage.dataset.pos)));
-  document.title=main.querySelector('.q-choices h1').textContent+' · '+menuItems().games+' · Cheng Miao';
-  return;
- }
  const player=main.querySelector('.q-player');
  if(!player)return;
  const frame=player.querySelector('iframe'),loading=player.querySelector('.q-loading'),btn=player.querySelector('#q-full'),link=player.querySelector('.q-pop');
