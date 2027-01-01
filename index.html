@@ -2045,6 +2045,31 @@ License: SIL-1.1
 .artbox[data-kind="probability"],.artbox[data-kind="complex-analysis"]{background:linear-gradient(140deg,#fbf5ee,#f9efe4)}
 .artbox[data-kind="group-theory"]{background:linear-gradient(140deg,#f4f3fb,#eeedf8)}
 </style>
+<style>.re-dialog{color:var(--ink);background:var(--paper,#fff);width:min(1160px,96vw);max-width:96vw;max-height:94dvh;margin:auto;padding:0;border:1px solid var(--rule);border-radius:16px;box-shadow:0 18px 80px #0003;font-size:16px;line-height:1.65}
+.re-dialog[open]{display:flex;flex-direction:column}
+.re-dialog::backdrop{background:#09282880}
+.re-dialog header,.re-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;padding:.85rem 1.2rem;border-bottom:1px solid var(--rule);position:static}
+.re-dialog header{justify-content:space-between;font-size:1.15rem}
+.re-scroll{display:grid;grid-template-columns:1fr 1fr;overflow:auto}
+.re-col{min-width:0;overflow:auto;padding:1.2rem;max-height:64dvh}
+.re-col+.re-col{border-left:1px solid var(--rule)}
+.re-dialog select,.re-dialog input,.re-dialog textarea{display:block;width:100%;border:1px solid var(--rule);color:inherit;background:transparent;border-radius:7px;margin:.35rem 0 .8rem;font:inherit;font-size:16px;padding:.55rem;box-sizing:border-box}
+.re-dialog textarea{height:32dvh;resize:vertical;line-height:1.8}
+.re-dialog button,.study-tools .re-open{font:inherit;border:1px solid var(--rule);border-radius:7px;padding:.42rem .82rem;color:var(--teal);cursor:pointer}
+.re-dialog [data-post],.re-dialog button[type=submit]{background:#146765;color:white}
+.re-dialog button:disabled{opacity:.5}
+.re-actions{border-top:1px solid var(--rule);font-size:.94rem}
+.re-actions span{flex:1;font-size:.85rem;color:var(--sub);overflow-wrap:anywhere}
+.re-dialog form{padding:1rem;overflow:auto;border-top:1px solid var(--rule)}
+.re-dialog:has(form:not([hidden])) .re-scroll{display:none}
+.re-dialog:has(form:not([hidden])) .re-actions button{display:none}
+.re-copy{overflow-wrap:anywhere;white-space:pre-line;line-height:1.88}
+.re-copy p{margin:.8em 0}
+.re-copy img{max-width:100%;height:auto}
+.re-copy .gp-equation{overflow:auto}
+.re-heading{font-weight:600;font-size:1.25rem}
+@media(max-width:720px){.re-scroll{display:block}.re-col{max-height:none;overflow:visible;padding:.8rem}.re-actions{padding:.65rem}.re-actions span:not(:empty){flex-basis:100%}.re-actions button{flex:auto}.re-dialog textarea{height:30dvh}.re-col+.re-col{border-top:1px solid var(--rule)}}
+</style>
 </head>
 <body>
  <header id="header"></header>
@@ -2991,7 +3016,7 @@ const gpReader=(()=>{
   const follow=()=>groups.filter(active).forEach(c=>state.open.add(c));
   follow();
   const kind=k=>k==='例题'?t('例题','Examples'):t('知识点','Concepts');
-  const leaf=n=>`<a class="gp-link" href="#${d.chapterRoute||route}/${n.code}" aria-label="${txt(kind(n.kind)+' '+n.index+' '+n.title)}" ${item.code===n.code?'aria-current="location"':''}><span>${txt(n.index)}</span><span>${txt(n.title)}</span></a>`;
+  const leaf=n=>{const href='#'+(d.chapterRoute||route)+'/'+n.code; n={...n,title:readingEditor.name(href,n.title)};return `<a class="gp-link"  href="#${d.chapterRoute||route}/${n.code}" aria-label="${txt(kind(n.kind)+' '+n.index+' '+n.title)}" ${item.code===n.code?'aria-current="location"':''}><span>${txt(n.index)}</span><span>${txt(n.title)}</span></a>`};
   const entries=nodes=>route==='math/calculus'||route.startsWith('general/modern/')?nodes.map(leaf).join(''):['知识点','例题'].flatMap(k=>nodes.filter(n=>n.kind===k)).map(leaf).join('');
   const row=(n,depth=0)=>{
    const on=state.open.has(n.code);
@@ -3058,7 +3083,7 @@ const gpReader=(()=>{
   const chooser=root.querySelector('.q-jump select');
   if(chooser)chooser.onchange=()=>{location.hash='#'+section+'/'+chooser.value};
   try{
-   const [d]=await Promise.all([data(route),asset(true),asset(false)]);
+   const [d]=await Promise.all([data(route),asset(true),asset(false),readingEditor.ready]);
    if(!root.isConnected)return;
    const ed=route==='core/electrodynamics';
    const chapter=ed&&d.tree.find(c=>c.code===code);
@@ -6065,6 +6090,190 @@ const virtualLab=(()=>{
  return {html,mount,stop,has:id=>items.some(r=>r.id===id)};
 })();
 
+const readingEditor=(()=>{
+ const file='reading-edits.json',endpoint='https://api.github.com/repos/miaoc97/miaoc97.github.io/contents/'+file;
+ const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
+ let db={},ok=false,session='',dialog,version=0;
+ const limit=ms=>typeof AbortSignal.timeout==='function'?AbortSignal.timeout(ms):undefined;
+ const ready=fetch('./'+file,{cache:'no-store',signal:limit(9000)}).then(r=>r.ok?r.json():Promise.reject()).then(x=>{db=x;ok=true}).catch(()=>{});
+ const key=id=>'miao:reading:1:'+id;
+ const current=id=>db[id]?.[0];
+ const name=(id,t)=>current(id)?.title||t;
+ const logout=()=>{session='';version++;dialog?.close()};
+ let assets;
+ function mathReady(){
+  if(window.gpMath)return Promise.resolve();
+  if(!assets)assets=new Promise((yes,no)=>{
+   const l=el('link'),s=el('script');l.rel='stylesheet';l.href='gp-katex.css';s.src='gp-katex.js';s.onload=yes;s.onerror=()=>{assets=null;no(Error('公式组件未加载，请刷新页面。'))};document.head.append(l,s)
+  });
+  return assets;
+ }
+ function typeset(root){
+  for(const n of root.querySelectorAll('.gp-tex')){
+   const block=n.parentElement.classList.contains('gp-flow');
+   n.innerHTML=window.gpMath(n.textContent,block);
+   if(n.querySelector('.gp-math-error'))throw Error('请检查公式：'+n.textContent.slice(0,80));
+   n.className=block?'gp-block':'gp-inline'
+  }
+ }
+ function codec(body,school){
+  const parts=new Map();
+  function token(node,label){
+   const k='⟦'+label+(parts.size+1)+'⟧';parts.set(k,school?node:node.cloneNode(true));return k
+  }
+  function encode(n){
+   if(n.nodeType===3)return n.data.replace(/\$/g,'\\$');
+   if(n.nodeType!==1)return '';
+   if(n.matches('.gp-tex'))return '$'+n.textContent+'$';
+   if(n.matches('.gp-equation')&&n.querySelectorAll('.gp-tex').length===1)return token(n,'公式')+'$$'+n.querySelector('.gp-tex').textContent+'$$';
+   if(n.matches('br'))return '\n';
+   if(n.matches('p,h2,h3,h4,li,blockquote,div.formula')&&!n.querySelector('img,table,svg')){
+    const txt=Array.from(n.childNodes,encode).join('');
+    return n.matches('p')&&!n.id&&!n.className?txt:token(n,'段落')+txt
+   }
+   return token(n,n.matches('a.gp-ref')?'引用':n.matches('figure,.gp-figures')?'插图':'原块')
+  }
+  const source=school?token(body,'原图文'):Array.from(body.childNodes,encode).filter(t=>t.trim()).join('\n\n');
+  function render(str,live=false){
+   const out=el('div');out.className='gp-body re-copy';
+   const used=new Set();
+   for(const text of str.trim().split(/\n\s*\n/)){
+    let line=el('p'),eq=null;
+    const flush=()=>{if(line.textContent.trim()||line.children.length)out.append(line);line=el('p')};
+    for(const m of text.matchAll(/⟦[^⟧]*⟧|\\\$|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|[^⟦$\\]+|[\s\S]/gu)){
+     const a=m[0];
+     if(eq&&!a.startsWith('$$'))throw Error('请把编号紧挨着对应的行间公式。');
+     if(a.startsWith('⟦')){
+      const orig=parts.get(a);
+      if(!orig||used.has(a))throw Error('未知或重复的原文标记 '+a);
+      used.add(a);
+      if(a.startsWith('⟦公式'))eq=orig;
+      else if(a.startsWith('⟦段落')){flush();line=orig.cloneNode(false)}
+      else if(a.startsWith('⟦原图文')){flush();if(live)out.append(orig);else{const preview=orig.cloneNode(true);preview.querySelectorAll('button').forEach(b=>b.disabled=true);if(!preview.querySelector('img'))preview.textContent='原图文保留在此处';out.append(preview)}}
+      else if(orig.matches('a,span,b,em,i,strong,sup,sub,code,small'))line.append(orig.cloneNode(true));
+      else{flush();out.append(orig.cloneNode(true))}
+     }else if(a.startsWith('$')){
+      if(a.length===1)throw Error('公式缺少配对的 $。');
+      const big=a.startsWith('$$'),math=el('span',big?a.slice(2,-2):a.slice(1,-1));math.className='gp-tex';
+      if(big){
+       flush();const block=eq?eq.cloneNode(true):el('div');block.className='gp-equation';
+       if(eq)block.querySelector('.gp-tex').replaceWith(math);
+       else{const flow=el('div');flow.className='gp-flow';flow.append(math);block.append(flow)}
+       eq=null;out.append(block)
+      }else line.append(math)
+     }else line.append(a==='\\$'?'$':a)
+    }
+    if(eq)throw Error('缺少编号公式。');flush()
+   }
+   for(const k of parts.keys())if(k.startsWith('⟦公式')&&!used.has(k))throw Error('请保留公式编号 '+k+'，以便引用跳转。');
+   return out
+  }
+  return {source,render}
+ }
+ async function api(token,params,sha){
+  const r=await fetch(sha?endpoint.split('/contents/')[0]+'/git/blobs/'+sha:endpoint+(params?'':'?ref=main'),{method:params?'PUT':'GET',headers:{Authorization:'Bearer '+token,Accept:params?'application/vnd.github+json':'application/vnd.github.object+json','Content-Type':'application/json'},body:params?JSON.stringify(params):undefined,credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:limit(30000)});
+  if(!r.ok)throw Error([409,422].includes(r.status)?'版本有变化，请刷新后核对草稿。':r.status===401||r.status===403?'请检查令牌和仓库 Contents 读写权限。':'GitHub 请求失败（'+r.status+'）');
+  return r.json()
+ }
+ async function publish(id,entry,token,v){
+  const meta=await api(token);
+  if(!meta.content&&/^[a-f0-9]{40}$/.test(meta.sha))meta.content=(await api(token,null,meta.sha)).content;
+  if(!meta.sha||!meta.content)throw Error('暂时无法核对线上版本，请稍后重试。');
+  const fresh=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(meta.content),x=>x.charCodeAt(0))));
+  if((fresh[id]?.[0]?.stamp||'')!==(current(id)?.stamp||''))throw Error('线上已修改此条，请保留草稿，刷新核对后再发布。');
+  const latest={...entry,stamp:new Date().toISOString()};
+  fresh[id]=[latest,...(fresh[id]||[]).slice(0,4)];
+  let raw='';const bytes=new TextEncoder().encode(JSON.stringify(fresh));
+  for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));
+  if(v!==version||!dialog?.open)return;
+  await api(token,{message:'在线修订 '+id,branch:'main',sha:meta.sha,content:btoa(raw)});
+  if(v!==version)return;
+  session=token;db=fresh;localStorage.removeItem(key(id));dialog.close();
+  alert('已提交到 GitHub。网页部署完成后刷新即可查看。')
+ }
+ function edit(id,base,codec){
+  if(!ok){alert('未能读取线上修订，请刷新重试。');return}
+  const v=version,win=dialog=el('dialog');win.className='re-dialog';
+  win.innerHTML='<header><strong>编辑当前条目</strong><button data-close>关闭</button></header><div class="re-scroll"><div class="re-col"><label>版本<select></select></label><label>标题<input maxlength="240"></label><label>正文<textarea spellcheck="false"></textarea></label><small>空行分段，$…$ 行内公式，$$…$$ 行间公式。⟦…⟧ 代表原稿中的内容，删除原图文标记可替换扫描页。请保留公式编号。</small></div><div class="re-col"><strong>实时预览</strong><div class="re-preview"></div></div></div><div class="re-actions"><span role="status"></span><button data-save>保存草稿</button><button data-post>发布到 GitHub</button></div><form hidden><p>只发布当前标题和正文，所有访客可见。令牌仅在本次站主会话内使用。</p><label>GitHub 令牌 · 本仓库 Contents 读写权限<input type="password" autocomplete="off" placeholder="粘贴 GitHub 令牌"></label><button type="button">取消</button> <button type="submit">确认公开发布</button></form>';
+  const q=s=>win.querySelector(s),title=q('input'),body=q('textarea'),msg=q('[role=status]'),sel=q('select'),preview=q('.re-preview'),form=q('form'),pass=q('[type=password]');
+  let dirty=false,timer,posting=false,draft;
+  try{draft=JSON.parse(localStorage.getItem(key(id)))}catch{}
+  const history=[...(draft?[['本机草稿',draft]]:[]),...(db[id]||[]).map((r,i)=>[(i?'历史版本':'当前发布')+' · '+new Date(r.stamp).toLocaleString(),r]),['初始原稿',base]];
+  history.forEach(([label],i)=>sel.add(new Option(label,i)));
+  let selected=0;
+  function values(){return {title:title.value.trim(),body:body.value.trim()}}
+  function paint(){
+   const data=values();preview.replaceChildren();
+   if(!data.title||!data.body)throw Error('请填写标题和正文。');
+   const header=plain.render(data.title),copy=codec.render(data.body);
+   header.classList.add('re-heading');preview.append(header,copy);typeset(preview);
+   return data
+  }
+  function refresh(){try{paint();msg.textContent=dirty?'尚未保存':''}catch(e){msg.textContent=e.message}}
+  function load(i){selected=i;const r=history[i][1];title.value=r.title;body.value=r.body;dirty=false;refresh();if(r===draft)msg.textContent=draft.parent!==(current(id)?.stamp||'')?'线上已有更新，请切换版本核对。':'已载入本机草稿'}
+  function save(){try{localStorage.setItem(key(id),JSON.stringify({...values(),parent:current(id)?.stamp||''}));dirty=false;draft=JSON.parse(localStorage.getItem(key(id)));if(history[0][0]!=='本机草稿'){history.unshift(['本机草稿',draft]);sel.replaceChildren(...history.map(([label],i)=>new Option(label,i)))}else history[0][1]=draft;sel.value='0';selected=0;msg.textContent='草稿已保存到本机';return true}catch{msg.textContent='保存失败，请检查浏览器存储空间。';return false}}
+  sel.onchange=()=>{if(dirty&&!confirm('放弃尚未保存的修改？')){sel.value=selected;return}load(+sel.value)};
+  title.oninput=body.oninput=()=>{dirty=true;clearTimeout(timer);timer=setTimeout(refresh,200)};
+  win.oncancel=e=>{e.preventDefault();q('[data-close]').click()};
+  q('[data-close]').onclick=()=>{if(!posting&&(!dirty||confirm('放弃尚未保存的修改？')))win.close()};
+  win.onclose=()=>{clearTimeout(timer);pass.value='';win.remove();if(dialog===win)dialog=null};
+  q('[data-save]').onclick=()=>{clearTimeout(timer);save()};
+  q('[data-post]').onclick=()=>{
+   clearTimeout(timer);
+   try{paint()}catch(e){msg.textContent=e.message;return}
+   if(draft&&selected===0&&draft.parent!==(current(id)?.stamp||'')&&!confirm('草稿基于旧版本，确认用它替换当前发布内容？'))return;
+   if(!save())return;
+   form.hidden=false;pass.placeholder=session?'留空沿用本次令牌':'粘贴 GitHub 令牌';pass.required=!session;pass.focus()
+  };
+  q('form button').onclick=()=>{form.hidden=true;pass.value=''};
+  form.onsubmit=async e=>{
+   e.preventDefault();if(posting)return;
+   const token=pass.value.trim()||session;pass.value='';if(!token)return;
+   posting=true;win.querySelectorAll('button,select,input,textarea').forEach(b=>b.disabled=true);
+   try{const entry=paint();if(!save())return;msg.textContent='正在核对并提交…';await publish(id,entry,token,v)}
+   catch(e){msg.textContent=e.message+' 草稿已保留。';form.hidden=true}
+   finally{posting=false;win.querySelectorAll('button,select,input,textarea').forEach(b=>b.disabled=false)}
+  };
+  win.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();if(!posting)save()}};
+  document.body.append(win);win.showModal();load(0);body.focus()
+ }
+ function attach(h,id){
+  const body=h.parentNode.querySelector('.gp-body,.m-body>.m-entry,.topic');
+  if(!body)return;
+  const school=body.matches('.m-entry'),gp=body.matches('.gp-body');
+  const c=codec(body,school),base={title:gp?h.lastChild.textContent.trim():h.textContent.trim(),body:c.source};
+  function update(){
+   if(!h.isConnected)return;
+   for(const a of document.querySelectorAll('.hs-point[href]')){
+    const n=a.querySelector('.hs-point-text');if(n&&current(a.hash))n.textContent=current(a.hash).title
+   }
+   const r=current(id);if(!r)return;
+   const draw=()=>{
+    if(!h.isConnected)return;
+    try{
+     const out=c.render(r.body),heading=plain.render(r.title);
+     if(!gp)typeset(out);
+     if(gp)h.lastChild.textContent=' '+r.title;
+     else{typeset(heading);h.replaceChildren(...heading.firstChild.childNodes)}
+     if(school){
+      const parent=body.parentElement;
+      parent.append(out);const slot=out.querySelector('.m-entry');
+      if(slot)slot.replaceWith(body);else body.hidden=true
+     }else body.replaceChildren(...out.childNodes)
+    }catch(e){console.warn('修订未能显示',id)}
+   };
+   if(gp)draw();else mathReady().then(draw).catch(()=>{})
+  }
+  if(gp)update();else ready.then(update);
+  return async()=>{
+   const v=version;
+   try{await Promise.all([ready,mathReady()]);if(!dialog&&h.isConnected&&v===version)edit(id,base,c)}catch(e){alert(e.message)}
+  }
+ }
+ const plain=codec(el('div'),false);
+ return {attach,ready,name,logout}
+})();
+
 const study=(()=>{
  const endpoint='https://zufwebuufnufmmdcixyu.supabase.co';
  let code='',key='',done={},items=[],busy=false,epoch=0,msg='',pageNo=0,focusKey='';
@@ -6093,7 +6302,7 @@ const study=(()=>{
   return bulk?result:result.items;
  }
  function leave(reason=''){
-  epoch++;undo=null;code='';done={};busy=false;msg=reason;items=[];pageNo=0;focusKey='';
+  readingEditor.logout();epoch++;undo=null;code='';done={};busy=false;msg=reason;items=[];pageNo=0;focusKey='';
   for(const k of Object.keys(f))f[k]='';
   document.querySelectorAll('.study-tools').forEach(n=>n.remove());
   document.querySelectorAll('.study-checked').forEach(n=>n.classList.remove('study-checked'));
@@ -6131,12 +6340,14 @@ const study=(()=>{
   const b=btn('',()=>sync(id),'study-toggle');b.dataset.id=id;return b;
  }
  function mark(title,id){
-  if(!title||!id||!code)return;
+  if(!title||!id)return;
+  const openEditor=readingEditor.attach(title,id);
+  if(!code)return;
   title.parentElement.querySelector('.study-tools')?.remove();
   const row=el('div','study-tools'),back=el('a','','学习进度');
   back.href='#study';
   const status=el('small','study-status');status.role='status';
-  row.append(toggle(id),back,status,btn('退出',()=>leave(),'study-exit'));
+  row.append(toggle(id),...(openEditor?[btn("编辑",openEditor,"re-open")]:[]),back,status,btn('退出',()=>leave(),'study-exit'));
   const bar=el('div','learn-bulk');bar.dataset.point=id;row.append(bar);
   title.after(row);paint();
  }
@@ -6285,7 +6496,7 @@ const study=(()=>{
      const catalog=await request('./study-map.json?v=edb97b34cb07',{mode:'same-origin'});
      if(token!==epoch)return;
      if(!Array.isArray(catalog)||!catalog.length)throw Error();
-     code=pass;done=next;items=catalog;msg='已同步';busy=false;
+     code=pass;done=next;items=catalog;await readingEditor.ready;for(const a of items)a[4]=readingEditor.name(a[2],a[4]);msg='已同步';busy=false;
      if(active())mount();else leave();
     }catch(e){
      if(token!==epoch)return;
