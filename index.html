@@ -2386,6 +2386,13 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .journal30 .toggle30{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;line-height:1.5;padding:6px 0}
 .journal30 .toggle30 span:last-child{font-size:14px;font-weight:500;flex:none}
 .journal30 article{border-block:1px solid var(--rule);padding:12px 0;margin:10px 0}
+.journal30 article .grade31{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:5px;margin-bottom:10px;color:var(--teal)}
+.journal30 article .grade31 label{gap:12px;padding:0;font-weight:600}
+.journal30 article .grade31 select{width:auto;max-width:none;padding:6px 10px;color:var(--ink);font-size:16px}
+.journal30 article .grade31[data-level="1"] select{color:#198764}
+.journal30 article .grade31[data-level="2"] select{color:#ac7418}
+.journal30 article .grade31[data-level="3"] select{color:#c95546}
+.journal30 article .grade31[data-level="4"] select{color:#9172be}
 .journal30 article iframe{display:block;border:0;width:100%;height:1px}
 .sheet51 section a{color:var(--teal);font-weight:600}
 .find27.sheet51 button.primary51{background:#146668;color:white;border-radius:8px;padding:8px 14px;margin:5px 15px;flex:none}
@@ -8425,6 +8432,18 @@ const visitor27=(()=>{
   d.addEventListener('close',clear,{once:true});
   function read(){
    clear();
+   const box=element('header'),caption=element('label',t('掌握程度','Mastery')),select=element('select'),state=element('small');
+   box.className='grade31';box.dataset.point=item.url;
+   state.setAttribute('role','status');
+   levels.forEach((v,i)=>select.add(new Option(t(v,['Not studied','Mastered','Practising','Not yet','Question'][i]),v)));
+   select.onchange=()=>{
+    const old=data.marks.find(row=>row[0]===item.url);
+    const meta=mapRows?.find(row=>row[2]===item.url);
+    const path=old?.[2]||(meta?[meta[0],meta[1],meta[3]].join(' · '):'');
+    grade([item.url,item.title,path],select.value===levels[0]?'':select.value);
+    if(tab===5&&dialog.open)mapView()
+   };
+   caption.append(select);box.append(caption,state);card.append(box);paintGrade();
    const frame=element('iframe'),message=element('p','正在加载正文…');
    frame.title=item.title;frame.style.visibility='hidden';
    function fail(){clear();card.append(element('p','暂时无法载入正文。'),button('重新加载',read))}
@@ -8755,7 +8774,7 @@ const visitor27=(()=>{
  more()
  }
  function paintGrade(){
- for(const box of main.querySelectorAll('.grade31')){
+ for(const box of document.querySelectorAll('main .grade31,.journal30 article .grade31')){
  const value=data.marks.find(r=>r[0]===box.dataset.point)?.[4]||levels[0];
  for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(value===b.dataset.grade));
  box.dataset.caption=value+" ▾";box.dataset.level=levels.indexOf(value);box.querySelector('select').value=value;
