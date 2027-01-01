@@ -1682,6 +1682,39 @@ body:has(.gp-wrap dialog[open]){overflow:hidden}
 .gp-ed .gp-body{overflow-wrap:anywhere}
 .gp-ed .ed-guide{padding:.75rem 1rem;background:var(--soft);border-left:3px solid var(--teal);color:var(--deep)}
 .gp-ed .ed-guide small{color:var(--sub)}
+#study-center{margin-top:1.6rem;min-height:50vh}
+.study-controls,.study-meter,.study-tools,.study-tabs,.study-pager,.study-item{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.study-tools{font-size:.9rem;margin:.8rem 0 1.3rem;color:var(--teal)}
+.study-tools .study-exit{margin-left:auto;color:var(--sub)}
+.study-controls{justify-content:flex-end;margin-bottom:1rem}
+.study-status,.study-item small,.study-login p,.study-rate,.study-empty{color:var(--sub);font-size:.88rem;line-height:1.6}
+.study-login{max-width:28rem;margin:3rem auto;padding:1.5rem;border-radius:12px;border:1px solid var(--rule)}
+.study-login p{margin:.7rem 0}
+.study-filter{display:grid;grid-template-columns:1fr 1fr 2fr;gap:.65rem}
+.study-filter input{grid-column:span 2}
+#study-center :is(select,input){font:inherit;min-width:0;width:100%;border:1px solid var(--rule);color:var(--ink);background:var(--paper,#fff);padding:.68rem;border-radius:7px}
+#study-center button,.study-tools .study-toggle{font:inherit;font-size:.9rem;border:1px solid var(--rule);padding:.42rem .8rem;border-radius:7px;color:var(--teal);line-height:1.6}
+#study-center button[aria-pressed=true],#study-center .study-login button,.study-tools button[aria-pressed=true]{background:#146765;color:white;border-color:#146765}
+#study-center .study-login button{width:100%;margin-top:.8rem}
+.study-meter{margin:1.4rem 0}
+.study-meter progress{height:10px;flex:1;min-width:60px;accent-color:#167975}
+.study-item{justify-content:space-between;border-bottom:1px solid var(--rule);padding:.95rem 0}
+.study-item a{flex:1;min-width:0;overflow-wrap:anywhere}
+.study-item strong{display:block;font-weight:500;color:var(--deep);margin-top:.28rem}
+.study-item a:hover strong{text-decoration:underline}
+.study-list{margin-top:1rem;scroll-margin-top:7rem}
+.study-pager{justify-content:center;margin-top:1.4rem}
+#study-center button:disabled{opacity:.55}
+.gp-link.study-checked>span:last-child:after,.hs-point.study-checked>span:last-child:after{content:' ✓';color:var(--teal)}
+.foot{flex-wrap:wrap}
+@media(max-width:680px){
+.study-filter{grid-template-columns:repeat(2,minmax(0,1fr))}
+.study-filter [name=chapter],.study-filter input{grid-column:span 2}
+.study-filter [name=type]{grid-column:span 2}
+.study-tabs{gap:.4rem}
+#study-center .study-tabs button{padding:.46rem;font-size:.82rem}
+.study-tools{gap:.48rem}
+}
 .mp-book{margin-top:2.2rem;font-size:1.65rem;color:var(--deep)}
 .mp-by,.mp-read{color:var(--sub);font-size:.94rem;margin-top:.6rem}
 .mp-index h2{overflow-wrap:anywhere}
@@ -2904,6 +2937,7 @@ const gpReader=(()=>{
     pic.querySelector('img').src=pic.href;
    }
   if(item.original)area.querySelector('h1').id='topic-t'+code;
+  study.mark(area.querySelector('h1'),'#'+(route==='core/electrodynamics'?(item.ancestry[0]==='ch1'?'math/vector':route+'/'+item.ancestry[0]):route)+'/'+code);
   typeset(area);
   fit(area);
   document.title=item.title+' · '+(route==='math/appendix'?t('数学','Mathematics'):courses[route].name)+' · 苗乘';
@@ -2951,7 +2985,7 @@ const gpReader=(()=>{
    if(q){
     const words=q.split(/\s+/),results=d.all.filter(n=>words.every(w=>n.terms.includes(w)));
     tree.innerHTML=results.map(n=>`<div class="gp-match"><small>${[...n.parents,kind(n.kind)].map(txt).join(' / ')}</small>${leaf(n)}</div>`).join('')||`<p>${t('没有匹配的条目','No matching items')}</p>`;
-   }else tree.innerHTML=d.tree.map(c=>row(c)).join('');
+   }else tree.innerHTML=d.tree.map(c=>row(c)).join('');study.refreshMarks();
   }
   function all(){state.filter=input.value='';state.scroll=0}
   toggle.onclick=()=>{
@@ -5637,7 +5671,7 @@ const schoolCourse=(()=>{
    if(changed||point!==oldPoint){
     if(controller)controller.abort();
     controller=null;
-    if(point)host.replaceChildren(singlePage(page,unit));
+    if(point){host.replaceChildren(singlePage(page,unit));study.mark(host.querySelector('.hs-single h1'),point.hash)}
     else{
      host.innerHTML=page.html;
      for(const row of host.querySelectorAll('.m-entry'))row.open=true;
@@ -6009,6 +6043,168 @@ const virtualLab=(()=>{
  return {html,mount,stop,has:id=>items.some(r=>r.id===id)};
 })();
 
+const study=(()=>{
+ const endpoint='https://zufwebuufnufmmdcixyu.supabase.co';
+ let code='',key='',done={},items=[],busy=false,epoch=0,msg='',pageNo=0,focusKey='';
+ const f={group:'',subject:'',chapter:'',type:'',status:'',q:''};
+ const el=(tag,cls,value)=>{const n=document.createElement(tag);n.className=cls;if(value!==undefined)n.textContent=value;return n};
+ const btn=(name,fn,cls='')=>{const b=el('button',cls,name);b.type='button';b.onclick=fn;return b};
+ const active=()=>document.querySelector('#study-center');
+ const learned=id=>Object.hasOwn(done,id);
+ async function request(url,options={}){
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),20000);
+  try{
+   const r=await fetch(url,{...options,signal:abort.signal,redirect:'error',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+   if(!r.ok)throw Error();
+   return await r.json();
+  }finally{clearTimeout(timer)}
+ }
+ async function rpc(pass,id=null,value=null){
+  if(!key){
+   const c=(await request('./wishes.json',{mode:'same-origin'})).inbox;
+   if(c?.url!==endpoint||!/^sb_publishable_[A-Za-z0-9_-]{20,128}$/.test(c.key))throw Error();
+   key=c.key;
+  }
+  const result=await request(endpoint+'/rest/v1/rpc/study_progress',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({p_code:pass,p_point:id,p_done:value})});
+  if(result?.error==='unauthorized')throw Error('denied');
+  if(!result?.items||typeof result.items!=='object'||Array.isArray(result.items))throw Error();
+  return result.items;
+ }
+ function leave(reason=''){
+  epoch++;code='';done={};busy=false;msg=reason;items=[];pageNo=0;focusKey='';
+  for(const k of Object.keys(f))f[k]='';
+  document.querySelectorAll('.study-tools').forEach(n=>n.remove());
+  document.querySelectorAll('.study-checked').forEach(n=>n.classList.remove('study-checked'));
+  if(active())mount();
+ }
+ function paint(){
+  document.querySelectorAll('.study-toggle').forEach(b=>{
+   const yes=learned(b.dataset.id);
+   b.setAttribute('aria-pressed',String(yes));b.disabled=busy;
+   b.textContent=yes?'✓ 已学过':'标为已学';
+   b.title=yes?'点击改为未学':'点击标记为已学';
+  });
+  document.querySelectorAll('.study-status').forEach(n=>n.textContent=msg);
+  document.querySelectorAll('.hs-point,.gp-link').forEach(a=>a.classList.toggle('study-checked',learned(a.hash)));
+ }
+ async function sync(id=null){
+  if(!code||busy||document.hidden&&!id)return;
+  const token=epoch;
+  busy=true;
+  if(id){msg='正在同步…';paint()}
+  try{
+   const next=await rpc(code,id,id?!learned(id):null);
+   if(token!==epoch)return;
+   const changed=JSON.stringify(next)!==JSON.stringify(done);
+   done=next;msg='已同步';
+   if(changed&&active())list();
+  }catch(e){
+   if(token!==epoch)return;
+   if(e.message==='denied'){leave('登录已失效，请重新登录。');return}
+   msg='同步失败，请检查网络后刷新。';
+  }finally{if(token===epoch){busy=false;paint()}}
+ }
+ function toggle(id){
+  const b=btn('',()=>sync(id),'study-toggle');b.dataset.id=id;return b;
+ }
+ function mark(title,id){
+  if(!title||!id||!code)return;
+  title.parentElement.querySelector('.study-tools')?.remove();
+  const row=el('div','study-tools'),back=el('a','','学习进度');
+  back.href='#study';
+  const status=el('small','study-status');status.role='status';
+  row.append(toggle(id),back,status,btn('退出',()=>leave(),'study-exit'));
+  title.after(row);paint();
+ }
+ function options(name,placeholder,values){
+  const select=active().querySelector('[name="'+name+'"]');
+  if(!values.includes(f[name]))f[name]='';
+  select.replaceChildren(new Option(placeholder,''));
+  for(const v of values)select.add(new Option(v,v));
+  select.value=f[name];
+ }
+ function cascade(){
+  let data=items;
+  for(const [name,label,i] of [['group','全部栏目',0],['subject','全部科目',1],['chapter','全部章节',3]]){
+   options(name,label,[...new Set(data.map(r=>r[i]))]);
+   if(f[name])data=data.filter(r=>r[i]===f[name]);
+  }
+ }
+ function list(){
+  const root=active();if(!root||!root.querySelector('.study-list'))return;
+  const terms=f.q.trim().toLowerCase().split(/\s+/);
+  let rows=items.filter(r=>(!f.group||r[0]===f.group)&&(!f.subject||r[1]===f.subject)&&(!f.chapter||r[3]===f.chapter)&&(!f.type||r[5]===(f.type==='ex'))&&terms.every(t=>!t||[r[0],r[1],r[3],r[4]].join(' ').toLowerCase().includes(t)));
+  const total=rows.length,count=rows.filter(r=>learned(r[2])).length;
+  for(const b of root.querySelectorAll('[data-state]')){
+   const v=b.dataset.state;b.setAttribute('aria-pressed',String(v===f.status));
+   b.textContent=v==='yes'?'已学 '+count:v==='no'?'未学 '+(total-count):'全部 '+total;
+  }
+  const meter=root.querySelector('progress');meter.max=total||1;meter.value=count;
+  root.querySelector('.study-rate').textContent=count+' / '+total+'　'+(total?(count/total*100).toFixed(1):0)+'%';
+  if(f.status)rows=rows.filter(r=>learned(r[2])===(f.status==='yes'));
+  if(f.status==='yes')rows.sort((a,b)=>done[b[2]].localeCompare(done[a[2]]));
+  const box=root.querySelector('.study-list'),pages=Math.max(1,Math.ceil(rows.length/30));
+  pageNo=Math.max(0,Math.min(pages-1,pageNo));box.replaceChildren();
+  if(!rows.length)box.append(el('p','study-empty',total?'当前状态下没有条目。':'未找到符合条件的内容。'));
+  for(const [g,s,id,ch,title,ex] of rows.slice(pageNo*30,pageNo*30+30)){
+   const row=el('div','study-item'),a=el('a','');a.href=id;
+   a.onclick=()=>{focusKey=id};
+   const date=learned(id)?' · '+new Date(done[id]).toLocaleDateString('zh-CN'):'';
+   a.append(el('small','',[g,s,ch].filter(Boolean).join(' / ')),el('strong','',(ex?'例题 · ':'')+title+date));
+   row.append(a,toggle(id));box.append(row);
+  }
+  const pager=root.querySelector('.study-pager');
+  const turn=dir=>{pageNo+=dir;list();box.scrollIntoView({block:'start'})};
+  const prev=btn('上一页',()=>turn(-1)),next=btn('下一页',()=>turn(1));prev.disabled=!pageNo;next.disabled=pageNo>=pages-1;
+  pager.replaceChildren(prev,el('span','',(pageNo+1)+' / '+pages),next);paint();
+ }
+ function mount(){
+  const root=active();if(!root)return;
+  if(!code){
+   root.innerHTML='<form class="study-login"><h2>站主登录</h2><p>使用许愿池的站主管理码，查看并同步个人学习记录。</p><input required type="password" aria-label="站主管理码" placeholder="站主管理码" autocomplete="current-password"><button>进入学习进度</button><p class="study-status" role="status"></p></form>';
+   const form=root.querySelector('form'),input=form.querySelector('input'),notice=form.querySelector('p[role]');
+   notice.textContent=msg;
+   form.onsubmit=async e=>{
+    e.preventDefault();if(busy)return;
+    const pass=input.value.trim();input.value='';
+    if(!/^[0-9a-f]{64}$/.test(pass)){notice.textContent='请输入完整的站主管理码。';return}
+    const token=++epoch;busy=true;form.querySelector('button').disabled=true;notice.textContent='正在验证…';
+    try{
+     const next=await rpc(pass);
+     if(token!==epoch)return;
+     const catalog=await request('./study-index.json?v=1c0ba4dc7a33',{mode:'same-origin'});
+     if(token!==epoch)return;
+     if(!Array.isArray(catalog)||!catalog.length)throw Error();
+     code=pass;done=next;items=catalog;msg='已同步';busy=false;
+     if(active())mount();else leave();
+    }catch(e){
+     if(token!==epoch)return;
+     busy=false;form.querySelector('button').disabled=false;notice.textContent=e.message==='denied'?'管理码不正确或已失效。':'暂时无法连接，请稍后重试。';
+    }
+   };
+   return;
+  }
+  root.innerHTML='<div class="study-controls"><span class="study-status" role="status"></span><button type="button" data-sync>刷新</button><button type="button" data-out>退出登录</button></div><div class="study-filter"><select name="group" aria-label="栏目"></select><select name="subject" aria-label="科目"></select><select name="chapter" aria-label="章节"></select><select name="type" aria-label="类型"><option value="">全部类型</option><option value="point">知识点</option><option value="ex">例题与习题</option></select><input name="q" type="search" placeholder="搜索章节或知识点" aria-label="搜索章节或知识点"></div><div class="study-meter"><progress aria-label="学习完成度"></progress><span class="study-rate"></span></div><div class="study-tabs"><button data-state=""></button><button data-state="no"></button><button data-state="yes"></button></div><div class="study-list"></div><div class="study-pager"></div>';
+  root.querySelector('[data-sync]').onclick=()=>sync();
+  root.querySelector('[data-out]').onclick=()=>leave();
+  for(const field of root.querySelectorAll('[name]')){
+   field.value=f[field.name];
+   field.oninput=()=>{f[field.name]=field.value;pageNo=0;focusKey='';
+    if(field.name==='group')f.subject=f.chapter='';
+    if(field.name==='subject')f.chapter='';
+    if(field.tagName==='SELECT')cascade();list()};
+  }
+  for(const b of root.querySelectorAll('[data-state]'))b.onclick=()=>{f.status=b.dataset.state;pageNo=0;focusKey='';list()};
+  cascade();list();
+  if(focusKey)requestAnimationFrame(()=>{const a=[...root.querySelectorAll('.study-item a')].find(a=>a.hash===focusKey);a?.scrollIntoView({block:'center'})});
+ }
+ window.addEventListener('pagehide',()=>leave());
+ window.addEventListener('focus',()=>{if(code)sync()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+ setInterval(()=>{if(code&&!document.hidden)sync()},30000);
+ return {mount,mark,refreshMarks:()=>{if(code)paint()}};
+})();
+
 function render(mode='route'){
  readingBack.update();
  stopHomePreviews();
@@ -6054,11 +6250,11 @@ function render(mode='route'){
  if(gr){rememberGr();grPrevious=gr.id}
  else if(!archive){grPrevious='';grFilter='';grExpanded=[]}
  const catalogs={teaching:schoolSubjects,chemistry:chemistrySubjects,general:generalSubjects,core:coreSubjects,research:highEnergy,frontier:frontierSubjects,math:mathSubjects};
- const routes={home,school:schoolHome,papers,notes:()=>note(id),lab:()=>virtualLab.html(id),games:()=>campusGame(id),blog,wishes};
+ const routes={study:()=>page('学习进度','<div id="study-center"></div>','wide'),home,school:schoolHome,papers,notes:()=>note(id),lab:()=>virtualLab.html(id),games:()=>campusGame(id),blog,wishes};
  const catalog=Object.hasOwn(catalogs,key)?catalogs[key]():null;
  const name=catalog||Object.hasOwn(routes,key)?key:'home';
  document.documentElement.lang=en?'en':'zh-CN';
- const titles={...menuItems(),papers:t('论文与手稿','Papers and manuscripts')};
+ const titles={...menuItems(),study:'学习进度',papers:t('论文与手稿','Papers and manuscripts')};
  const title=schoolLesson?schoolLesson.title+' · '+catalog[id].title+' · '+titles[key]:gr?grTitle(gr)+' · '+t('时空与几何','Spacetime and Geometry'):name==='notes' && Object.hasOwn(reading(),id)?reading()[id].title:
    catalog && Object.hasOwn(catalog,id)?catalog[id].title+' · '+titles[name]:titles[name];
  document.title=(name==='home'?'':title+' · ')+'苗乘 · Cheng Miao';
@@ -6084,6 +6280,10 @@ function render(mode='route'){
  document.getElementById('language').onclick=()=>{en=!en;try{localStorage.setItem('miao-lang',en?'en':'zh')}catch{}render('language')};
  if(gr)loadGr(gr,archive?ref:at);
  else if(archive)bindCarroll();
+ const entry=document.createElement('a');entry.href='#study';entry.textContent=t('学习进度','Study progress');
+ document.querySelector('footer .foot').append(entry);
+ if(name==='study')study.mount();
+ if(key==='general'&&id==='optics')study.mark(main.querySelector('h1'),'#general/optics');
  if(name==='wishes')mountPool(document.getElementById('main'),en);
  if(name==='home'){
   mountContact();
