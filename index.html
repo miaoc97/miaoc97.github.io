@@ -2293,9 +2293,7 @@ main .title33 .grade31{display:flex;align-items:center;gap:5px;flex:none;margin:
 main .grade31 button{--shade:#197355;display:inline-flex;align-items:center;justify-content:center;color:var(--body);border:1px solid var(--rule);background:transparent;border-radius:8px;padding:5px 8px;gap:5px;min-height:34px;font:inherit;cursor:pointer;white-space:nowrap}
 main .grade31 button[data-grade="未学习"],main .grade31[data-level="0"]{--shade:#687e80}
 main .grade31[data-level="1"]{--shade:#197355}
-main .grade31 button[data-grade="不熟练"],main .grade31[data-level="2"]{--shade:#976100}
-main .grade31 button[data-grade="未掌握"],main .grade31[data-level="3"]{--shade:#b54738}
-main .grade31 button[data-grade="有疑问"],main .grade31[data-level="4"]{--shade:#6856a3}
+main .grade31 button[data-grade="尚存疑"],main .grade31[data-level="2"]{--shade:#976100}
 main .grade31 button:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--shade)}
 main .grade31 button:hover{border-color:var(--shade)}
 main .grade31 button[aria-pressed=true]{color:white;background:var(--shade);border-color:var(--shade)}
@@ -8439,7 +8437,7 @@ const visitor27=(()=>{
    const box=element('header'),caption=element('label',t('掌握程度','Mastery')),select=element('select'),state=element('small');
    box.className='grade31';box.dataset.point=item.url;
    state.setAttribute('role','status');
-   levels.forEach((v,i)=>select.add(new Option(t(v,['Not studied','Mastered','Practising','Not yet','Question'][i]),v)));
+   levels.forEach((v,i)=>select.add(new Option(t(v,['Not studied','Mastered','Unsure'][i]),v)));
    select.onchange=()=>{
     const old=data.marks.find(row=>row[0]===item.url);
     const meta=mapRows?.find(row=>row[2]===item.url);
@@ -8560,7 +8558,9 @@ const visitor27=(()=>{
  const badge=element('span','已掌握 '+done+'/'+total);badge.className='progress49';heading.append(badge)
  }
  }
- let mapPage='';const levels=['未学习','已掌握','不熟练','未掌握','有疑问'];
+ let mapPage='';const levels=['未学习','已掌握','尚存疑'];
+ // Preserve the server's accepted wire format and all prior records.
+ const displayGrade=v=>['不熟练','未掌握','有疑问'].includes(v)?levels[2]:v;
  function progress35(){
  const who=account,d=element('dialog');d.className='find27 progress35';d.setAttribute('aria-label','学习进度');
  d.innerHTML='<div class="ftabs"><strong>学习进度</strong></div><div class="fhead"></div><div id="fstatus" role="status"></div><div id="flist"></div>';
@@ -8594,7 +8594,7 @@ const visitor27=(()=>{
  if(!path[i])break;
  subset=subset.filter(r=>r[cols[i]]===path[i])
  }
- const grade=r=>marks[r[2]]||levels[0],count=(a,l)=>a.filter(r=>grade(r)===l).length;
+ const grade=r=>displayGrade(marks[r[2]])||levels[0],count=(a,l)=>a.filter(r=>grade(r)===l).length;
  const ok=count(subset,levels[1]),total=subset.length;
  info.append(element('strong','已掌握 '+ok+' / '+total+' · '+(total?Math.round(ok*100/total):0)+'%'));
  const legend=element('div');legend.className='legend28';
@@ -8650,7 +8650,7 @@ const visitor27=(()=>{
  const visible51=mapRows.filter(r=>picked51(r[2]));
  if(account)status.append(button('选课',choose51));
  if(!visible51.length){list.append(element('p','请先在「选课」中勾选要学习的课程。'));return}
- const marks=new Map(data.marks.map(r=>[r[0],r[4]])),level=r=>Math.max(0,levels.indexOf(marks.get(r[2])));
+ const marks=new Map(data.marks.map(r=>[r[0],r[4]])),level=r=>Math.max(0,levels.indexOf(displayGrade(marks.get(r[2]))));
  function choose(label,options,selected,fn){
  const s=element('select');s.setAttribute('aria-label',label);for(const [v,title] of options)s.add(new Option(title,v));s.value=selected;s.onchange=()=>{fn(s.value);chosen='';list.scrollTop=0;mapView()};bar.append(s)
  }
@@ -8757,8 +8757,8 @@ const visitor27=(()=>{
  }
  function picker(row){
  const select=element('select');select.setAttribute('aria-label','学习标记 · '+row[1]);select.add(new Option('未学习',''));
- for(const v of ['已掌握','不熟练','未掌握','有疑问'])select.add(new Option(v,v));
- select.value=data.marks.find(x=>x[0]===row[0])?.[4]||'';
+ for(const v of levels.slice(1))select.add(new Option(v,v));
+ select.value=displayGrade(data.marks.find(x=>x[0]===row[0])?.[4])||'';
  select.onchange=()=>{grade(row,select.value);};
  return select
  }
@@ -8779,7 +8779,7 @@ const visitor27=(()=>{
  }
  function paintGrade(){
  for(const box of document.querySelectorAll('main .grade31,.journal30 article .grade31')){
- const value=data.marks.find(r=>r[0]===box.dataset.point)?.[4]||levels[0];
+ const value=displayGrade(data.marks.find(r=>r[0]===box.dataset.point)?.[4])||levels[0];
  for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(value===b.dataset.grade));
  box.dataset.caption=value+" ▾";box.dataset.level=levels.indexOf(value);box.querySelector('select').value=value;
  const state=box.querySelector('small');state.textContent=account?syncText:memory?'仅本次有效':value!==levels[0]?'已保存到本机':'';
@@ -8798,7 +8798,7 @@ const visitor27=(()=>{
  grade(record,v===levels[0]?'':v)
  }
  levels.forEach((v,i)=>{
- const label=t(v,['Not studied','Mastered','Practising','Not yet','Question'][i]);
+ const label=t(v,['Not studied','Mastered','Unsure'][i]);
  const b=button(label,()=>set(b.getAttribute('aria-pressed')==='true'?levels[0]:v));
  b.dataset.grade=v;box.append(b);select.add(new Option(label,v))
  });
@@ -8815,7 +8815,7 @@ const visitor27=(()=>{
  function grade(row,grade){
  if(grade===levels[1]&&!dialog.open&&!data.marks.some(x=>x[0]===row[0]&&x[4]===grade))queueMicrotask(()=>celebrate45(row[0],account));
  data.marks=data.marks.filter(v=>v[0]!==row[0]);
- if(grade)data.marks.unshift([...row.slice(0,3),Date.now(),grade]);
+ if(grade)data.marks.unshift([...row.slice(0,3),Date.now(),grade===levels[2]?'有疑问':grade]);
  save();paintGrade()
  }
  function open(which){
