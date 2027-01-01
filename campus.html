@@ -3,7 +3,7 @@
 <head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=contain">
 <meta name="theme-color" content="#0d1b26">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' wss://zufwebuufnufmmdcixyu.supabase.co; media-src blob: data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' wss://zufwebuufnufmmdcixyu.supabase.co; media-src blob: data:; base-uri 'none'; form-action 'none'">
 <title>放学后的附中 · 借我一分钟</title>
 <style>:root{
   color-scheme:dark;--sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
@@ -3362,7 +3362,20 @@ body.walking{overflow:hidden;overscroll-behavior:none}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="放学后的附中">
 <style>html{-webkit-text-size-adjust:100%}button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}canvas{-webkit-touch-callout:none}</style>
-</head>
+<style>
+img.cleanPic{background:url('./court-steward.png') 10% 9%/310% auto no-repeat #354360;object-fit:fill!important}
+img.cleanPic.fileHero{background-size:225% auto;background-position:1% 10%}
+img.cleanPic.wingFace,img.cleanPic.cardFace{background-size:cover;background-position:0 0;object-fit:cover!important}
+img.cleanPic.wingFace{background-size:224% auto;background-position:9% 12%}
+img.cleanPic.cardFace{background-size:237% auto;background-position:7% 10%}
+img.cleanGold{filter:saturate(1.28) brightness(1.1);box-shadow:inset 0 0 10px #ffcf54}
+.ringPicker .pickGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ringPicker .pickOne{aspect-ratio:1.15}
+.ringPicker .pickOne .cardFace{height:126%;top:0}
+.ringPicker .pickOne .cleanPic{background-size:178% auto;background-position:1% 13%}
+@media(max-width:680px) and (orientation:portrait){.ringPicker .pickOne{aspect-ratio:1.03}}
+@media(min-width:900px){.formGallery .fileTabs{grid-template-columns:repeat(8,1fr)}}
+</style></head>
 <body>
 <main id="shell" aria-label="放学后的附中，借我一分钟"><section id="stage" aria-label="自由校园"></section></main>
 <dialog id="layer" aria-labelledby="layerTitle"></dialog>
@@ -3804,6 +3817,7 @@ const PixelCast=(()=>{
  const mint='#7cfbc6',hot='#ff9166',gold='#ffce64',shade='#39263d';
  const colors={k:ink,h:hair,m:glint,l:sun,a:'#151625',o:'#d97735',b:'#ff9437',c:'#ffbf52',r:'#a3482a',w:cream,u:'#b3dbff',g:mint};
  const styles={
+  clean:{main:'#212332',shadow:'#101729',light:'#475578',pants:'#233960',skin:'#eba579',s:'#ab593b',hi:'#ffcb9b'},
   disc:{main:'#353347',shadow:'#1b1b30',light:'#66627d',pants:'#373351',skin:'#f4bd93',s:'#c47d61',hi:'#ffe2bf'},
   rep:{main:'#79adce',shadow:'#31587f',light:'#cee9ef',pants:'#2b3044',skin:'#ffe1c0',s:'#e49b89',hi:'#fff2d6'},
   teacher:{main:'#303346',shadow:'#151427',light:'#5b5971',pants:'#292739',skin:'#ffe0b5',s:'#d59b79',hi:'#fff2d2'},
@@ -10445,7 +10459,16 @@ const Leisure=(()=>{
 <script>'use strict';
 // Names and move descriptions come from one place for the gallery, HUD and move list.
 // Skill order matches the everyday kit: U, I, L (3, 4, 5 on the second controller).
+function cleanPic(cls='',phase=false){
+ return `<img class="${cls} cleanPic ${phase?'cleanGold':''}" alt="卫生委员" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">`
+}
 const RingForms={
+ clean:{name:'玛喽觉醒',color:'#ffdc68',deep:'#ac422c',glow:'#fff2a5',pic:'clean',
+ style:'红袖章、黑短袖，腰间扎着蓝白校服，簸箕闪着金光。',
+ quote:'哥们儿，你自己的垃圾自己带走啊！',
+ tip:'半血后可以二段跳，格挡成功刷新防反。',
+ moves:[['都是自己人','加速近身，把对手甩到身后。空中再按跳跃可二段跳。'],['原路奉还','接下普通攻击并反击，飞行物以 150% 威力弹回。成功后刷新冷却。'],['全校大扫除','挥动扫帚连续突进，收尾一击将对手扫进垃圾桶。']]},
+
  teacher:{
   name:'双星引力',color:'#66f7d2',deep:'#116460',glow:'#fff49e',pic:'phase1',
   style:'墨青长外套，星轨绕肩，白球和青球沿轨道交替升起。',
@@ -10554,10 +10577,14 @@ const FieldFight=(()=>{
   {id:'bcj',name:'年级主任',pic:6,tag:'值周 · 压制',color:'#d7a9fa',deep:'#69358e',hp:126,speed:1.99,reach:52,
    quote:'同学，打完这场再回去写检查。',
    skills:[['值周哨','两道不同高度的声波，一前一后扫过球场。',147,10,42],['临时查岗','扛住一次普通攻击，向前迈步重击。',173,16,43],['全楼点名','两名值周分身从场边夹击，最后盖下红章。',0,8,54]]}
+ ,{id:'clean',name:'卫生委员',pic:'clean',tag:'自来熟 · 防反',color:'#77f2d1',deep:'#18576b',hp:115,speed:2.87,reach:50,
+   quote:'哥们儿，咱俩是不是在哪见过？',
+   skills:[['熟人局','冲上去搭肩，命中后把对手甩到身后。',128,5,34],['原路奉还','举起簸箕防反 0.6 秒，反击近战或弹回飞行物。无法反制大招。',175,2,44],['今天谁值日','扫帚连续横扫，最后把对手扫进垃圾桶。',0,10,49]]}
  ];
  // The demonstration uses the same buffered key presses and hit windows as a player.
  // Timings count simulation frames, excluding freeze frames and the super portrait.
  const lessons={
+  clean:{keys:['jab','heavy','ult'],at:[0,6,16],range:41,hint:'轻拳打中后接重踢，立刻用今天谁值日追击。'},
   teacher:{keys:['jab','heavy','i','ult'],at:[0,6,16,44],range:40,hint:'重踢后放漩涡，看到第一次吸附命中再开大。'},
   rep:{keys:['jab','heavy','u','ult'],at:[0,6,16,36],range:44,hint:'轻拳接重踢，等单调递增打出第三击再按大招。'},
   ball:{keys:['jab','heavy','ult'],at:[0,6,16],range:44,hint:'重踢刚命中就起跳灌篮，别等对手站稳。'},
@@ -10727,7 +10754,8 @@ const FieldFight=(()=>{
    const k=f.queue.key;
    if(--f.queue.time<0)f.queue=null;
    else if(k==='jump'){
-    if(!f.stun&&!f.blocked&&!f.action&&!f.recover&&f.y===0){
+    if(!f.stun&&!f.blocked&&!f.action&&!f.recover&&(f.y===0||f.id==='clean'&&f.awake&&!f.doubleJump)){
+     if(f.y>0){f.doubleJump=true;fx(w,'dust',f.x,f.y,f)}
      f.vy=8.55;f.vx=dir*3.55;f.airUsed=false;f.queue=null;f.defending=false;
      fx(w,'dust',f.x,0,f);w.events.push('swipe')
     }
@@ -10740,7 +10768,7 @@ const FieldFight=(()=>{
   if(free){
    if(f.y===0){f.face=w.p[1-f.side].x>f.x?1:-1}
    if(!f.y&&!f.vy&&!f.defending){
-    f.walk=dir;f.vx=dir*info(f).speed*(dir===-f.face?.78:1);
+    f.walk=dir;f.vx=dir*info(f).speed*(f.awake&&f.id==="clean"?1.18:1)*(dir===-f.face?.78:1);
     if(dir)f.step+=Math.abs(f.vx)*.105
    }else if(f.y>0&&dir)f.vx=clamp(f.vx+dir*.16,-3.7,3.7)
   }
@@ -10754,9 +10782,18 @@ const FieldFight=(()=>{
   if(other.hp<=0||other.iframes>0||d.cancelled)return 'miss';
   const dir=d.dir||owner.face,a=other.action;
   const x=other.x-dir*8,y=other.y+45;
-  if(a&&a.key==='i'&&other.id==='rep'&&a.t>=2&&a.t<=(a.awake?26:19)&&!d.super&&!d.counter){
+  if(a&&a.key==='i'&&(other.id==='rep'||other.id==='clean')&&a.t>=2&&a.t<=(other.id==='clean'?37:a.awake?26:19)&&!d.super&&!d.counter){
    other.iframes=13;other.guardGlow=9;a.connected=true;
    fx(w,'parry',x,y,other,{life:20});meter(other,18);w.events.push('reflect');w.freeze=6;
+   if(other.id==='clean'){
+    if(other.awake)other.cool[1]=0;
+    tag(other,'原路奉还！');
+    if(d.projectile){d.damage=Math.round(1.5*d.damage);return 'reflect'}
+    if(!d.field&&Math.abs(owner.x-other.x)<110){
+     strike(w,other,owner,{damage:other.awake?23:19,push:6.5,lift:4,stun:24,dir:-dir,heavy:true,counter:true});return 'counter'
+    }
+    return 'block'
+   }
    if(d.projectile){
     if(a.awake&&!a.bonus){
      a.bonus=true;
@@ -10845,6 +10882,28 @@ const FieldFight=(()=>{
   }else{
    if(!k)w.events.push(ult?'power':f.id==='photo'?'flash':f.id==='bcj'&&u?'whistle':'skill');
    switch(f.id){
+    case 'clean':
+     if(u&&k>=-2&&k<13&&!a.connected){
+      rush(awake?8:6.5);
+      if(k>=0){
+       close(0,43,{damage:awake?20:16,push:0,lift:3,stun:25});
+       if(a.connected&&b.stun){
+        const mid=clamp((f.x+b.x)/2,45,W-45);
+        f.x=mid+dir*23;b.x=mid-dir*23;f.face=-dir;f.vx=0;b.vx=-dir*4;tag(f,'自己人！');arc({up:true})
+       }
+      }
+     }
+     if(i&&!k)fx0('parry',22,45,{life:36});
+     if(ult&&k>=-2&&k<30){
+      rush(k<8?7:3.3);
+      if(k>=0&&k%6===0)arc({large:true,up:k===24});
+      if(k>=0){
+       const fin=k>=24;
+       close(Math.floor(k/6),awake?86:73,{damage:fin?(awake?19:15):6,push:fin?5:1.9,lift:fin?5:0,stun:18,super:true},-5,106);
+       if(fin&&a.connected&&b.stun)b.bin=29
+      }
+     }
+     break;
     case 'disc':
      if(u&&!k){
       const start=f.x+dir*21,limit=clamp(Math.abs(a.locked-f.x)+49,104,awake?365:288);
@@ -11097,12 +11156,13 @@ const FieldFight=(()=>{
   if(f.action?.key==='dash'||f.action?.key==='ult'||Math.abs(f.vx)>5&&f.action){
    if(w.fightTime%3===0)f.trail.push({x:f.x,y:f.y,dir:f.face,life:10})
   }
+  if(f.bin>0)f.bin--;
   f.trail=f.trail.filter(t=>--t.life>0);
   f.x=clamp(f.x+f.vx,18,W-18);f.y+=f.vy;
   if(f.y>0)f.vy-=.375;
   else{
    if(f.vy< -3)fx(w,'dust',f.x,0,f);
-   f.y=f.vy=0;
+   f.y=f.vy=0;f.doubleJump=false;
    if(f.action?.key==='jumpKick')f.action=null;
    f.airUsed=false
   }
@@ -11141,15 +11201,15 @@ const FieldFight=(()=>{
    w.entities.some(e=>e.owner!==s&&Math.abs(e.x-f.x)<93&&e.y<92&&e.age<e.life-3);
   if(risk&&dice<[.18,.49,.72][lv]){
    a.last={};
-   if(f.id==='rep'&&!f.cool[1]&&dice<.4)return {tap:'i'};
+   if((f.id==='clean'||f.id==='rep')&&!f.cool[1]&&dice<.4)return {tap:'i'};
    a.hold=10+Math.floor(10*rand(w));return {guard:true}
   }
-  const range={teacher:188,rep:118,ball:136,art:f.awake?268:173,photo:205,bcj:225,disc:272}[f.id];
+  const range={teacher:188,clean:138,rep:118,ball:136,art:f.awake?268:173,photo:205,bcj:225,disc:272}[f.id];
   a.last={};
   if(f.meter>=100&&d<range&&dice<[.5,.78,.95][lv])return {tap:'ult'};
   if(dice<.09&&d>64)return {...go(),tap:'jump'};
-  const s1={teacher:442,rep:125,ball:f.awake?187:151,art:329,photo:f.awake?178:134,bcj:413,disc:f.awake?361:283}[f.id];
-  const s2={teacher:370,rep:77,ball:f.awake?151:77,art:125,photo:f.awake?157:77,bcj:f.awake?170:108,disc:199}[f.id];
+  const s1={teacher:442,clean:122,rep:125,ball:f.awake?187:151,art:329,photo:f.awake?178:134,bcj:413,disc:f.awake?361:283}[f.id];
+  const s2={teacher:370,clean:81,rep:77,ball:f.awake?151:77,art:125,photo:f.awake?157:77,bcj:f.awake?170:108,disc:199}[f.id];
   if(!f.cool[1]&&d<s2&&(dice<.3||f.id==='ball'&&b.y>2))return {tap:'i'};
   if(!f.cool[0]&&d<s1&&(dice<.54||d>133&&dice<.76))return {tap:'u'};
   if(d>64){
@@ -11243,6 +11303,7 @@ const RingKits=(()=>{
  const ink='#17172c',white='#fffadd',gold='#ffd254',mint='#7cffe2',sky='#80dcff';
  const L=(...args)=>SparringArt.line(...args),fill=(...args)=>SparringArt.poly(...args);
  const uniforms={
+  clean:['#242445','#17182e','#fed25e','#2e4c8a','#86cfff'],
   teacher:['#215557','#102e3e','#89fbd2','#193b49','#2f6d6b'],
   rep:['#81c5ff','#4165a7','#eeffff','#334994','#718de1'],
   ball:['#c0323c','#731830','#ffc124','#8e1c32','#e4383f'],
@@ -11253,6 +11314,7 @@ const RingKits=(()=>{
  };
  // Mirror matches keep the same silhouette, with an alternate team jersey.
  const alt={
+  clean:['#493142','#251532','#ffcd69','#694457','#ffc899'],
   teacher:['#604665','#2c2149','#ffb1aa','#38244d','#7e5384'],
   rep:['#56569d','#282853','#ffb4db','#262a4a','#a391cb'],
   ball:['#ffeec0','#c96c50','#ffffff','#c64238','#fff0cc'],
@@ -11503,6 +11565,7 @@ const SparringArt=(()=>{
   if(hi)line(c,a[0]-r*.77,a[1],b[0]-s*.73,b[1],hi)
  }
  const dress={
+  clean:['#222539','#111328','#4b5371','#263758','#608dc9'],
   disc:['#39364e','#1c1c2e','#726689','#302e48','#564976'],
   rep:['#466ea5','#274575','#9cdcf4','#30375c','#595d87'],
   teacher:['#343045','#1e2033','#645971','#2b304e','#494966'],
@@ -11554,6 +11617,10 @@ const SparringArt=(()=>{
    }else if(id==='teacher'){
     torso=[5,-68];front=[40,-57];elbow2=[24,-59];rear=[-13,-49];
     if(k!=='u'){front=[20,-87];rear=[-21,-73];torso=[1,-67]}
+   }else if(id==='clean'){
+    if(k==='i'){hip=[-6,-28];torso=[0,-52];front=[24,-49];rear=[16,-39];foot1=[-26,-4]}
+    else if(k==='ult'){let wave=Math.sin(delta*.98);front=[36+wave*13,-35-wave*14];rear=[12,-47];torso=[10,-53];foot1=[-27,-4]}
+    else{front=[45,-68];rear=[-22,-57];torso=[11,-56];foot1=[-29,-5]}
    }else if(id==='rep'){
     if(k==='i'){front=[19,-78];rear=[19,-47];torso=[-1,-62]}
     else{
@@ -11730,7 +11797,15 @@ const SparringArt=(()=>{
   B(c,u-3,v-6,10,7,ink);B(c,u-2,v-5,8,6,st.s);B(c,u,v-5,6,4,st.skin);
   const hx=u+3+(key==='jab'?3:0),hy=v-20;
   c.save();c.translate(Math.round(hx),Math.round(hy));
-  P.head(c,id,true,false,!!(f.hitGlow||time%197<4));
+  if(id==='clean'){
+   B(c,-13,-13,27,28,ink);B(c,-10,13,21,5,ink);
+   B(c,-11,-7,24,20,st.skin);B(c,-8,12,18,4,st.skin);B(c,-14,0,6,9,st.s);
+   B(c,-13,-13,27,7,'#141527');B(c,-10,-16,21,4,ink);B(c,-12,-9,5,11,ink);
+   for(let j=-10;j<11;j+=4)B(c,j,-14,3,2,'#484253');
+   for(let j of [-5,6]){line(c,j,-2,j+5,-3,ink,2);line(c,j,3,j+4,2,ink,2)}
+   B(c,3,5,3,2,st.s);B(c,-3,8,13,4,'#873837');B(c,-2,8,11,2,'#fff7e2');
+   if(kit)B(c,-13,-8,27,3,'#ffcd3d')
+  }else P.head(c,id,true,false,!!(f.hitGlow||time%197<4));
   if(kit)RingKits.head(c,id,time);
   if(rp||mt){
    strip(c,[-8,8],[-11,24],2.4,1.2,hair);
@@ -11747,6 +11822,21 @@ const SparringArt=(()=>{
    const xx=front[0]-1,yy=front[1];
    B(c,xx-6,yy-6,15,12,ink);B(c,xx-5,yy-5,13,3,'#ada8b4');B(c,xx+5,yy-4,6,8,ink);B(c,xx+9,yy-3,2,6,'#a9fafa')
   }
+  if(id==='clean'){
+   B(c,x-12,y-3,25,6,'#578cd1');B(c,x-12,y,25,2,'#fff4d9');B(c,x-11,y+3,6,14,'#517cc7');B(c,x-5,y+3,5,10,'#ffda65');
+   B(c,s1[0]-6,s1[1]+5,12,7,'#df393c');B(c,s1[0]-3,s1[1]+7,6,2,'#ffcf48');
+   const [px,py]=front;B(c,px-4,py+1,8,4,ink);
+   if(key==='ult'){
+    line(c,px-20,py-17,px+22,py+16,ink,6);line(c,px-20,py-17,px+22,py+16,'#e8ab55',3);
+    poly(c,[[px+18,py+15],[px+28,py+8],[px+44,py+21],[px+24,py+35]],'#fac66b');
+    for(let j=0;j<4;j++)line(c,px+23+j*2,py+16,px+25+j*5,py+33-j*3,'#98512a',2)
+   }else if(key!=='u'&&key!=='jab'){
+    const guard=key==='i'||f.defending,tx=px+12,ty=py+(guard?0:18);
+    line(c,px,py,tx,ty,ink,5);line(c,px,py,tx,ty,'#ccecff',2);
+    B(c,tx-3,ty-13,17,29,ink);B(c,tx-1,ty-11,13,25,'#4569a7');B(c,tx+1,ty-9,9,20,'#7398cf');B(c,tx+12,ty-14,3,31,guard?'#ffdf78':'#c5edff')
+   }
+  }
+  if(f.bin>0){B(c,-22,-48,44,48,ink);B(c,-19,-45,38,42,'#31878a');B(c,-24,-48,48,6,'#96f8da');for(let j=-12;j<=12;j+=8)B(c,j,-37,3,28,'#1b5967')}
   if(bl&&!f.stun&&!f.defending&&(!key||key==='ult')&&(!f.y||key==='ult')){
    const bx=front[0]+5,by=key==='ult'?front[1]-7:-11-29*Math.abs(Math.sin(time*.1));
    RingKits.ball(c,bx,by,time,!!kit)
@@ -12143,6 +12233,7 @@ const FightFX=(()=>{
 // Inputs are scheduled against simulation time, independent of display frame rate.
 const RingExamples=((F)=>{
  const trials={
+  clean:[{space:80},{space:150,other:'teacher',reply:'u',wait:18},{space:105}],
   teacher:[{space:217},{space:171,other:'disc',reply:'u',delay:9},{space:186}],
   rep:[{space:59},{space:176,other:'teacher',reply:'u',wait:25},{space:119}],
   ball:[{space:85},{space:132,other:'teacher',reply:'u',wait:18},{space:182}],
@@ -12181,7 +12272,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=RingExamples;
 // Select a fighter, compare both costumes, then try the same moves in the practice ring.
 const RingGallery=(()=>{
  const F=FieldFight,C=Campus,B=C.button;
- const portrait=(id,cls='',second=true)=>second?
+ const portrait=(id,cls='',second=true)=>id==='clean'?cleanPic(cls,second):second?
   `<img src="${images[F.forms[id].pic]}" class="${cls}" alt="${F.get(id).name} · ${F.forms[id].name}">`:
   imgTag(F.get(id).pic,cls,F.get(id).name);
  const two=n=>String(n).padStart(2,'0');
@@ -12343,7 +12434,7 @@ const SchoolRing=(()=>{
  function persist(){C.profile.ring=F.normalize(r.opt);C.persist()}
  function mute(){return B('audio',icon(sound?'sound':'mute'),'','wBack ringAudio','aria-label="切换音效"')}
  function slot(i){return i?r.opt.blue:r.opt.red}
- const portrait=(i,name)=>imgTag(F.get(i).pic,name);
+ const portrait=(i,name)=>i==='clean'?cleanPic(name):imgTag(F.get(i).pic,name);
  const keyText=(i,move)=>controls[i][keys.indexOf(move)];
  const showKeys=(i,list)=>list.map(move=>'<kbd>'+keyText(i,move)+'</kbd>').join('');
  function skillCode(i,j){
@@ -19249,11 +19340,11 @@ function duoCourt(){
  <div class="teams"></div><div class="row"><small>按加入顺序红、蓝交替分队。请保持房主页在前台。</small><button id="startD" hidden class="go">开始对战</button></div></section>
  <main hidden><canvas width="800" height="440"></canvas><div class="row ctrl"><div class="pad"><i></i><button data-k="4">▲</button><i></i><button data-k="1">◀</button><button data-k="8">▼</button><button data-k="2">▶</button></div>
  <small>WASD 移动　J 拳　K 踢　L 防守　空格冲刺<br>自动面向最近对手，脚下圆环标出自己</small>
- <div class="pad"><button data-k="64">防</button><button data-k="128">冲</button><i></i><button data-k="16">拳</button><button data-k="32">踢</button></div></div></main>`;
+ <div class="pad"><button data-k="64">防</button><button data-k="128">冲</button><i></i><button data-k="16">拳</button><button data-k="32">踢</button><i></i><button hidden data-k="256">搭肩</button><button hidden data-k="512">防反</button><button hidden data-k="1024">横扫</button></div></div></main>`;
  document.body.append(d);d.showModal();
  const status=$('output'),ctx=$('canvas').getContext('2d'),team=['#ff9877','#65defb'],sel=$('select'),now=()=>performance.now();
  const size=$('#sizeD');let cap=4;let ws,topic,host=false,joined=false,live=false,ref=0,last=0,beat=0,sent=0,prev=0,held=0,tap=0,p=[],round=0,end='',owner='',busy=false,frame=0;
- const inputs=new Map(),seen=new Map(),pointers=new Map(),keys={KeyA:1,KeyD:2,KeyW:4,KeyS:8,ArrowLeft:1,ArrowRight:2,ArrowUp:4,ArrowDown:8,KeyJ:16,KeyK:32,KeyL:64,Space:128};
+ const inputs=new Map(),seen=new Map(),pointers=new Map(),keys={KeyA:1,KeyD:2,KeyW:4,KeyS:8,ArrowLeft:1,ArrowRight:2,ArrowUp:4,ArrowDown:8,KeyJ:16,KeyK:32,KeyL:64,Space:128,KeyU:256,KeyI:512,KeyO:1024};
  function reset(){held=tap=0;pointers.clear()}
  function press(k){tap|=k}
  function key(e){if(!d.open)return;e.stopImmediatePropagation();let k=keys[e.code];if(!k||!live||end)return;e.preventDefault();if(e.type==='keydown'){held|=k;if(!e.repeat)press(k)}else held&=~k}
@@ -19279,7 +19370,9 @@ function duoCourt(){
  }
  function enter(){
   d.classList.add('play');$('section').hidden=true;$('main').hidden=false;reset();end='';prev=now();live=true;
-  const i=p.findIndex(a=>a.id===me);status.textContent=(i%2?'蓝':'红')+'队 · '+F.roster[p[i].r].name+'　击败对方，超时按剩余总生命值判胜'
+  const i=p.findIndex(a=>a.id===me),clean=F.roster[p[i].r].id==='clean';
+  for(const btn of d.querySelectorAll('[data-k]'))if(+btn.dataset.k>=256)btn.hidden=!clean;
+  status.textContent=clean?(i%2?'蓝':'红')+'队 · 卫生委员　U 搭肩　I 防反　O 横扫（蓄满可用）':(i%2?'蓝':'红')+'队 · '+F.roster[p[i].r].name+'　击败对方，超时按剩余总生命值判胜'
  }
  $('#startD').onclick=()=>{
   if(!host||live||!joined||!p.length||cap===2&&p.length<2)return;
@@ -19298,7 +19391,7 @@ function duoCourt(){
    const a=p.find(a=>a.id===x.id);
    if(!a){if(live||p.length===cap){publish({full:x.id});return}add(x.id,x.r);lobby();state()}
    else if(!live&&a.r!==x.r){a.r=x.r;lobby();state()}
-   seen.set(x.id,now());inputs.set(x.id,x.k&255);return
+   seen.set(x.id,now());inputs.set(x.id,x.k&2047);return
   }
   if(x.full===me)return stop('房间已满或已开战');
   if(![2,4].includes(x.cap)||!Array.isArray(x.p)||!x.p.length||x.p.length>x.cap||x.p[0]?.id!==x.h||typeof x.h!=='string'||owner&&owner!==x.h||!x.p.some(a=>a?.id===me))return;
@@ -19312,7 +19405,7 @@ function duoCourt(){
   if(busy)return;
   const code=create?Array.from(crypto.getRandomValues(new Uint8Array(6)),i=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[i%32]).join(''):$('input').value.trim().toUpperCase();
   if(!/^[A-Z0-9]{6}$/.test(code)){status.textContent='请输入六位房间码';return}
-  cap=+size.value;size.disabled=true;host=create;owner='';busy=true;last=now();ref=0;end='';topic='realtime:qhfz-court-v2-'+code;
+  cap=+size.value;size.disabled=true;host=create;owner='';busy=true;last=now();ref=0;end='';topic='realtime:qhfz-court-v3-'+code;
   $('#makeD').disabled=$('#joinD').disabled=true;status.textContent='正在连接…';
   try{
    const c=(await (await fetch('./wishes.json')).json()).inbox;
@@ -19344,22 +19437,45 @@ function duoCourt(){
    if(a.hp<=0)return;
    const spec=F.roster[a.r],k=inputs.get(a.id)||0,dx=!!(k&2)-!!(k&1),dy=!!(k&8)-!!(k&4),len=Math.hypot(dx,dy);
    a.hit=Math.max(0,a.hit-dt);a.cd=Math.max(0,a.cd-dt);a.dash=Math.max(0,a.dash-dt);
-   a.guard=!!(k&64)&&!a.cd;a.walk=len?1:0;
+   const clean=spec.id==='clean';
+   if(clean){
+    a.awake=a.hp<=57;
+    for(const key of ['parry','lock','sweep','grab','throwing','flash'])a[key]=Math.max(0,(a[key]||0)-dt);
+    a.power=Math.min(100,(a.power||0)+dt*3);
+    if((k&512)&&!a.lock&&!a.cd&&!a.parry){a.parry=.6;a.lock=3}
+   }
+   a.guard=!!((k&64)||a.parry)&&!a.cd;a.walk=len?1:0;
    const rush=(k&128)&&!a.dash&&len&&!a.guard;
    if(rush)a.dash=1.6;
-   const v=(rush?79:dt*spec.speed*(a.guard?27:75))/(len||1);
+   const v=(rush?79:dt*spec.speed*(a.awake?1.18:1)*(a.guard?27:75))/(len||1);
    a.x+=dx*v;a.y+=dy*v;bound(a);
    const b=p.filter((b,j)=>i%2!==j%2&&b.hp>0).sort((b,c)=>dist(a,b)-dist(a,c))[0];
    if(!b)return;
    a.face=b.x>=a.x?1:-1;
+   if(clean&&!a.guard&&!a.cd){
+    if(k&1024&&a.power>=100){
+     a.sweep=.58;a.power=0;a.cd=.85;
+     p.forEach((other,j)=>{if(j%2!==i%2&&other.hp>0&&dist(a,other)<=(a.awake?150:128))hits.push([a,other,32,'sweep'])})
+    }else if(k&256&&!a.grab&&dist(a,b)<135){
+     a.throwing=.35;a.grab=2.25;a.cd=.54;hits.push([a,b,15,'grab'])
+    }
+   }
    if((k&48)&&!a.cd&&!a.guard){
     a.atk=k&32?2:1;a.cd=a.atk===2?.66:.34;
     if(dist(a,b)<=spec.reach+(a.atk===2?41:27))hits.push([a,b,a.atk===2?17:10])
    }
   });
-  for(const [a,b,n] of hits){
+  for(const [a,b,n,move] of hits){
+   if(b.parry>0&&move!=='sweep'){
+    a.hp=Math.max(0,a.hp-(b.awake?23:19));a.hit=.23;b.parry=0;b.flash=.42;
+    b.power=Math.min(100,b.power+25);if(b.awake)b.lock=0;
+    const coef=42/(dist(a,b)||1);a.x+=(a.x-b.x)*coef;a.y+=(a.y-b.y)*coef;bound(a);continue
+   }
+   if(a.power!==undefined)a.power=Math.min(100,a.power+10);
+   if(move==='grab'&&!b.guard){[a.x,b.x]=[b.x,a.x];[a.y,b.y]=[b.y,a.y]}
+
    b.hp=Math.max(0,b.hp-(b.guard?2:n));b.hit=.2;
-   let scale=(b.guard?4:18)/(dist(a,b)||1);b.x+=(b.x-a.x)*scale;b.y+=(b.y-a.y)*scale;bound(b)
+   let scale=(b.guard?4:move==="sweep"?58:18)/(dist(a,b)||1);b.x+=(b.x-a.x)*scale;b.y+=(b.y-a.y)*scale;bound(b)
   }
   for(let i=0;i<cap;i++)for(let j=i+1;j<cap;j++){
    const a=p[i],b=p[j],r=dist(a,b);if(!a.hp||!b.hp||r>=42)continue;
@@ -19384,6 +19500,9 @@ function duoCourt(){
   }else if(Math.random()<.17)k=64;
   else if(Math.random()<.18)k=dy>0?4:8;
   else k=(r>60?k:0)|(r>reach+23||Math.random()<.42?32:16);
+  if(F.roster[a.r].id==='clean'&&r<118){
+   if(a.power>=100)k=1024;else if(!a.lock&&Math.random()<.24)k=512;else if(!a.grab&&r>78)k=256
+  }
   inputs.set(a.id,k)
  }
  const timer=setInterval(()=>{
@@ -19422,6 +19541,14 @@ function duoCourt(){
   p.forEach((a,i)=>{
    const col=team[i%2],x=cap===2?(i?525:127):[18,460,190,632][i],f=F.roster[a.r];
    label((a.id===me?'▶ ':a.bot?'电脑·':'')+f.name+' '+a.hp,x+74,29,16,col);rect(x,39,148,9,'#0d1525');rect(x,39,148*a.hp/f.hp,9,col);
+   if(f.id==='clean'){
+    rect(x,51,148*a.power/100,4,'#ffdb72');
+    if(a.id===me){
+     const b=$('[data-k="512"]'),u=$('[data-k="256"]'),o=$('[data-k="1024"]');
+     const update=(el,txt)=>{if(el.textContent!==txt)el.textContent=txt};
+     update(b,a.lock?Math.ceil(a.lock)+'s':'防反');update(u,a.grab?Math.ceil(a.grab)+'s':'搭肩');update(o,a.power>=100?'横扫':Math.floor(a.power||0)+'%')
+    }
+   }
    const z=pos.get(a.id)||{x:a.x,y:a.y};z.x+=(a.x-z.x)*.38;z.y+=(a.y-z.y)*.38;pos.set(a.id,z)
   });
   p.map((a,i)=>({a,i})).sort((u,v)=>u.a.y-v.a.y).forEach(({a,i})=>{
@@ -19429,8 +19556,8 @@ function duoCourt(){
    const {x,y}=pos.get(a.id),f=F.roster[a.r],col=team[i%2],kick=a.atk===2,elapsed=(kick?.66:.34)-a.cd,atk=a.atk&&elapsed<.23;
    c.save();c.translate(x,y);c.scale(1,.38);circle(0,0,26,col);if(a.id===me)circle(0,0,32,'#fff3a2');c.restore();
    c.save();c.translate(x,y);c.scale(.62,.62);
-   SparringArt.person(c,w,{id:f.id,dog:{gold:false},x:0,y:F.ground,face:a.face,breathe:w.tick,step:t*.018,walk:a.walk*a.face,defending:a.guard,hitGlow:a.hit,action:atk?{key:kick?'kick':'jab',t:elapsed*60,wind:3}:null});
-   c.restore();if(a.guard)circle(x,y-32,37,'#aaf4ff');if(a.hit)circle(x,y-30,21,'#ffee98');
+   SparringArt.person(c,w,{id:f.id,dog:{gold:false},awake:!!a.awake,vx:0,x:0,y:F.ground,face:a.face,breathe:w.tick,step:t*.018,walk:a.walk*a.face,defending:a.guard,hitGlow:a.hit,action:a.parry||a.sweep||a.throwing?{key:a.parry?'i':a.sweep?'ult':'u',t:Math.round((a.parry||a.sweep||a.throwing)*60),wind:2}:atk?{key:kick?'heavy':'jab',t:elapsed*60,wind:3}:null});
+   c.restore();if(a.sweep)circle(x,y,a.awake?150:128,'#ffde64');if(a.flash)label('原路奉还！',x,y-95,16,'#ffe597');if(a.guard)circle(x,y-32,37,'#aaf4ff');if(a.hit)circle(x,y-30,21,'#ffee98');
    rect(x-34,y-88,68,19,'#142036');label((i%2?'蓝':'红')+(i<2?'1':'2')+(a.id===me?' · 我':a.bot?'·机':''),x,y-73,14,col);rect(x-34,y-69,68*a.hp/f.hp,4,col)
   });
   if(end||round>90){rect(170,188,460,68,'#101829e8');label(end||Math.ceil(round-90),400,233,29)}
