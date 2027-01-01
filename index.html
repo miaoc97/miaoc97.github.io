@@ -2385,9 +2385,9 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .tools51 button{color:var(--teal);font:14px/1.5 system-ui;cursor:pointer;background:none;border:0;padding:5px 0}
 .tools51 button:hover{text-decoration:underline}
 </style><style>.tools51 button.return53{font-weight:600;padding-inline:9px;background:var(--soft);border-radius:7px}.tools51:has(.return53){gap:4px 10px;align-items:center}@media(max-width:560px){.tools51 .return53{margin-right:55%}}</style><style>.account28 .intro38{row-gap:9px}.account28 .intro38>span{padding-bottom:0;text-wrap:balance}.account28 .intro38>div{gap:3px}</style><style>
-.find27[data-mode] .ftabs{display:grid;grid-template-columns:repeat(8,auto) 26px;gap:1px}
+.find27[data-mode] .ftabs{display:grid;grid-template-columns:repeat(6,auto) 26px;gap:1px}
 .find27[data-mode] .ftabs button{padding:4px 1px;font-size:13px;white-space:nowrap}
-@media(max-width:605px){.find27[data-mode] .ftabs{grid-template-columns:repeat(4,minmax(0,1fr)) 24px;padding:6px}.find27[data-mode] #fx{grid-column:5;grid-row:1/3}}
+@media(max-width:605px){.find27[data-mode] .ftabs{grid-template-columns:repeat(3,minmax(0,1fr)) 24px;padding:6px}.find27[data-mode] #fx{grid-column:4;grid-row:1/3}}
 </style><style>
 @font-face{font-family:SongExtra56;src:url(song-extra56.woff2) format("woff2");font-weight:700;font-display:swap}
 .outline56{max-width:920px}
@@ -8110,7 +8110,7 @@ const fun45=(()=>{
 })();
 const visitor27=(()=>{
  const dialog=document.createElement('dialog');
- dialog.className='find27';dialog.setAttribute('aria-label','全站搜索、收藏与阅读记录');
+ dialog.className='find27';dialog.setAttribute('aria-label','全站搜索与学习中心');
  dialog.innerHTML='<div class="ftabs"></div><div class="fhead"></div><div id="fstatus" role="status"></div><div id="flist"></div>';
  document.body.append(dialog);
  const [tabs,bar,status,list]=dialog.children, key='cm.reader.v1',icons=['M16 16l5 5M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0','M7 8a5 5 0 1 0 10 0a5 5 0 1 0-10 0M3 21q1-7 9-7t9 7','M6 4h12v17l-6-4-6 4Z'];
@@ -8281,8 +8281,6 @@ const visitor27=(()=>{
  const box=element('div');box.className='account28';list.replaceChildren(box);status.textContent='';
  if(account){
  box.append(element('h3',t('已登录 · ','Signed in · ')+account.name));const info=element('small',syncText||'正在同步…');info.className='sync28';box.append(info);
- box.append(element('p','收藏 '+data.saved.length+'　阅读 '+data.recent.length+'　标记 '+data.marks.filter(r=>picked51(r[0])).length));
-
  publicProfile(box);ownerPanel(box);box.append(button('个人知识漏洞地图 →',()=>open(5)),button('立即同步',async()=>{await sync();if(account&&syncText==='已同步')fun45.say('已经帮你记好啦 ✓')}));
  const merge=button('合并本机游客记录',async()=>{
  let local;try{local=JSON.parse(localStorage.getItem(key)||'{}')}catch{return}
@@ -8301,7 +8299,7 @@ const visitor27=(()=>{
  const line42=element('div');line42.className='login42';line42.append(element('h3',reg?'注册学习账号':reset?'重设密码':'登录'));box.append(line42);
  if(!reset){
  const intro=element('div');intro.className='intro38';
- for(const [key,label] of [['map39',t('个人知识漏洞地图','Personal knowledge gap map')],['sync39',t('学习进度同步','Sync learning progress')],['save39',t('收藏和阅读记录','Bookmarks and reading history')],['courses54',t('选课','My courses')],['note54',t('复习笔记','Review notes')],['feedback55',t('问题反馈','Feedback')]]){
+ for(const [key,label] of [['map39',t('个人知识漏洞地图','Personal knowledge gap map')],['sync39',t('学习进度同步','Sync learning progress')],['save39',t('阅读记录','Reading history')],['courses54',t('选课','My courses')],['note54',t('复习笔记','Review notes')],['feedback55',t('问题反馈','Feedback')]]){
  const row=element('div');row.innerHTML=icon(key,17);const caption=element('span',label);
  if(!en&&label.length>4){const cut=key==='save39'?3:4;caption.replaceChildren(label.slice(0,cut),element('br'),label.slice(cut))}
  row.append(caption);intro.append(row)
@@ -8349,7 +8347,7 @@ const visitor27=(()=>{
  const picked51=u=>!account||selection51.includes(courseKey(u));
  function receive51(items){
  selection51=items||[];subject=course=unit=chosen=filter=mapPage='';
- if(dialog.open&&(tab===5||tab===3))open(tab)
+ if(dialog.open&&tab===5)open(tab)
  }
  function sheet51(title,render){
  if(!account)return open(4);
@@ -8423,7 +8421,7 @@ const visitor27=(()=>{
  if(!confirm('确定删除整条复习笔记及提醒？'))return;
  await api('write51',{kind,url,remove:true});if(kind==='journal'){review52?.delete(url);update52()}d.close()
  }));
- body.append(preview)
+ body.append(preview);if(note)field.focus()
  })
  }
  let back53=null;
@@ -8461,7 +8459,7 @@ const visitor27=(()=>{
  for(const b of main.querySelectorAll('[data-review52]')){
  const added=review52?.has(b.dataset.review52);
  b.textContent=added?'✓ 编辑复习笔记':'＋ 添加至复习笔记';
- b.title=added?'编辑或删除复习笔记':'一键加入复习笔记'
+ b.title=added?'编辑或删除复习笔记':'打开复习笔记输入框'
  }
  }
  function fetch52(){
@@ -8479,16 +8477,7 @@ const visitor27=(()=>{
  if(!id)continue;
  const row=element('div');row.className='tools51';
  const title=(line.querySelector('h1')?.innerText||entry()[1]).trim().slice(0,240);
- const add=button('＋ 添加至复习笔记',async()=>{
- const who=account;if(!who)return open(4);
- if(review52?.has(id))return edit51('journal',id,title);
- add.disabled=true;
- try{
- await learnerAPI('write51',{token:who.token,kind:'journal',url:id,title,body:'',addOnly:true});
- if(account!==who)return;
- (review52??=new Set()).add(id);update52();fun45.say('已加入复习笔记');if(request52)await request52;fetch52()
- }catch(e){fun45.say(e.message)}finally{add.disabled=false}
- });
+ const add=button('＋ 添加至复习笔记',()=>edit51('journal',id,title));
  add.dataset.review52=id;
  if(!account){row.append(button('＋ 添加至复习笔记',()=>open(4)));line.after(row);continue}
  if(back53?.url===id||back53?.url===location.hash){
@@ -8658,18 +8647,15 @@ const visitor27=(()=>{
  }
  function add(k,row){data[k]=[row,...data[k].filter(x=>x[0]!==row[0])];if(k==='recent')data[k].length=Math.min(data[k].length,100);save()}
  function refresh(){
- paintGrade();const mark=document.getElementById('save27');if(!mark)return;
- const yes=data.saved.some(x=>x[0]===entry()[0]);
- mark.setAttribute('aria-pressed',yes);mark.title=yes?t('取消收藏','Remove bookmark'):t('收藏本页','Bookmark');mark.setAttribute('aria-label',mark.title)
+ paintGrade()
  }
- function toggle(row){if(data.saved.some(x=>x[0]===row[0])){data.saved=data.saved.filter(x=>x[0]!==row[0]);save()}else{add('saved',row);fun45.say('收好啦！(๑˃̵ᴗ˂̵)و')}refresh()}
  function mount(){
  fillNick();const u=location.hash,track=/^#(teaching|chemistry|general|core|research|math|frontier|lab|games|notes)\//.test(u);
  const box=element('div');box.className='tools27';
- for(let i=0;i<(track?3:2);i++){
- const x=button('',()=>i===2?toggle(entry()):open(i?4:0));
+ for(let i=0;i<2;i++){
+ const x=button('',()=>open(i?4:0));
  x.innerHTML='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="'+icons[i]+'"/></svg>';
- x.id=['search27','library27','save27'][i];x.title=i?t('个人中心 · 登录、收藏与知识漏洞地图','My library'):t('全站搜索 (⌘/Ctrl K)','Search (⌘/Ctrl K)');x.setAttribute('aria-label',x.title);box.append(x)
+ x.id=['search27','library27'][i];x.title=i?t('个人中心 · 登录与知识漏洞地图','My library'):t('全站搜索 (⌘/Ctrl K)','Search (⌘/Ctrl K)');x.setAttribute('aria-label',x.title);box.append(x)
  }
  head.querySelector('#language')?.before(box);identity40();refresh();
  if(hash!==u||main.querySelector('.hs-desk,.gp-side')){hash=u;clearTimeout(timer);if(track)timer=setTimeout(()=>{if(location.hash===u&&!main.querySelector('[role=status]:only-child'))add('recent',entry())},900)}
@@ -8712,7 +8698,7 @@ const visitor27=(()=>{
  const select=element('select');select.setAttribute('aria-label','学习标记 · '+row[1]);select.add(new Option('未学习',''));
  for(const v of ['已掌握','不熟练','未掌握','有疑问'])select.add(new Option(v,v));
  select.value=data.marks.find(x=>x[0]===row[0])?.[4]||'';
- select.onchange=()=>{grade(row,select.value);if(tab===3)open(3)};
+ select.onchange=()=>{grade(row,select.value);};
  return select
  }
  function show(rows){
@@ -8723,8 +8709,7 @@ const visitor27=(()=>{
  const [u,title,path,k]=row,line=element('div'),a=element('a',title);line.className='frow';a.href=u;
  const desc=tab?new Date(k).toLocaleDateString()+' · '+path:path?k+' · '+path:k;
  a.append(element('small',desc));line.append(a);
- if(tab){line.append(picker(row));if(tab!==3)line.append(button('移除',()=>{const name=tab===1?'saved':'recent';data[name]=data[name].filter(v=>v[0]!==u);save();refresh();open(tab)}))}
- else{const mark=button('',()=>{toggle([u,title,path,Date.now()]);paint()});const paint=()=>{const yes=data.saved.some(x=>x[0]===u);mark.textContent=yes?'已收藏':'收藏';mark.setAttribute('aria-pressed',yes)};paint();line.append(mark)}
+ if(tab===2)line.append(button('移除',()=>{data.recent=data.recent.filter(v=>v[0]!==u);save();refresh();open(2)}));
  list.append(line)
  }
  n+=35;if(n<rows.length){const btn=button('显示更多',more);btn.className='fmore';list.append(btn)}
@@ -8774,11 +8759,13 @@ const visitor27=(()=>{
  }
  function open(which){
  serial++;dialog.dataset.mode=which;tab=which;tabs.replaceChildren();bar.replaceChildren();list.replaceChildren();list.scrollTop=0;
- [t('全站搜索','Search'),t('我的收藏','Saved'),t('最近阅读','Recent'),t('标记','Marks'),t(account?'我的账号':'登录注册','Account'),t('漏洞地图','Map')].forEach((v,i)=>{const b=button(v,()=>open(i));b.setAttribute('aria-pressed',tab===i);tabs.append(b)});
+ const addTab=(i,v)=>{const b=button(v,()=>open(i));b.setAttribute('aria-pressed',tab===i);tabs.append(b)};
+ addTab(0,t('全站搜索','Search'));addTab(2,t('最近阅读','Recent'));addTab(4,t(account?'我的账号':'登录注册','Account'));
  for(const [label,fn] of [[t('选课','Courses'),choose51],[t('复习笔记','Review notes'),()=>list51('journal')]]){
  const action=button(label,()=>{if(account)return fn();if(tab!==4||!list.querySelector('.account28 form'))open(4);status.textContent='请先登录，再使用「'+label+'」。';list.querySelector('input')?.focus()});
  tabs.append(action)
  }
+ addTab(5,t('漏洞地图','Map'));
  const x=button('×',()=>dialog.close());x.id='fx';x.setAttribute('aria-label','关闭');tabs.append(x);
  if(!dialog.open)dialog.showModal();
  if(which===4){panel();return}if(which===5){mapView();return}if(!which){
@@ -8824,20 +8811,11 @@ const visitor27=(()=>{
  bar.append(area,topic,select,input);narrow();if(area34){input.focus();input.select()}else area.focus();
  if(!index)load()
  }else{
- let rows=which===1?data.saved:which===2?data.recent:data.marks.filter(r=>picked51(r[0]));
- if(which===3){
- const filter=element('select');filter.setAttribute('aria-label','筛选标记');
- for(const v of ['全部标记','已掌握','不熟练','未掌握','有疑问'])filter.add(new Option(v,v));
- filter.onchange=()=>{list.replaceChildren();show(rows.filter(v=>!filter.selectedIndex||v[4]===filter.value))};bar.append(filter);
- }
+ const rows=data.recent;
  if(which===2&&rows.length){const resume=element('a','继续上次阅读 →');resume.href=rows[0][0];bar.append(resume)}
- if(document.getElementById('save27')&&which===3&&picked51(entry()[0])){
- const here=entry();const label=element('small','当前页 · '+here[1]);label.style.width='100%';bar.prepend(label);
- bar.append(picker(here))
- }
- status.textContent=(account?syncText+' · ':memory?'浏览器存储不可用，仅本次有效。':'仅保存在当前浏览器。')+(rows.length?rows.length+' 条'+(which===2?'，最多保留 100 条。':''):which===1?'这里空空的，快去收藏点什么吧～':which===3?'请在阅读页面选择标记。':'你的学习轨迹尚未开始。');
- if(which===2&&rows.length)bar.append(button('清空阅读记录',()=>{if(confirm('清空当前阅读记录？收藏会保留。')){data.recent=[];save();open(2)}}));
- show(rows);tabs.children[which].focus()
+ status.textContent=(account?syncText+' · ':memory?'浏览器存储不可用，仅本次有效。':'仅保存在当前浏览器。')+(rows.length?rows.length+' 条，最多保留 100 条。':'你的学习轨迹尚未开始。');
+ if(which===2&&rows.length)bar.append(button('清空阅读记录',()=>{if(confirm('清空当前阅读记录？')){data.recent=[];save();open(2)}}));
+ show(rows);tabs.querySelector('[aria-pressed=true]')?.focus()
  }
  }
  dialog.addEventListener('click',e=>{if(e.target.closest('a'))dialog.close();else if(e.target===dialog&&(e.clientX<dialog.offsetLeft||e.clientX>dialog.offsetLeft+dialog.offsetWidth||e.clientY<dialog.getBoundingClientRect().top||e.clientY>dialog.getBoundingClientRect().bottom))dialog.close()});
