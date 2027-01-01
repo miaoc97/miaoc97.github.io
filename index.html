@@ -2740,12 +2740,12 @@ const gpReader=(()=>{
   const tong=isBook&&researchBooks[bookKey].source;
   const isED=route==='core/electrodynamics';
   const title=isED?t('电动力学导论','Introduction to Electrodynamics'):isMath?menuItems().math:isBook?catalog[id].short:catalog[id].title;
-  const tabs=isMath?'':Object.entries(catalog).map(([k,item])=>`<a href="#${section}/${k}" ${k===id?'aria-current="page"':''}>${item.title}</a>`).join('');
-  return `<div class="gp-wrap ${isGR?'gp-qft gp-gr':tong?'gp-qft gp-tong':isBook?'gp-qft':isED?'gp-ed':route==='research/gravity'?'gp-null':''}">
+  const tabs=isMath||isED?'':Object.entries(catalog).map(([k,item])=>`<a href="#${section}/${k}" ${k===id?'aria-current="page"':''}>${item.title}</a>`).join('');
+  return `<div class="gp-wrap ${isGR?'gp-qft gp-gr':tong?'gp-qft gp-tong':isBook?'gp-qft':isED?'gp-ed gp-qft':route==='research/gravity'?'gp-null':''}">
   <div class="gp-route">
    <a class="gp-back" href="#${isED?route:section}">${chev('prev',15)}${isED?t("全部章节","Chapters"):isBook?highEnergy()[bookKey].title:menuItems()[section]}</a>
    <div class="gp-tabs">${tabs}</div>
-   ${isBook?`<label class="q-jump">
+   ${isED?`<label class="q-jump"><span class="q-large">${t('全部章节','Chapters')}</span><span class="q-small"></span>${chev('next',15)}<select aria-label="${t('切换电动力学章节','Select chapter')}"></select></label>`:isBook?`<label class="q-jump">
     <span class="q-large">${t('全部专题','Topics')}</span>
     <span class="q-small">${title}</span>${chev('next',15)}
     <select aria-label="${tong?t('切换'+highEnergy()[bookKey].title+'章节','Select a '+tong+' chapter'):isGR?t('切换广义相对论专题','Select a GR topic'):t('切换量子场论专题','Select a QFT topic')}">${Object.entries(catalog).map(([k,v],i)=>'<option value="'+k+'"'+(id===k?' selected':'')+'>'+(tong&&courses[section+'/'+k]?.chapter||i+1)+' · '+v.title+'</option>').join('')}</select>
@@ -2850,7 +2850,7 @@ const gpReader=(()=>{
   const follow=()=>groups.filter(active).forEach(c=>state.open.add(c));
   follow();
   const kind=k=>k==='例题'?t('例题','Examples'):t('知识点','Concepts');
-  const leaf=n=>`<a class="gp-link" href="#${route}/${n.code}" aria-label="${txt(kind(n.kind)+' '+n.index+' '+n.title)}" ${item.code===n.code?'aria-current="location"':''}><span>${txt(n.index)}</span><span>${txt(n.title)}</span></a>`;
+  const leaf=n=>`<a class="gp-link" href="#${d.chapterRoute||route}/${n.code}" aria-label="${txt(kind(n.kind)+' '+n.index+' '+n.title)}" ${item.code===n.code?'aria-current="location"':''}><span>${txt(n.index)}</span><span>${txt(n.title)}</span></a>`;
   const entries=nodes=>['知识点','例题'].flatMap(k=>nodes.filter(n=>n.kind===k)).map(leaf).join('');
   const row=(n,depth=0)=>{
    const on=state.open.has(n.code);
@@ -2919,15 +2919,42 @@ const gpReader=(()=>{
   try{
    const [d]=await Promise.all([data(route),asset(true),asset(false)]);
    if(!root.isConnected)return;
-   const item=d.byCode.get(d.anchors[anchor])||d.byCode.get(code)||d.byCode.get(d.jump[code])||d.all[0];
-   renderPage(d,item,route,area,anchor);
+   const ed=route==='core/electrodynamics';
+   const chapter=ed&&d.tree.find(c=>c.code===code);
+   if(chapter){
+    code=anchor||chapter.num;
+    anchor=location.hash.split('/')[4];
+   }
+   const item=d.byCode.get(d.anchors[anchor])||d.byCode.get(code)||d.byCode.get(d.jump[code])||d.byCode.get(d.jump[chapter?.num])||d.all[0];
+   if(!ed)renderPage(d,item,route,area,anchor);
    if(route==='core/electrodynamics'){
     const ch=d.tree.find(c=>item.ancestry.includes(c.code));
     if(ch){
      root.querySelector('.gp-side-title strong').textContent=ch.title;
      root.querySelector('.gp-side-title small').textContent=ch.num==='00'?t('导读','Guide'):(/^[ABC]$/.test(ch.num)?t('附录 ','Appendix ')+ch.num:t('第 '+ch.num+' 章','Chapter '+ch.num));
-     root.querySelector('.gp-find input').placeholder=t('搜索全书','Search the book');
-     directory({...d,tree:ch.children},item,route,root);
+     const chapterRoute=route+'/'+ch.code;
+     const label=c=>t(c.title,edEnglish[d.tree.indexOf(c)-1]||'Reading guide');
+     const tabs=root.querySelector('.gp-tabs');
+     for(const c of d.tree){
+      const link=document.createElement('a');
+      link.href='#'+route+'/'+c.code;
+      link.textContent=label(c);
+      if(c===ch)link.setAttribute('aria-current','page');
+      tabs.append(link);
+      chooser.add(new Option(label(c),c.code,false,c===ch));
+     }
+     root.querySelector('.q-small').textContent=label(ch);
+     chooser.onchange=()=>{location.hash='#'+route+'/'+chooser.value};
+     const search=root.querySelector('.gp-find input');
+     search.placeholder=t('搜索本章','Search this chapter');
+     search.setAttribute('aria-label',search.placeholder);
+     renderPage(d,item,route,area,anchor);
+     for(const a of area.querySelectorAll('a[href^="#core/electrodynamics/"]')){
+      const [,,target,ref]=a.hash.split('/');
+      const dest=d.byCode.get(d.anchors[ref])||d.byCode.get(target)||d.byCode.get(d.jump[target]);
+      if(dest)a.href='#'+route+'/'+dest.ancestry[0]+'/'+dest.code+(ref?'/'+ref:'');
+     }
+     directory({...d,chapterRoute,tree:ch.children,all:d.all.filter(v=>v.ancestry[0]===ch.code)},item,route,root);
      return;
     }
    }
@@ -2939,11 +2966,12 @@ const gpReader=(()=>{
    area.setAttribute('aria-busy','false')
   }
  }
+  const edEnglish=['Vector Analysis','Electrostatics','Potentials','Electric Fields in Matter','Magnetostatics','Magnetic Fields in Matter','Electrodynamics','Conservation Laws','Electromagnetic Waves','Potentials and Fields','Radiation','Electrodynamics and Relativity','Vector Calculus in Curvilinear Coordinates','Helmholtz Theorem','Systems of Units'];
  function edIndex(){
   const route='core/electrodynamics';
   const target=document.getElementById('ed-list');
   const illustrations='dot-cross ring-field ground-plane bound-charges biot-geometry hysteresis induction coax-power plane-wave pastcone radiation-pattern lightclock scale-wedge helmholtz unit-wave'.split(' ');
-  const english=['Vector Analysis','Electrostatics','Potentials','Electric Fields in Matter','Magnetostatics','Magnetic Fields in Matter','Electrodynamics','Conservation Laws','Electromagnetic Waves','Potentials and Fields','Radiation','Electrodynamics and Relativity','Vector Calculus in Curvilinear Coordinates','Helmholtz Theorem','Systems of Units'];
+  const english=edEnglish;
   data(route).then(d=>{
    if(!target.isConnected)return;
    function card(c){
@@ -2951,13 +2979,13 @@ const gpReader=(()=>{
     const label=i<12?t('第 '+c.num+' 章','Chapter '+c.num):t('附录 '+c.num,'Appendix '+c.num);
     const title=t(c.title,english[i]);
     const count=c.children.reduce((n,v)=>n+v.children.length,0);
-    return '<a class="subject-entry" href="#'+route+'/'+c.num+'"><div class="artbox"><img alt="" src="'+d.images[illustrations[i]]+'"></div><div><h2>'+txt(title)+'</h2><p><span class="q-no">'+label+'</span>'+t(count+' 条',count+' items')+'</p></div></a>';
+    return '<a class="subject-entry" href="#'+route+'/'+c.code+'"><div class="artbox"><img alt="" src="'+d.images[illustrations[i]]+'"></div><div><h2>'+txt(title)+'</h2><p><span class="q-no">'+label+'</span>'+t(count+' 条',count+' items')+'</p></div></a>';
    }
    target.innerHTML='<div class="subject-index qft-index ed-cards">'+d.tree.slice(1,13).map(card).join('')+'</div><h2 class="ed-supp">'+t('附录','Appendices')+'</h2><div class="subject-index qft-index ed-cards">'+d.tree.slice(13).map(card).join('')+'</div>';
   }).catch(()=>{target.innerHTML='<button class="gp-retry">'+t('重新加载','Retry')+'</button>';target.firstChild.onclick=edIndex});
  }
  function edHome(){
-  return '<article class="wrap subpage subject-page wide subject-home qft-home"><a class="subject-parent" href="#core">'+menuItems().core+'</a><h1>'+t('电动力学导论','Introduction to Electrodynamics')+'</h1><div class="subject-tabs ed-tabs"><a href="#core/electrodynamics/intro">'+t('读法与符号','Notation')+'</a><a href="#core/electrodynamics/lookup">'+t('按问题查公式','Formula finder')+'</a><a href="#core/electrodynamics/part-1">'+t('四篇导读','Reading guide')+'</a></div><div id="ed-list" aria-live="polite">'+t('正在加载章节…','Loading chapters…')+'</div></article>';
+  return '<article class="wrap subpage subject-page wide subject-home qft-home"><a class="subject-parent" href="#core">'+menuItems().core+'</a><h1>'+t('电动力学导论','Introduction to Electrodynamics')+'</h1><div class="subject-tabs ed-tabs"><a href="#core/electrodynamics/ch00/intro">'+t('读法与符号','Notation')+'</a><a href="#core/electrodynamics/ch00/lookup">'+t('按问题查公式','Formula finder')+'</a><a href="#core/electrodynamics/ch00/part-1">'+t('四篇导读','Reading guide')+'</a></div><div id="ed-list" aria-live="polite">'+t('正在加载章节…','Loading chapters…')+'</div></article>';
  }
  return {has,shell,mount,edHome,edIndex,appendix,pointCount:route=>courses[route]?.points}
 })();
@@ -5204,13 +5232,12 @@ const schoolCourse=(()=>{
       head.append(node('span','hs-point-num',num),node('span','hs-point-text',name));
       folder.append(head);
       pieces.forEach(([caption,start],i)=>{
-       const digits='〇一二三四五六七八九',n=i+1;
-       const cn=n<10?digits[n]:(n<20?'':digits[Math.floor(n/10)])+'十'+(n%10?digits[n%10]:'');
+       const n=i+1,cn='（'+n+'）';
        const id=i?key+'-'+n:key,a=node('a','hs-point');
        a.href=link.hash+'/'+id;
        Object.assign(a.dataset,{key:id,sourceKey:key,clip:start+','+(pieces[i+1]?.[1]??''),parentTitle:name});
        a.title=caption;
-       a.setAttribute('aria-label',name+' · '+cn+'、'+caption);
+       a.setAttribute('aria-label',name+' · '+cn+' '+caption);
        a.append(node('span','hs-point-num',cn),node('span','hs-point-text',caption));
        folder.append(a);
        points.push(a);
@@ -5404,7 +5431,7 @@ const schoolCourse=(()=>{
     const sheet=row.querySelector('[data-part]');
     sheet.dataset.clip=point.dataset.clip;
     sheet.dataset.desc=point.title;
-    title.textContent=point.firstElementChild.textContent+'、'+point.title;
+    title.textContent=point.firstElementChild.textContent+' '+point.title;
     if(pageNumber)pageNumber.remove();
    }
    const bar=node('div','hs-single-meta');
