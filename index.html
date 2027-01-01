@@ -1798,6 +1798,12 @@ body:has(.gp-wrap dialog[open]){overflow:hidden}
 .hs-chem .hs-scroll .hs-point{grid-template-columns:2.45rem minmax(0,1fr)}
 .hs-chem .hs-scroll .hs-examples .hs-point{grid-template-columns:3.5rem minmax(0,1fr)}
 .hs-chem .hs-scroll .hs-point-num{white-space:nowrap}
+.hs-chem .hs-scroll .chem-parts>summary{padding:.44rem .4rem;gap:.24rem;min-height:2.5rem;font-size:.9rem;font-weight:500}
+.hs-chem .chem-parts>summary .hs-point-num{flex:0 0 2.45rem}
+.hs-chem .chem-parts>summary::after{margin-left:auto}
+.hs-chem .hs-scroll .chem-parts>.hs-point{margin-left:1rem;padding-block:.36rem;font-size:.85rem}
+.hs-chem .chem-parts[hidden],.hs-chem .hs-point[hidden]{display:none}
+.hs-chem #m20 .m-paper>span,.hs-chem #m20 .m-scroll div>span{width:100%}
 .hs-chem #m20 summary .m-label{overflow-wrap:anywhere}
 .hs-chem #m20 .m-paper,.hs-chem #m20 .m-scroll img{background:#fff;color-scheme:light}
 @media (max-width:820px){
@@ -4970,7 +4976,7 @@ const chemistryProfiles=(()=>{
   const request=new AbortController();
   const cancel=setTimeout(()=>request.abort(),30000);
   try{
-   const response=await fetch('chemistry/catalog.json',{cache:'no-cache',signal:request.signal});
+   const response=await fetch('chemistry/catalog.json?v=e474a8cb29',{cache:'no-cache',signal:request.signal});
    if(!response.ok)throw Error();
    const raw=await response.json();
    for(const key of Object.keys(chemistrySubjects())){
@@ -5011,7 +5017,7 @@ const chemistryProfiles=(()=>{
     '<div class="m-sheets"'+resource+' data-part="'+esc(item.answer)+'" data-desc="'+esc(label)+' · 答案与解析"></div></details>':'';
    return '<details class="m-entry"><summary><span class="m-count">'+esc(count)+'</span><span class="m-label">'+esc(label)+'</span>'+
     (item.page?'<span class="m-pg">第 '+esc(item.page)+' 页</span>':'')+'</summary>'+
-    '<div class="m-sheets"'+resource+' data-part="'+esc(item.id)+'" data-desc="'+esc(label)+'"></div>'+answer+'</details>';
+    '<div class="m-sheets"'+resource+(item.pieces?' data-pieces="'+esc(JSON.stringify(item.pieces))+'"':'')+' data-part="'+esc(item.id)+'" data-desc="'+esc(label)+'"></div>'+answer+'</details>';
   }).join('');
  }
  const lightbox='<dialog class="m-light" aria-label="放大阅读"><div class="m-bar">'+
@@ -5192,6 +5198,27 @@ const schoolCourse=(()=>{
      const key=row.querySelector('[data-part]').dataset.part;
      const num=row.querySelector('.m-count').textContent.trim();
      const name=row.querySelector('.m-label').textContent.trim();
+     const raw=row.querySelector('[data-pieces]')?.dataset.pieces;
+     if(raw){
+      const pieces=JSON.parse(raw),folder=node('details','chem-parts'),head=node('summary','');
+      head.append(node('span','hs-point-num',num),node('span','hs-point-text',name));
+      folder.append(head);
+      pieces.forEach(([caption,start],i)=>{
+       const digits='〇一二三四五六七八九',n=i+1;
+       const cn=n<10?digits[n]:(n<20?'':digits[Math.floor(n/10)])+'十'+(n%10?digits[n%10]:'');
+       const id=i?key+'-'+n:key,a=node('a','hs-point');
+       a.href=link.hash+'/'+id;
+       Object.assign(a.dataset,{key:id,sourceKey:key,clip:start+','+(pieces[i+1]?.[1]??''),parentTitle:name});
+       a.title=caption;
+       a.setAttribute('aria-label',name+' · '+cn+'、'+caption);
+       a.append(node('span','hs-point-num',cn),node('span','hs-point-text',caption));
+       folder.append(a);
+       points.push(a);
+       matching.set(a,clean(kind+' '+num+' '+name+' '+cn+' '+caption));
+      });
+      block.append(folder);
+      continue;
+     }
      const a=node('a','hs-point');
      a.href=link.hash+'/'+key;
      a.dataset.key=key;
@@ -5245,6 +5272,16 @@ const schoolCourse=(()=>{
     if(!hit&&parentMatch){
      for(const p of points)p.hidden=false;
      count++;
+    }
+    for(const folder of tree.querySelectorAll('.chem-parts')){
+     folder.hidden=!folder.querySelector('a:not([hidden])');
+     if(term){
+      if(!folder.hasAttribute('data-saved'))folder.dataset.saved=String(folder.open);
+      folder.open=!folder.hidden;
+     }else if(folder.hasAttribute('data-saved')){
+      folder.open=folder.dataset.saved==='true'||folder.contains(point);
+      delete folder.dataset.saved;
+     }
     }
     for(const block of sections)block.hidden=!block.querySelector('a:not([hidden])');
     if(term){
@@ -5338,7 +5375,7 @@ const schoolCourse=(()=>{
    const tpl=document.createElement('template');
    tpl.innerHTML=page.html;
    const fragment=tpl.content,read=fragment.querySelector('.m-read');
-   const key=point.dataset.key,isExample=!!point.closest('.hs-examples');
+   const key=point.dataset.sourceKey||point.dataset.key,isExample=!!point.closest('.hs-examples');
    const row=read.querySelector('[data-part="'+key+'"]').closest('.m-entry');
    const summary=row.querySelector('summary'),body=read.querySelector('.m-body');
    const number=summary.querySelector('.m-count').textContent.trim();
@@ -5363,9 +5400,17 @@ const schoolCourse=(()=>{
    read.classList.add('hs-single');
    if(isExample)read.classList.add('hs-question');
    title.textContent=point.title;
+   if(point.dataset.clip){
+    const sheet=row.querySelector('[data-part]');
+    sheet.dataset.clip=point.dataset.clip;
+    sheet.dataset.desc=point.title;
+    title.textContent=point.firstElementChild.textContent+'、'+point.title;
+    if(pageNumber)pageNumber.remove();
+   }
    const bar=node('div','hs-single-meta');
    bar.append(node('span','hs-single-type',tag));
-   if(pageNumber)bar.append(pageNumber);
+   if(point.dataset.clip)bar.append(node('span','',point.dataset.parentTitle));
+   else if(pageNumber)bar.append(pageNumber);
    read.querySelector('.m-jump').replaceWith(bar);
    const entry=node('section','m-entry');
    entry.setAttribute('aria-label',tag+' '+point.title);
@@ -5404,6 +5449,8 @@ const schoolCourse=(()=>{
    point=key==='all'?null:(unit.points.find(p=>p.dataset.key===key)||unit.points[0]);
    selected.setAttribute('aria-current','page');
    if(point)point.setAttribute('aria-current','location');
+   const folder=point?.closest('.chem-parts');
+   if(folder)folder.open=true;
    if(selected.hidden||point?.hidden){find.value='';filter()}
    unit.expand(true);
    for(const ch of groups){
@@ -5480,9 +5527,9 @@ const schoolCourse=(()=>{
   modal.addEventListener('close',()=>{viewport.replaceChildren()});
   function enlarge(part){
    const box=document.createElement('div');
-   for(const img of part.querySelectorAll('img')){
-    const copy=img.cloneNode();
-    copy.loading='eager';
+   for(const element of part.querySelector('.m-paper').children){
+    const copy=element.cloneNode(true);
+    (copy.querySelector('img')||copy).loading='eager';
     box.append(copy);
    }
    viewport.replaceChildren(box);
@@ -5522,12 +5569,23 @@ const schoolCourse=(()=>{
      button.setAttribute('aria-label','放大阅读 · '+part.dataset.desc);
      button.title='点击放大阅读';
      button.onclick=()=>enlarge(part);
+     let offset=0;
+     const [from,end]=(part.dataset.clip||'0,').split(',').map(Number);
      for(const [page,h,payload] of rows){
+      const lo=Math.max(0,from-offset),hi=Math.min(h,(end||Infinity)-offset);
+      offset+=h;
+      if(hi<=lo)continue;
       if(!payload.startsWith('UklGR')||!(h>0))throw Error();
       const img=new Image();
       img.src='data:image/webp;base64,'+payload;
       img.width=source.closest('.hs-chem')?1250:(group?1350:1551);img.height=h;img.decoding='async';img.alt=part.dataset.desc+'，第 '+page+' 页';
-      button.append(img);
+      if(lo||hi<h){
+       const strip=document.createElement('span');
+       strip.style.cssText='display:block;overflow:hidden;aspect-ratio:1250/'+(hi-lo);
+       img.style.transform='translateY('+(-100*lo/h)+'%)';
+       strip.append(img);
+       button.append(strip);
+      }else button.append(img);
      }
      return button;
     });
