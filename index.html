@@ -2271,6 +2271,18 @@ body:has(main .hero){--serif:Georgia,"Times New Roman",HomeSong,"Songti SC","Not
 .find27 .cells28 button[aria-current],.find27 .cells28 button:hover{outline:2px solid var(--deep);outline-offset:1px}
 .find27 h4{margin:16px 0 7px;font-size:14px}
 @media(max-width:560px){.find27[data-mode] .ftabs{display:grid;grid-template-columns:repeat(3,1fr) 30px;gap:0}.find27[data-mode] .ftabs button{padding:3px;min-height:31px}.find27[data-mode] #fx{grid-column:4;grid-row:1/3}.find27[data-mode="5"] .fhead{grid-template-columns:1fr 1fr;gap:4px}.find27[data-mode="5"] .fhead select:last-child{grid-column:1/-1}.find27[data-mode="5"] #fstatus{padding:4px 12px}.find27[data-mode] #flist{padding-bottom:25px}}
+</style><style>main .grade31{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 18px;font:14px/1.45 system-ui,sans-serif;color:var(--sub);text-align:left;letter-spacing:normal}
+main .grade31 span{font-size:13px;margin-right:4px}
+main .grade31 button{--shade:#197355;display:inline-flex;align-items:center;justify-content:center;color:var(--body);border:1px solid var(--rule);background:transparent;border-radius:9px;padding:5px 10px;gap:5px;min-height:35px;font:inherit;cursor:pointer;white-space:nowrap}
+main .grade31 button[data-grade="不熟练"]{--shade:#976100}
+main .grade31 button[data-grade="未掌握"]{--shade:#b54738}
+main .grade31 button[data-grade="有疑问"]{--shade:#6856a3}
+main .grade31 button:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--shade)}
+main .grade31 button:hover{border-color:var(--shade)}
+main .grade31 button[aria-pressed=true]{color:white;background:var(--shade);border-color:var(--shade)}
+main .grade31 button[aria-pressed=true]:before{background:none;border:solid white;border-width:0 2px 2px 0;border-radius:0;width:4px;height:8px;transform:rotate(45deg);margin:-2px 2px 0 0}
+main .grade31 small{font:12px/1.4 system-ui,sans-serif;color:var(--sub);margin:0 0 0 auto;display:inline}
+@media(max-width:650px){main .grade31{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0 16px}main .grade31 span{grid-column:1/3;grid-row:1}main .grade31 small{grid-column:3/5;grid-row:1}main .grade31 button{padding:4px 0;font-size:13px;gap:3px;min-height:37px}main .grade31:lang(en) button{font-size:11px;white-space:normal}}
 </style></head>
 <body>
  <header id="header"></header>
@@ -7409,6 +7421,7 @@ const study=(()=>{
  }
  function mark(title,id,prose=false){
   if(!title||!id)return;
+  visitor27.readingGrade(title,id);
   const owner=!!code,openEditor=readingEditor.attach(title,id,prose,owner);
   pendingTools=()=>{
    if(!title.isConnected||!code)return;
@@ -7737,6 +7750,7 @@ function render(mode='route'){
  const entry=document.createElement('a');entry.href='#study';entry.textContent=t('学习进度','Study progress');
  document.querySelector('footer .foot').append(entry);entry.textContent=t('站主学习进度','Owner progress');for(const [label,tab] of [['个人中心',4],['知识漏洞地图',5]]){const a=document.createElement('button');a.textContent=label;a.style.color='var(--teal)';a.onclick=()=>visitor27.open(tab);entry.before(a)}
  if(name==='study')study.mount();
+ if(main.querySelector('.d-single')&&!(key==='general'&&id==='optics'))visitor27.readingGrade(main.querySelector('.d-single-content h1'),location.hash);
  if(key==='general'&&id==='optics'&&part)study.mark(main.querySelector('h1'),'#general/optics');
  if(name==='wishes')mountPool(document.getElementById('main'),en);
  if(name==='home'){
@@ -8208,7 +8222,7 @@ const visitor27=(()=>{
  let account=null,rev=-1,flight=null,queue=[],syncText='',previous='',mapRows,loadingMap,subject='',course='',unit='',filter='',chosen='',serial=0;
  function storage(){try{return JSON.parse(localStorage.getItem(sessionKey)||'null')}catch{return null}}
  function snapshot(){previous=JSON.stringify(data)}
- function notify(s){syncText=s;dialog.querySelectorAll('.sync28').forEach(x=>x.textContent=s)}
+ function notify(s){syncText=s;paintGrade();dialog.querySelectorAll('.sync28').forEach(x=>x.textContent=s)}
  function rowState(records){let out=blank();for(const g of groups)out[g]=Object.values(records[g]||{}).sort((a,b)=>b[3]-a[3]);return out}
  function put(changes){
  for(const [g,u,v,how] of changes){
@@ -8318,7 +8332,7 @@ const visitor27=(()=>{
  if(!mapRows){
  status.textContent='正在载入知识目录…';
  if(!loadingMap)loadingMap=fetch('study-map.json?v=phy-cut5').then(r=>{if(!r.ok)throw Error();return r.json()});
- loadingMap.then(rows=>{mapRows=rows;if(task===serial&&tab===5)mapView()}).catch(()=>{loadingMap=null;if(task===serial){status.textContent='目录加载失败';list.replaceChildren(button('重试',mapView))}});return
+ loadingMap.then(rows=>{mapRows=rows.concat([["数学", "线性代数", "#math/linear-algebra/read", "线性代数", "线性代数概览", false, "线性代数", "概览", "数学|#math/linear-algebra/read", "数学|#math/linear-algebra/read|1"], ["数学", "常微分方程", "#math/ode/read", "常微分方程", "常微分方程概览", false, "常微分方程", "概览", "数学|#math/ode/read", "数学|#math/ode/read|1"], ["数学", "偏微分方程", "#math/pde/read", "偏微分方程", "偏微分方程概览", false, "偏微分方程", "概览", "数学|#math/pde/read", "数学|#math/pde/read|1"], ["数学", "复变函数", "#math/complex-analysis/read", "复变函数", "复变函数概览", false, "复变函数", "概览", "数学|#math/complex-analysis/read", "数学|#math/complex-analysis/read|1"], ["数学", "群论", "#math/group-theory/read", "群论", "群论概览", false, "群论", "概览", "数学|#math/group-theory/read", "数学|#math/group-theory/read|1"], ["数学", "微分几何", "#notes/basis", "微分几何", "为什么偏导数可以作为基矢量？", false, "微分几何", "概览", "数学|#notes/basis", "数学|#notes/basis|1"], ["数学", "概率论", "#math/probability/read", "概率论", "概率论概览", false, "概率论", "概览", "数学|#math/probability/read", "数学|#math/probability/read|1"]].filter(x=>!rows.some(r=>r[2]===x[2])));if(task===serial&&tab===5)mapView()}).catch(()=>{loadingMap=null;if(task===serial){status.textContent='目录加载失败';list.replaceChildren(button('重试',mapView))}});return
  }
  bar.replaceChildren();list.replaceChildren();status.replaceChildren();
  const marks=new Map(data.marks.map(r=>[r[0],r[4]])),level=r=>Math.max(0,levels.indexOf(marks.get(r[2])));
@@ -8373,7 +8387,7 @@ const visitor27=(()=>{
  }
  function add(k,row){data[k]=[row,...data[k].filter(x=>x[0]!==row[0])];if(k==='recent')data[k].length=Math.min(data[k].length,100);save()}
  function refresh(){
- const mark=document.getElementById('save27');if(!mark)return;
+ paintGrade();const mark=document.getElementById('save27');if(!mark)return;
  const yes=data.saved.some(x=>x[0]===entry()[0]);
  mark.setAttribute('aria-pressed',yes);mark.title=yes?t('取消收藏','Remove bookmark'):t('收藏本页','Bookmark');mark.setAttribute('aria-label',mark.title)
  }
@@ -8443,10 +8457,32 @@ const visitor27=(()=>{
  }
  more()
  }
+ function paintGrade(){
+ for(const box of main.querySelectorAll('.grade31')){
+ const value=data.marks.find(r=>r[0]===box.dataset.point)?.[4]||'';
+ for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(value===b.dataset.grade));
+ box.querySelector('small').textContent=account?syncText:memory?'仅本次有效':value?'已保存到本机':'';
+ }
+ }
+ function readingGrade(title,id){
+ if(!title||!id)return;
+ title.parentElement.querySelector(':scope > .grade31')?.remove();
+ const box=element('div');box.className='grade31';box.dataset.point=id;box.setAttribute('role','group');box.setAttribute('aria-label','掌握程度');
+ const label=element('span',t('掌握程度','Mastery')),state=element('small');state.setAttribute('role','status');box.append(label);
+ levels.slice(1).forEach((v,i)=>{
+ const b=button(t(v,['Mastered','Practising','Not yet','Question'][i]),()=>{
+ const prev=data.marks.find(r=>r[0]===id)?.[4];
+ const record=entry();record[0]=id;record[1]=title.textContent.trim().replace(/^\d+\s+/,'')||record[1];
+ grade(record,prev===v?'':v);
+ });
+ b.dataset.grade=v;b.title=t('再次点击可取消标记','Click again to clear');box.append(b)
+ });
+ box.append(state);title.after(box);paintGrade()
+ }
  function grade(row,grade){
  data.marks=data.marks.filter(v=>v[0]!==row[0]);
  if(grade)data.marks.unshift([...row.slice(0,3),Date.now(),grade]);
- save()
+ save();paintGrade()
  }
  function open(which){
  serial++;dialog.dataset.mode=which;tab=which;tabs.replaceChildren();bar.replaceChildren();list.replaceChildren();list.scrollTop=0;
@@ -8479,7 +8515,7 @@ const visitor27=(()=>{
  dialog.addEventListener('click',e=>{if(e.target.closest('a'))dialog.close();else if(e.target===dialog&&(e.clientX<dialog.offsetLeft||e.clientX>dialog.offsetLeft+dialog.offsetWidth||e.clientY<dialog.getBoundingClientRect().top||e.clientY>dialog.getBoundingClientRect().bottom))dialog.close()});
  window.addEventListener('storage',e=>{if(e.key===key&&!account){read();snapshot();refresh();if(dialog.open)open(tab)}});
  document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!e.altKey&&!document.querySelector('dialog[open]:not(.find27)')){e.preventDefault();open(0)}});
- init28();return {mount,chapters,open}
+ init28();return {mount,chapters,open,readingGrade}
 })();
 
 render('init');
