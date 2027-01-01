@@ -2319,6 +2319,14 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .find27[data-mode="0"] .fhead>*{min-width:0;width:100%;max-width:none;padding:8px 4px}
 .find27[data-mode="0"] .fhead input{grid-column:1/-1;padding-inline:10px}
 @media(max-width:480px){.find27[data-mode="0"] .fhead select{font-size:13px}}
+</style><style>
+.progress35 .fhead strong{overflow-wrap:anywhere;flex:1;min-width:0}
+.progress35 .ftabs strong{margin-right:auto}
+.progress35 .fhead select{min-width:0;max-width:100%;flex:1 1 30%}
+.progress35 #flist .person35{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:6px 12px;width:100%;padding:13px 4px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:transparent;color:var(--body);font:15px/1.5 system-ui;overflow-wrap:anywhere}
+.progress35 .person35 span:last-of-type{color:var(--teal);font-size:13px}
+.progress35 progress{grid-column:1/-1;width:100%;height:6px;accent-color:#197355}
+.progress35 #flist button.person35:hover{background:#19735512}
 </style></head>
 <body>
  <header id="header"></header>
@@ -7988,7 +7996,7 @@ const visitor27=(()=>{
  function ownerPanel(box){
  if(role32==='owner'){
  const tag=element('small',ownerNote||'站主 · 阅读时可直接编辑正文');
- box.append(tag,button('用户管理',()=>manage28(()=>account?.token,account.name)),button('留言管理',()=>location.assign('./wishes-admin.html?v=account32')));
+ box.append(tag,button('学习进度',progress35),button('用户管理',()=>manage28(()=>account?.token,account.name)),button('留言管理',()=>location.assign('./wishes-admin.html?v=account32')));
  return
  }
  if(role32==='retry'){box.append(button('重新验证账号权限',()=>checkRole()));return}
@@ -8101,7 +8109,7 @@ const visitor27=(()=>{
  const old=account;if(queue.length)await sync();if(old!==account)return;
  if(queue.length&&!confirm('仍有修改未同步，退出会丢失这些修改。继续退出？'))return;
  remember(null);switchTo(null);stash();learnerAPI('logout',{token:old.token}).catch(()=>{})
- }));box.append(element('small','仅在自己的设备上合并游客记录。共用设备用完请退出。'));return
+ }));box.append(element('small','站主可查看已同步的掌握程度。仅在自己的设备上合并游客记录。共用设备用完请退出。'));return
  }
  const reg=mode==='register',reset=mode==='reset';
  box.append(element('h3',reg?'注册学习账号':reset?'重设密码':'登录学习账号'));
@@ -8122,7 +8130,7 @@ const visitor27=(()=>{
  if(!reg)box.append(button('注册账号',()=>panel('register')));
  if(reg||reset)box.append(button('返回登录',()=>panel()));
  if(!reset)box.append(button('忘记密码？',()=>panel('reset')));
- box.append(element('small','无需邮箱。登录后，收藏、标记和最近阅读会同步到云端，登录状态保留 30 天。游客也可以使用地图。'));
+ box.append(element('small','无需邮箱。登录后，收藏、标记和最近阅读会同步到云端，登录状态保留 30 天。站主可查看已同步的掌握程度。游客也可以使用地图。'));
  form.onsubmit=async e=>{
  e.preventDefault();if(again&&pw.value!==again.value){notice.textContent='两次密码输入不一致';return}
  send.disabled=true;notice.textContent='请稍候…';
@@ -8133,6 +8141,70 @@ const visitor27=(()=>{
  }
  }
  let mapPage='';const levels=['未学习','已掌握','不熟练','未掌握','有疑问'];
+ function progress35(){
+ const who=account,d=element('dialog');d.className='find27 progress35';d.setAttribute('aria-label','学习进度');
+ d.innerHTML='<div class="ftabs"><strong>学习进度</strong></div><div class="fhead"></div><div id="fstatus" role="status"></div><div id="flist"></div>';
+ const [head,nav,info,body]=d.children;
+ document.body.append(d);d.showModal();
+ let version=0,users=[],q='',current='',rows=[],marks={},path=[],filter35='';
+ const guard=()=>{if(account!==who||role32!=='owner')d.close()};
+ const timer=setInterval(guard,500);
+ d.onclose=()=>{clearInterval(timer);d.remove()};
+ head.append(button('刷新',()=>load35(current)),button('×',()=>d.close()));head.lastChild.setAttribute('aria-label','关闭');
+ function reset(){nav.replaceChildren();body.replaceChildren();body.scrollTop=0;info.textContent=''}
+ function overview(){
+ reset();const input=element('input');input.type='search';input.placeholder='搜索用户名或昵称';input.value=q;nav.append(input);
+ function draw(){
+ body.replaceChildren();const hits=users.filter(([n,k])=>(n+' '+(k||'')).toLowerCase().includes(q.trim().toLowerCase()));
+ info.textContent=hits.length+' 人 · 按本人同步的标记统计';
+ for(const [name,nick,num,ok] of hits){
+ const b=button('',()=>{path=[];filter35='';load35(name)});b.className='person35';
+ b.append(element('strong',nick?nick+'（'+name+'）':name),element('span','已标记 '+num+' · 已掌握 '+ok+' ›'));body.append(b)
+ }}
+ input.oninput=()=>{q=input.value;draw()};draw()
+ }
+ function detail(){
+ reset();nav.append(button('‹ 全部用户',()=>{version++;current='';overview()}),element('strong',current));
+ const cols=[0,1,8],labels=['学科','栏目','章节'];
+ let subset=rows;
+ for(let i=0;i<3;i++){
+ const sel=element('select');sel.setAttribute('aria-label',labels[i]);sel.add(new Option('全部'+labels[i],''));
+ for(const [v,label] of new Map(subset.map(r=>[r[cols[i]],r[i===2?6:cols[i]]])))sel.add(new Option(label,v));
+ sel.value=path[i]||'';sel.onchange=()=>{path=path.slice(0,i);if(sel.value)path.push(sel.value);detail()};nav.append(sel);
+ if(!path[i])break;
+ subset=subset.filter(r=>r[cols[i]]===path[i])
+ }
+ const grade=r=>marks[r[2]]||levels[0],count=(a,l)=>a.filter(r=>grade(r)===l).length;
+ const ok=count(subset,levels[1]),total=subset.length;
+ info.append(element('strong','已掌握 '+ok+' / '+total+' · '+(total?Math.round(ok*100/total):0)+'%'));
+ const legend=element('div');legend.className='legend28';
+ ['',...levels].forEach((l,i)=>{const b=button((l||'全部')+' '+(l?count(subset,l):total),()=>{filter35=l;detail()});b.dataset.level=i-1;b.setAttribute('aria-pressed',l===filter35);legend.append(b)});info.append(legend);
+ if(path.length<3){
+ const col=cols[path.length],groups=new Map();
+ for(const r of subset){if(!groups.has(r[col]))groups.set(r[col],[]);groups.get(r[col]).push(r)}
+ for(const [v,a] of groups){
+ const n=count(a,filter35||levels[1]);if(filter35&&!n)continue;
+ const b=button('',()=>{path.push(v);detail()});b.className='person35';
+ const meter=element('progress');meter.max=a.length;meter.value=n;
+ b.append(element('strong',a[0][col===8?6:col]),element('span',(filter35||'已掌握')+' '+n+' / '+a.length+' ›'),meter);body.append(b)
+ }
+ }else for(const r of subset){
+ if(filter35&&grade(r)!==filter35)continue;
+ const line=element('div');line.className='person35';line.append(element('span',(r[5]?'例题 · ':'')+r[4]),element('span',grade(r)));body.append(line)
+ }
+ if(!body.childElementCount)body.append(element('p','暂无符合条件的记录'))
+ }
+ async function load35(name){
+ const seq=++version;current=name;reset();info.textContent='正在读取学习进度…';
+ try{
+ const r=await learnerAPI(name?'detail35':'progress35',{token:who.token,name});
+ if(name&&!rows.length){const res=await fetch('study-map.json?v=phy-cut5');if(!res.ok)throw Error('目录加载失败');const raw=await res.json();rows=raw.concat([["数学", "线性代数", "#math/linear-algebra/read", "线性代数", "线性代数概览", false, "线性代数", "概览", "数学|#math/linear-algebra/read", "数学|#math/linear-algebra/read|1"], ["数学", "常微分方程", "#math/ode/read", "常微分方程", "常微分方程概览", false, "常微分方程", "概览", "数学|#math/ode/read", "数学|#math/ode/read|1"], ["数学", "偏微分方程", "#math/pde/read", "偏微分方程", "偏微分方程概览", false, "偏微分方程", "概览", "数学|#math/pde/read", "数学|#math/pde/read|1"], ["数学", "复变函数", "#math/complex-analysis/read", "复变函数", "复变函数概览", false, "复变函数", "概览", "数学|#math/complex-analysis/read", "数学|#math/complex-analysis/read|1"], ["数学", "群论", "#math/group-theory/read", "群论", "群论概览", false, "群论", "概览", "数学|#math/group-theory/read", "数学|#math/group-theory/read|1"], ["数学", "微分几何", "#notes/basis", "微分几何", "为什么偏导数可以作为基矢量？", false, "微分几何", "概览", "数学|#notes/basis", "数学|#notes/basis|1"], ["数学", "概率论", "#math/probability/read", "概率论", "概率论概览", false, "概率论", "概览", "数学|#math/probability/read", "数学|#math/probability/read|1"]].filter(x=>!raw.some(r=>r[2]===x[2])))}
+ if(seq!==version||!d.open||account!==who)return;
+ if(name){marks=r.marks;detail()}else{users=r.users;overview()}
+ }catch(e){if(seq===version){info.textContent=e.message;nav.append(button('返回用户列表',()=>load35('')))}}
+ }
+ load35('')
+ }
  function mapView(){
  const task=++serial;
  if(!mapRows){
