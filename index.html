@@ -294,6 +294,17 @@ nav:lang(en){gap:clamp(.8rem,1.22vw,1.35rem)}
 @media(max-width:470px){nav:lang(en){grid-template-columns:1fr}}
 .identity{display:flex;align-items:center;gap:clamp(1.05rem,1.5vw,1.65rem)}
 .portrait{display:block;width:clamp(82px,7vw,114px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 3px #fff,0 2px 12px #143e411a;flex:none}
+.school-row{margin-top:1.65rem;min-width:0}
+.school-row>h2{font-size:1.45rem;color:var(--deep)}
+.school-row .subject-index{margin-top:.7rem;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);column-gap:clamp(.85rem,1.6vw,1.5rem)}
+.school-row .subject-index .subject-entry{flex-direction:column;min-width:0;gap:.75rem;text-align:center;padding:1rem 0 .6rem}
+.school-row .subject-entry .artbox{width:100%;max-width:190px;aspect-ratio:1.58}
+.school-row .subject-entry p{font-size:.9rem;margin-top:.25rem}
+@media(max-width:960px){
+ .school-row .subject-index{grid-auto-columns:max(132px,26%);overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:.4rem}
+ .school-row .subject-entry{scroll-snap-align:start;overflow-wrap:anywhere}
+ .school-row .subject-entry p:lang(zh) span{white-space:normal}
+}
 .subject-index{display:grid;grid-template-columns:minmax(0,1fr);margin-top:1.9rem}
 .subject-entry{display:flex;align-items:center;gap:1.32rem;border-top:1px solid var(--rule);padding:1.7rem 0;color:var(--ink)}
 .subject-entry h2{font-size:1.46rem;letter-spacing:.02em}
@@ -361,7 +372,7 @@ nav:lang(en){gap:clamp(.8rem,1.22vw,1.35rem)}
 .teaching-tabs~.topic+.topic{margin-top:2rem;border-top:1px solid var(--rule)}
 .subject-index .subject-entry p{text-wrap:balance}
 @media(min-width:961px){
- .subject-index.school-index{max-width:50rem}
+
  .subject-index.frontier-index{max-width:18rem}
  .subject-index{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);column-gap:clamp(1rem,1.8vw,1.8rem)}
  .subject-index .subject-entry{min-width:0;flex-direction:column;gap:1.15rem;text-align:center;padding:1.45rem 0 1.9rem}
@@ -3057,9 +3068,15 @@ function subjectPage(section,id,all){
  </article>`;
 }
 function schoolHome(){
- const rows=[['teaching','motion',schoolSubjects()],['chemistry','chem-basics',chemistrySubjects()]];
- return page(menuItems().school,'<div class="subject-index school-index">'+rows.map(([key,art,items])=>
-  '<a class="subject-entry" href="#'+key+'">'+miniArt(art)+'<div><h2>'+menuItems()[key]+'</h2><p>'+Object.values(items).map(x=>x.title).join(t('、',', '))+'</p></div></a>').join('')+'</div>','wide subject-home');
+ const rows=[['teaching',t('物理','Physics'),schoolSubjects()],['chemistry',t('化学','Chemistry'),chemistrySubjects()]];
+ return page(menuItems().school,rows.map(([key,title,items])=>{
+  const template=document.createElement('template');
+  template.innerHTML=subjectPage(key,undefined,items);
+  const list=template.content.querySelector('.subject-index');
+  list.classList.remove('studio-many');
+  list.setAttribute('aria-label',title);
+  return '<section class="school-row"><h2>'+title+'</h2>'+list.outerHTML+'</section>';
+ }).join(''),'wide subject-home');
 }
 function mathSubjects(){return {}}
 function math(){
@@ -6314,7 +6331,7 @@ document.addEventListener('click',event=>{
  subjectPage=function(section,id,all){
   const full=subjects(section,all,true);
   let markup=native.subjectPage(section,id,full);
-  if(!id&&(section==='teaching'||section==='chemistry'))markup=markup.replace('<h1', '<a class="subject-parent" href="#school">'+menuItems().school+'</a><h1');
+
   if(Object.keys(full).length>6)markup=markup.replace('class="subject-index ','class="subject-index studio-many ');
   if(!Object.keys(full).length&&!Object.hasOwn(full,id))markup=markup.replace('</h1>','</h1>'+empty());
   return markup;
@@ -6394,6 +6411,7 @@ document.addEventListener('click',event=>{
  const meta=document.querySelector('meta[name="description"]');
  if(meta)meta.content=[fullName,profile.role,profile.intro].filter(Boolean).join(' · ');
  render=function(mode){
+  if(/^#(?:teaching|chemistry)\/?$/.test(location.hash))history.replaceState(history.state,'','#school');
   if(/^#research\/gravity(?:\/|$)/.test(location.hash))history.replaceState(history.state,'',location.hash.replace('#research/gravity','#frontier/gravity'));
   const [key,id]=location.hash.slice(1).split('/');
   const extra=nav.get(key);
