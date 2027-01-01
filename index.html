@@ -1522,6 +1522,10 @@ body:has(.q-player) #header,body:has(.q-player)>footer{display:none}
 .gp-note p{margin:.24rem 0}
 .gp-body .gp-footnotes{margin-top:1.6rem;padding-top:.85rem;font-size:.91rem;border-top:1px solid var(--rule);color:var(--sub)}
 .gp-fn{color:var(--teal);font-size:.76em}
+#reading-back[hidden]{display:none!important}
+#reading-back:not([hidden]){position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;min-height:44px;padding:0 17px;border-radius:24px;border:1px solid #ffffff44;background:#146668;color:#fff;box-shadow:0 3px 16px #103f4233;font:500 14px/1.45 system-ui,sans-serif;cursor:pointer}
+#reading-back:hover{background:#104f51}
+#reading-back:focus-visible{outline:3px solid #cb643c;outline-offset:3px}
 .gp-ref{font-weight:500;text-decoration:underline;text-decoration-color:#8bb6b0}
 .gp-fig{margin:1.72rem 0 1.9rem;text-align:center}
 .gp-figures{display:flex;align-items:center;justify-content:center;gap:1rem}
@@ -2590,6 +2594,60 @@ const cmAcademia=(function installAcademic(data,buildTree) {
  return {tree:walk(base,'$'),leaves:out}
 });
 /* CM-ACADEMIC:END:1 */
+const readingBack=(()=>{
+ const button=document.createElement('button');
+ button.id='reading-back';
+ button.type='button';
+ button.hidden=true;
+ document.body.append(button);
+ const selector='.gp-body a.gp-ref,.gr-text a.gr-xref';
+ let shownHash=location.hash;
+ function update(){
+  shownHash=location.hash;
+  button.hidden=!history.state?.readingDepth;
+  button.disabled=false;
+  button.textContent=t('↩ 返回阅读位置','↩ Back to reading');
+ }
+ button.onclick=()=>{
+  button.disabled=true;
+  history.back();
+ };
+ // A repeated citation can point at the current URL. Its history
+ // entry still needs a render because hashchange won't fire.
+ window.addEventListener('popstate',()=>{
+  if(location.hash===shownHash && (history.state?.readingSpot||history.state?.readingDepth))render();
+ });
+ function follow(e,a){
+  if(!a?.matches(selector)||!a.hash||a.target||e.defaultPrevented||e.button!==0||
+     e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.origin!==location.origin||a.pathname!==location.pathname)return false;
+  e.preventDefault();
+  const spot={index:Array.from(document.querySelectorAll(selector)).indexOf(a),
+   href:a.hash,top:a.getBoundingClientRect().top,y:scrollY};
+  const depth=history.state?.readingDepth||0;
+  history.replaceState({...history.state,readingSpot:spot},'');
+  history.pushState({readingDepth:depth+1},'',a.hash);
+  render();
+  return true;
+ }
+ function restore(body){
+  const spot=history.state?.readingSpot;
+  if(!spot)return false;
+  const url=location.href;
+  const ready=[document.fonts.ready,...Array.from(body.querySelectorAll('img:not([loading="lazy"])'),img=>img.decode().catch(()=>{}))];
+  const align=()=>{
+   if(!body.isConnected||location.href!==url)return;
+   const a=document.querySelectorAll(selector)[spot.index];
+   const target=a?.hash===spot.href?a:null;
+   if(target)target.focus({preventScroll:true});
+   const top=target?scrollY+target.getBoundingClientRect().top-spot.top:spot.y;
+   window.scrollTo({top,behavior:'instant'});
+  };
+  align();
+  Promise.all(ready).then(()=>requestAnimationFrame(align));
+  return true;
+ }
+ return {update,follow,restore};
+})();
 const gpReader=(()=>{
  const courses={"general/mechanics":{"name":"力","file":"gp-general-mechanics.json?v=275bea4d2826","chapters":9,"points":235},"general/thermal":{"name":"热","file":"gp-general-thermal.json?v=f698dd0ff45d","chapters":7,"points":132},"general/electromagnetism":{"name":"电磁","file":"gp-general-electromagnetism.json?v=2a3bf83716ec","chapters":6,"points":149},"general/atomic":{"name":"原子物理","file":"gp-general-atomic.json?v=515ae23cd400","chapters":4,"points":35},"core/mechanics":{"name":"理论力学","file":"gp-core-mechanics.json?v=97933c011a7b","chapters":7,"points":176},"core/electrodynamics":{"name":"电动力学","file":"gp-core-electrodynamics.json?v=547004079159","chapters":5,"points":112},"core/statistical":{"name":"统计力学","file":"gp-core-statistical.json?v=658438811d96","chapters":5,"points":130},"core/quantum":{"name":"量子力学","file":"gp-core-quantum.json?v=e8ad6c12fadc","chapters":9,"points":265},"math/appendix":{"name":"数学","file":"gp-math-appendix.json?v=3604ee1fe333","chapters":3,"points":25},"research/qft/part-01":{"name":"场论基础与二次量子化","file":"qft/topic-01.json?v=1e8dc990babb","chapters":3,"points":34},"research/qft/part-02":{"name":"散射理论与微扰展开","file":"qft/topic-02.json?v=df5c1a6c7bcf","chapters":4,"points":44},"research/qft/part-03":{"name":"规范不变性与标量 QED","file":"qft/topic-03.json?v=099ae64f94cb","chapters":2,"points":43},"research/qft/part-04":{"name":"旋量场与旋量 QED","file":"qft/topic-04.json?v=a2078d69276d","chapters":4,"points":70},"research/qft/part-05":{"name":"路径积分与生成泛函","file":"qft/topic-05.json?v=7f68e22fd791","chapters":1,"points":33},"research/qft/part-06":{"name":"量子修正与微扰重整化","file":"qft/topic-06.json?v=d0db3a895f0a","chapters":5,"points":92},"research/qft/part-07":{"name":"红外发散","file":"qft/topic-07.json?v=3c5110dbd460","chapters":1,"points":33},"research/qft/part-08":{"name":"可重整性、有效场论与重整化群","file":"qft/topic-08.json?v=c0793e223e5f","chapters":3,"points":105},"research/qft/part-09":{"name":"幺正性与谱分解","file":"qft/topic-09.json?v=6cf192fa1303","chapters":1,"points":15},"research/qft/part-10":{"name":"Yang–Mills 理论与胶子散射","file":"qft/topic-10.json?v=c3a6fac245b0","chapters":3,"points":94},"research/qft/part-11":{"name":"自发对称性破缺与标准模型","file":"qft/topic-11.json?v=320fb93cad2f","chapters":4,"points":61},"research/qft/part-12":{"name":"量子色动力学与部分子模型","file":"qft/topic-12.json?v=47c29c1c74b6","chapters":1,"points":18},"research/qft/part-13":{"name":"有效作用量与 Schwinger 固有时","file":"qft/topic-13.json?v=5b6f006b4c24","chapters":1,"points":20},"research/qft/part-14":{"name":"背景场","file":"qft/topic-14.json?v=82f94d61fc62","chapters":1,"points":18},"research/qft/part-15":{"name":"重夸克物理","file":"qft/topic-15.json?v=b596fd7bbbec","chapters":1,"points":12},"research/qft/part-16":{"name":"喷注与有效场论","file":"qft/topic-16.json?v=6d7834629690","chapters":1,"points":21},"research/qft/part-17":{"name":"惯例","file":"qft/topic-17.json?v=ab05da0ccd7b","chapters":1,"points":11,"appendix":"A"},"research/qft/part-18":{"name":"正规化","file":"qft/topic-18.json?v=97fc0e054aa6","chapters":1,"points":18,"appendix":"B"},"research/gr/part-01":{"name":"狭义相对论与平直时空","file":"gr/topic-01.json?v=8b1460878506","chapters":1,"points":22,"chapter":"1"},"research/gr/part-02":{"name":"流形","file":"gr/topic-02.json?v=1825f275a975","chapters":1,"points":22,"chapter":"2"},"research/gr/part-03":{"name":"曲率","file":"gr/topic-03.json?v=dae41eac26af","chapters":1,"points":25,"chapter":"3"},"research/gr/part-04":{"name":"引力","file":"gr/topic-04.json?v=dcce77127541","chapters":1,"points":20,"chapter":"4"},"research/gr/part-05":{"name":"Schwarzschild 解","file":"gr/topic-05.json?v=4f1e592018b0","chapters":1,"points":18,"chapter":"5"},"research/gr/part-06":{"name":"更一般的黑洞","file":"gr/topic-06.json?v=c7a07849bce6","chapters":1,"points":18,"chapter":"6"},"research/gr/part-07":{"name":"微扰论与引力辐射","file":"gr/topic-07.json?v=48877fb53b8e","chapters":1,"points":19,"chapter":"7"},"research/gr/part-08":{"name":"宇宙学","file":"gr/topic-08.json?v=90db4c07dd8f","chapters":1,"points":22,"chapter":"8"},"research/gr/part-09":{"name":"弯曲时空中的量子场论","file":"gr/topic-09.json?v=05e512c8bc7c","chapters":1,"points":20,"chapter":"9"},"research/gr/part-10":{"name":"流形之间的映射","file":"gr/topic-10.json?v=8bda6400e4d3","chapters":1,"points":4,"chapter":"A","appendix":"A"},"research/gr/part-11":{"name":"微分同胚与 Lie 导数","file":"gr/topic-11.json?v=0ffa3d3b7a88","chapters":1,"points":4,"chapter":"B","appendix":"B"},"research/gr/part-12":{"name":"子流形","file":"gr/topic-12.json?v=48820217628b","chapters":1,"points":4,"chapter":"C","appendix":"C"},"research/gr/part-13":{"name":"超曲面","file":"gr/topic-13.json?v=6667e1ba62e8","chapters":1,"points":6,"chapter":"D","appendix":"D"},"research/gr/part-14":{"name":"Stokes 定理","file":"gr/topic-14.json?v=29068f508752","chapters":1,"points":4,"chapter":"E","appendix":"E"},"research/gr/part-15":{"name":"测地线丛","file":"gr/topic-15.json?v=3896219dc021","chapters":1,"points":5,"chapter":"F","appendix":"F"},"research/gr/part-16":{"name":"共形变换","file":"gr/topic-16.json?v=1cfef89580b7","chapters":1,"points":4,"chapter":"G","appendix":"G"},"research/gr/part-17":{"name":"共形图","file":"gr/topic-17.json?v=294df788a1eb","chapters":1,"points":5,"chapter":"H","appendix":"H"},"research/gr/part-18":{"name":"平行传播子","file":"gr/topic-18.json?v=a540a2773bc0","chapters":1,"points":4,"chapter":"I","appendix":"I"},"research/gr/part-19":{"name":"非坐标基","file":"gr/topic-19.json?v=a9658f6e0ccc","chapters":1,"points":5,"chapter":"J","appendix":"J"},"research/particles/part-01":{"name":"导论","file":"particles/topic-01.json?v=a5f2b3779870","chapters":1,"points":21,"chapter":"1"},"research/particles/part-02":{"name":"初识量子场","file":"particles/topic-02.json?v=9834480839d1","chapters":1,"points":32,"chapter":"2"},"research/particles/part-03":{"name":"强相互作用","file":"particles/topic-03.json?v=7b9b61ab178a","chapters":1,"points":29,"chapter":"3"},"research/particles/part-04":{"name":"弱相互作用","file":"particles/topic-04.json?v=4236fa95cb19","chapters":1,"points":60,"chapter":"4"},"research/strings/part-01":{"name":"导论","file":"strings/topic-01.json?v=1b4fecb2a52f","chapters":1,"points":12,"chapter":"0"},"research/strings/part-02":{"name":"经典弦","file":"strings/topic-02.json?v=92bd2e45fee9","chapters":1,"points":30,"chapter":"1"},"research/strings/part-03":{"name":"量子弦","file":"strings/topic-03.json?v=347701cc93d1","chapters":1,"points":32,"chapter":"2"},"research/strings/part-04":{"name":"开弦与 D 膜","file":"strings/topic-04.json?v=c9626ea439f2","chapters":1,"points":18,"chapter":"3"},"research/gravity":{"name":"量子引力","file":"null-cone.json?v=af855c0bfaae","chapters":12,"points":236}};
  cmAcademia.tables(courses);
@@ -2722,6 +2780,7 @@ const gpReader=(()=>{
   document.title=item.title+' · '+(route==='math/appendix'?t('数学','Mathematics'):courses[route].name)+' · 苗乘';
   area.setAttribute('aria-busy','false');
   const target=anchor&&d.anchors[anchor]===code?document.getElementById(anchor):null;
+  if(readingBack.restore(area))return;
   if(target){target.classList.add('gp-target');document.fonts.ready.then(()=>{if(target.isConnected)target.scrollIntoView({block:'center'})})}
  }
  function directory(d,item,route,root){
@@ -4439,6 +4498,7 @@ async function loadGr(s,at){
    if(href.startsWith('#research/gr/'))a.setAttribute('href',href.replace('#research/gr/','#research/gr/archive/'));
   }
   body.setAttribute('aria-busy','false');
+  if(readingBack.restore(body))return;
   if(at){
    await Promise.all(Array.from(body.querySelectorAll('img'),image=>image.decode().catch(()=>{})));
    if(body.isConnected)grJump(body,at);
@@ -5653,6 +5713,7 @@ const virtualLab=(()=>{
 })();
 
 function render(mode='route'){
+ readingBack.update();
  stopHomePreviews();
  virtualLab.stop();
  schoolCourse.canonical();
@@ -5737,6 +5798,7 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape' && head.quer
 document.addEventListener('click',event=>{
  const link=event.target.closest('a');
  if(head.querySelector('[data-open]') && (!event.composedPath().includes(head)||link))showNav(false);
+ if(readingBack.follow(event,link))return;
  if(!event.defaultPrevented && link && link.getAttribute('href')===location.hash){
   const body=link.closest('.gr-text');
   if(link.classList.contains('gp-ref')&&link.hash){document.getElementById(link.hash.split('/').at(-1))?.scrollIntoView({block:'center'})}
