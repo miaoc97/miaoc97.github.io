@@ -8079,7 +8079,7 @@ const visitor27=(()=>{
  notify(queue.length?'正在保存…':'已同步');
  }catch(e){
  if(account!==owner)return;
- if(e.reason==='expired'){remember(null);switchTo(null);if(dialog.open)status.textContent='登录已过期或账号已禁用，请重新登录。';return}
+ if(e.reason==='expired'){remember(null);switchTo(null);welcome37();if(dialog.open)status.textContent='登录已过期或账号已禁用，请重新登录。';return}
  notify('未同步 · '+e.message+'，稍后自动重试');return
  }finally{if(account===owner)flight=null}
  if(queue.length)return sync()
@@ -8130,6 +8130,7 @@ const visitor27=(()=>{
  if(!reg)box.append(button('注册账号',()=>panel('register')));
  if(reg||reset)box.append(button('返回登录',()=>panel()));
  if(!reset)box.append(button('忘记密码？',()=>panel('reset')));
+ if(!reg&&!reset)box.append(button(t('暂不登录，继续浏览','Continue as guest'),()=>dialog.close()));
  box.append(element('small','无需邮箱。登录后，收藏、标记和最近阅读会同步到云端，登录状态保留 30 天。站主可查看已同步的掌握程度。游客也可以使用地图。'));
  form.onsubmit=async e=>{
  e.preventDefault();if(again&&pw.value!==again.value){notice.textContent='两次密码输入不一致';return}
@@ -8437,10 +8438,14 @@ const visitor27=(()=>{
  dialog.addEventListener('click',e=>{if(e.target.closest('a'))dialog.close();else if(e.target===dialog&&(e.clientX<dialog.offsetLeft||e.clientX>dialog.offsetLeft+dialog.offsetWidth||e.clientY<dialog.getBoundingClientRect().top||e.clientY>dialog.getBoundingClientRect().bottom))dialog.close()});
  window.addEventListener('storage',e=>{if(e.key===key&&!account){read();snapshot();refresh();if(dialog.open)open(tab)}});
  document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!e.altKey&&!document.querySelector('dialog[open]:not(.find27)')){e.preventDefault();open(0)}});
- init28();return {mount,chapters,open,readingGrade,fillNick}
+ function welcome37(){
+ if(!account&&window===window.top&&!document.querySelector('dialog[open]'))open(4)
+ }
+ init28();return {welcome37,mount,chapters,open,readingGrade,fillNick}
 })();
 
 render('init');
+queueMicrotask(visitor27.welcome37);
 
 </script>
 </body>
