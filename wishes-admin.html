@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src 'self' https://zufwebuufnufmmdcixyu.supabase.co;style-src 'unsafe-inline';script-src 'sha256-5JwGLKybq/VTfhEqPtMFYaH4pc4N8cWmnaFZUiyDq5Q=';img-src data:;base-uri 'none';form-action 'none';object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src 'self' https://zufwebuufnufmmdcixyu.supabase.co;style-src 'unsafe-inline';script-src 'sha256-m0uGgldxcEioGw80L2F2cur3UK26B6YI8Fy6RZUFHow=';img-src data:;base-uri 'none';form-action 'none';object-src 'none'">
 <title>留言管理 · 许愿池</title>
 <style>
 :root{color-scheme:light;--text:#153c3d;--muted:#546f70;--main:#11686a;--line:#d9e6e3;--back:#f3f8f7;--paper:#fff;--err:#a84125}
@@ -63,17 +63,7 @@ form .actions{margin-top:.72rem}
 <main>
 <header><h1><svg aria-hidden="true" width="33" height="33" viewBox="0 0 32 32" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M16 2l2.15 6.85L25 11l-6.85 2.15L16 20l-2.15-6.85L7 11l6.85-2.15Z"/><path d="M10 17c-11 2-10 10 6 10s17-8 6-10M10 21c0 2 12 2 12 0"/></svg>许愿池 · 留言管理</h1><button id="logout" hidden>退出管理</button></header>
 <div role="status" id="notice" aria-live="polite"></div>
-<form id="login">
-<h2>站主登录</h2>
-<p class="muted">访客留言和回复会直接公开。登录后可用站主身份回复，也能隐藏或恢复内容。</p>
-<label>管理码<input id="code" type="password" autocomplete="current-password" required maxlength="80" placeholder="输入站主管理码" autocapitalize="off" spellcheck="false"></label>
-<button class="primary">进入管理</button>
-<details><summary>在哪里查看管理码？</summary>
-<p class="muted">用站主账号打开 Supabase 项目的 SQL Editor，运行下面这条查询。将结果中的管理码复制到上方。请勿公开或转发管理码。</p>
-<code>select admin_code from wish_private.settings;</code>
-<p class="muted">管理码仅在当前页面使用。退出后需重新输入。</p>
-</details>
-</form>
+<div id="login"><h2>站主账号</h2><p>请登录已绑定的站主账号。首次使用时，在个人中心绑定原站主管理码。</p><a href="./?v=account32#account">进入个人中心 →</a></div>
 <section id="panel" hidden>
 <div class="bar"><div class="tabs"><button data-tab="all" aria-pressed="true">全部</button><button data-tab="root" aria-pressed="false">留言</button><button data-tab="reply" aria-pressed="false">回复</button><button data-tab="hidden" aria-pressed="false">已隐藏</button></div><button id="refresh">刷新</button></div>
 <div id="rows"></div>
@@ -88,7 +78,7 @@ const $=s=>document.querySelector(s);
 const make=(tag,cl,text)=>{const el=document.createElement(tag);if(cl)el.className=cl;el.textContent=text||'';return el};
 const btn=(title,handler,cl='')=>{const el=make('button',cl,title);el.type='button';el.onclick=handler;return el};
 const when=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
-const login=$('#login'),code=$('#code'),panel=$('#panel'),logout=$('#logout'),rows=$('#rows'),more=$('#more');
+const login=$('#login'),panel=$('#panel'),logout=$('#logout'),rows=$('#rows'),more=$('#more');
 let secret='',config=null,items=[],cursor=0,busy=false,tab='all',changed=false;
 const say=(s,bad=false)=>{$('#notice').textContent=s;$('#notice').className=bad?'error':''};
 const undoOK=()=>!changed||confirm('离开后会丢失尚未发布的回复，继续吗？');
@@ -106,19 +96,19 @@ async function rpc(op,args={}){
   if(!c||c.url!=='https://zufwebuufnufmmdcixyu.supabase.co'||!/^sb_publishable_[a-zA-Z0-9_-]{20,128}$/.test(c.key))throw Error('unavailable');
   config=c;
  }
- return call(config.url+'/rest/v1/rpc/wish_'+op,{method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},body:JSON.stringify({...args,p_code:secret})});
+ return call(config.url+'/rest/v1/rpc/owner32',{method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},body:JSON.stringify({op:'wish_'+op,args:{...args,token:secret}})});
 }
 function leave(){
  secret='';config=null;items=[];cursor=0;tab='all';changed=false;
- rows.replaceChildren();panel.hidden=logout.hidden=true;login.hidden=false;code.value='';say('');
+ rows.replaceChildren();panel.hidden=logout.hidden=true;login.hidden=false;say('');
 }
 async function task(work){
  if(busy)return;busy=true;
  document.querySelectorAll('button').forEach(e=>e.disabled=true);
  say('正在连接…');
  try{await work()}catch(e){
-  if(e.message==='unauthorized'||!login.hidden)leave();
-  const help={unauthorized:'管理码不正确或已失效，请重新输入。',conflict:'这条回复已变更，请刷新后再试。',invalid:'请检查输入的内容。',not_found:'这条内容不存在或已隐藏，请刷新。',slow_down:'请勿重复提交，稍后再试。',thread_full:'该留言下的回复已满。'};
+  if(['unauthorized','expired'].includes(e.message)||!login.hidden)leave();
+  const help={unauthorized:'此账号没有站主权限。',expired:'请重新登录站主账号。',conflict:'这条回复已变更，请刷新后再试。',invalid:'请检查输入的内容。',not_found:'这条内容不存在或已隐藏，请刷新。',slow_down:'请勿重复提交，稍后再试。',thread_full:'该留言下的回复已满。'};
   say(help[e.message]||'暂时无法确认操作结果。请检查网络并刷新后再试。',true)
  }finally{busy=false;document.querySelectorAll('button').forEach(e=>e.disabled=false)}
 }
@@ -190,14 +180,14 @@ function draw(){
  }
  $('#empty').hidden=!!rows.childElementCount
 }
-login.onsubmit=e=>{
- e.preventDefault();if(busy)return;
- const raw=code.value.trim();
- if(!/^[a-f0-9]{64}$/.test(raw)){say('请输入完整的站主管理码。',true);return}
- secret=raw;code.value='';task(()=>refresh())
-};
-logout.onclick=()=>{if(undoOK())leave()};
+function start32(){
+ try{secret=JSON.parse(localStorage.getItem('cm.learner.28')||'null')?.token||''}catch{}
+ if(secret){task(()=>refresh())}
+}
+logout.onclick=()=>{if(undoOK()){leave();location.replace('./?v=account32#account')}};
 window.addEventListener('pagehide',leave);
+window.addEventListener('pageshow',start32);
+window.addEventListener('storage',e=>{if(!e.key||e.key==='cm.learner.28')location.reload()});
 $('#refresh').onclick=()=>{if(undoOK())task(()=>refresh())};
 more.onclick=()=>{if(undoOK())task(()=>refresh(false))};
 for(const el of document.querySelectorAll('[data-tab]'))el.onclick=()=>{if(undoOK()){tab=el.dataset.tab;draw()}};

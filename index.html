@@ -2283,7 +2283,7 @@ main .grade31 button[aria-pressed=true]{color:white;background:var(--shade);bord
 main .grade31 button[aria-pressed=true]:before{background:none;border:solid white;border-width:0 2px 2px 0;border-radius:0;width:4px;height:8px;transform:rotate(45deg);margin:-2px 2px 0 0}
 main .grade31 small{font:12px/1.4 system-ui,sans-serif;color:var(--sub);margin:0 0 0 auto;display:inline}
 @media(max-width:650px){main .grade31{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0 16px}main .grade31 span{grid-column:1/3;grid-row:1}main .grade31 small{grid-column:3/5;grid-row:1}main .grade31 button{padding:4px 0;font-size:13px;gap:3px;min-height:37px}main .grade31:lang(en) button{font-size:11px;white-space:normal}}
-</style></head>
+</style><style>.claim32{padding:12px 0;border-block:1px solid var(--rule);margin:10px 0}.claim32 summary{cursor:pointer;font-size:14px;color:var(--teal)}.claim32 small{margin-top:10px}.account28 h3{overflow-wrap:anywhere}</style></head>
 <body>
  <header id="header"></header>
  <main id="main" tabindex="-1"></main>
@@ -5371,7 +5371,7 @@ function poolHTML(english=false){
   <div class="wp-entries"></div>
   <div class="wp-status" role="status">${l('正在读取留言…','Loading messages…')}</div>
   <button type="button" class="wp-more" hidden>${l('更多留言','Show more')}</button>
-  <div class="wp-foot"><a href="./wishes-admin.html" rel="noopener noreferrer" target="_blank">${l('站主管理','Owner sign-in')}</a></div>
+  <div class="wp-foot"><a href="./wishes-admin.html?v=account32" rel="noopener noreferrer" target="_blank">${l('留言管理','Moderation')}</a></div>
  </section>`;
 }
 function mountPool(root,english=false){
@@ -6685,7 +6685,7 @@ const readingEditor=(()=>{
  }
  function showReceipt(id){
   const status=revisions.get(id);
-  const row=Array.from(document.querySelectorAll('.study-tools')).find(r=>r.querySelector('.study-toggle')?.dataset.id===id);
+  const row=Array.from(document.querySelectorAll('.study-tools')).find(r=>r.dataset.point===id);
   if(!row||!status)return;
   let box=row.querySelector('.publish-note');
   if(!box){box=el('div');box.className='publish-note';box.role='status';row.append(box)}
@@ -7333,329 +7333,43 @@ if(__exports != exports)module.exports = exports;return module.exports}));
 })();
 
 const study=(()=>{
- const endpoint='https://zufwebuufnufmmdcixyu.supabase.co';
- let code='',key='',done={},items=[],busy=false,epoch=0,msg='',pageNo=0,focusKey='';
- const f={group:'',subject:'',chapter:'',lesson:'',type:'',status:'',q:''};
- const el=(tag,cls,value)=>{const n=document.createElement(tag);n.className=cls;if(value!==undefined)n.textContent=value;return n};
- const btn=(name,fn,cls='')=>{const b=el('button',cls,name);b.type='button';b.onclick=fn;return b};
- const active=()=>document.querySelector('#study-center');
- const learned=id=>Object.hasOwn(done,id);
- async function request(url,options={}){
-  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),20000);
-  try{
-   const r=await fetch(url,{...options,signal:abort.signal,redirect:'error',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
-   if(!r.ok)throw Error();
-   return await r.json();
-  }finally{clearTimeout(timer)}
+ let owner=false,epoch=0,pending=null;
+ function clear(){
+  ++epoch;const was=owner;owner=false;
+  if(was)readingEditor.logout();
+  document.querySelectorAll('.study-tools').forEach(x=>x.remove());
+  if(was&&main.querySelector('[data-draft-view]'))render('published')
  }
- const tabKey='mc.reader.session.v1';
- let pendingTools=null,restoring=false;
- const deviceId='mc.reader.device.v1',wrapped='mc.reader.wrap.v1';
- let onDevice=false;
- function deviceSession(){try{return localStorage.getItem(deviceId)||''}catch{return ''}}
- function readSession(){try{return deviceSession()||sessionStorage.getItem(tabKey)||''}catch{return deviceSession()}}
- function remember(value,persistent=false){
-  onDevice=false;
-  try{sessionStorage.removeItem(tabKey)}catch{}
-  if(!value){try{localStorage.removeItem(deviceId);localStorage.removeItem(wrapped)}catch{}return}
-  if(persistent){
-   try{localStorage.setItem(deviceId,value);onDevice=true;return}
-   catch{alert('浏览器禁止保存登录信息，当前仅在此页面有效。');return}
-  }
-  try{sessionStorage.setItem(tabKey,value)}catch{}
- }
- async function rpc(pass,id=null,value=null,bulk=null,action=bulk?'batch':'point'){
-  if(!key){
-   const c=(await request('./wishes.json',{mode:'same-origin'})).inbox;
-   if(c?.url!==endpoint||!/^sb_publishable_[A-Za-z0-9_-]{20,128}$/.test(c.key))throw Error();
-   key=c.key;
-  }
-  const result=await request(endpoint+'/rest/v1/rpc/reader_session',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({p_action:action,p_key:pass,p_point:id,p_done:value,...bulk}),keepalive:action==='logout'});
-  if(result?.error==='unauthorized')throw Error('denied');
-  if(!result?.items||typeof result.items!=='object'||Array.isArray(result.items))throw Error();
-  return bulk||action==='login'||action.startsWith('device_')?result:result.items;
- }
- function leave(reason='',suspend=false){
-  const old=code||readSession();
-  restoring=false;
-  if(!suspend){if(!deviceSession()||deviceSession()===old)remember('');if(old)rpc(old,null,null,null,'logout').catch(()=>{})}
-  readingEditor.logout(suspend);epoch++;undo=null;code='';done={};busy=false;msg=reason;items=[];pageNo=0;focusKey='';
-  for(const k of Object.keys(f))f[k]='';
-  document.querySelectorAll('.study-tools').forEach(n=>n.remove());
-  document.querySelectorAll('.study-checked').forEach(n=>n.classList.remove('study-checked'));
-  if(active())mount();
-  else if(document.querySelector('main [data-draft-view]')){
-   document.querySelector('main').replaceChildren();render('published')
-  }
- }
- function paint(){
-  document.querySelectorAll('.learn-bulk').forEach(box=>toolbar(box,items.find(r=>box.dataset.point?r[2]===box.dataset.point:f.lesson?r[9]===f.lesson:f.chapter&&r[8]===f.chapter)));
-  document.querySelectorAll('.study-toggle').forEach(b=>{
-   const yes=learned(b.dataset.id);
-   b.setAttribute('aria-pressed',String(yes));b.disabled=busy;
-   b.textContent=yes?'✓ 已学过':'标为已学';
-   b.title=yes?'点击改为未学':'点击标记为已学';
-  });
-  document.querySelectorAll('.study-status').forEach(n=>n.textContent=msg);
-  document.querySelectorAll('.hs-point,.gp-link').forEach(a=>a.classList.toggle('study-checked',learned(a.hash==='#general/optics/read'?'#general/optics':a.hash)));
- }
- async function sync(id=null){
-  if(!code||busy||document.hidden&&!id)return;
-  const token=epoch;
-  busy=true;
-  if(id){msg='正在同步…';paint()}
-  try{
-   const next=await rpc(code,id,id?!learned(id):null);
-   if(token!==epoch)return;
-   const changed=JSON.stringify(next)!==JSON.stringify(done);
-   done=next;msg='已同步';
-   if(changed&&active())list();
-  }catch(e){
-   if(token!==epoch)return;
-   if(e.message==='denied'){leave('登录已失效，请重新登录。');return}
-   msg='同步失败，请检查网络后刷新。';
-  }finally{if(token===epoch){busy=false;paint()}}
- }
- function toggle(id){
-  const b=btn('',()=>sync(id),'study-toggle');b.dataset.id=id;return b;
+ async function enable(unlock,proof){
+  const v=++epoch;
+  const [res]=await Promise.all([fetch('study-map.json?v=phy-cut5'),readingEditor.ready]);
+  if(!res.ok)throw Error('编辑目录加载失败');
+  const rows=await res.json();if(v!==epoch)return;
+  for(const r of rows)r[4]=readingEditor.name(r[2],r[4]);
+  let fresh=false;try{fresh=!localStorage.getItem('mc.reader.wrap.v1')}catch{}
+  await readingEditor.unlock(unlock,proof||(fresh?unlock:null),true);if(v!==epoch)return;
+  readingEditor.setCatalog(rows);owner=true;pending?.()
  }
  function mark(title,id,prose=false){
   if(!title||!id)return;
   visitor27.readingGrade(title,id);
-  const owner=!!code,openEditor=readingEditor.attach(title,id,prose,owner);
-  pendingTools=()=>{
-   if(!title.isConnected||!code)return;
-   if(!owner&&readingEditor.draftFor(id)){render('published');return}
-   tools(title,id,openEditor)
-  };
-  pendingTools()
+  const initial=owner,edit=readingEditor.attach(title,id,prose,initial);
+  pending=()=>{
+   if(!owner||!title.isConnected||!edit)return;
+   if(!initial&&readingEditor.draftFor(id)){render('published');return}
+   title.parentElement.querySelector('.study-tools')?.remove();
+   const row=document.createElement('div'),btn=document.createElement('button');
+   row.className='study-tools';row.dataset.point=id;btn.type='button';btn.className='re-open';btn.textContent='编辑正文';
+   btn.onclick=()=>{if(owner)edit()};row.append(btn);title.after(row);
+   readingEditor.draftStatus(row,id);readingEditor.showReceipt(id);readingEditor.counter()
+  };pending()
  }
- function tools(title,id,openEditor){
-  title.parentElement.querySelector('.study-tools')?.remove();
-  const row=el('div','study-tools'),back=el('a','','学习进度');
-  back.href='#study';
-  const status=el('small','study-status');status.role='status';
-  row.append(toggle(id),...(openEditor?[btn("编辑",openEditor,"re-open")]:[]),back,status,btn('退出',()=>leave(),'study-exit'));
-  const bar=el('div','learn-bulk');bar.dataset.point=id;row.append(bar);
-  title.after(row);paint();readingEditor.draftStatus(row,id);readingEditor.showReceipt(id);readingEditor.counter();
- }
- function options(name,placeholder,values){
-  const select=active().querySelector('[name="'+name+'"]');
-  if(!values.includes(f[name]))f[name]='';
-  select.replaceChildren(new Option(placeholder,''));
-  for(const v of values)select.add(new Option(v,v));
-  select.value=f[name];
- }
- function cascade(){
-  let data=items;
-  for(const [name,label,i] of [['group','全部栏目',0],['subject','全部科目',1],['chapter','全部章',8],['lesson','全部节',9]]){
-   if(i>=8){
-    const select=active().querySelector('[name="'+name+'"]'),choices=new Map(data.map(r=>[r[i],r[i-2]]));
-    if(!choices.has(f[name]))f[name]='';
-    select.replaceChildren(new Option(label,''));
-    for(const [key,text] of choices)select.add(new Option(text,key));
-    select.value=f[name];select.disabled=i===8?!f.subject:!f.chapter;
-   }else options(name,label,[...new Set(data.map(r=>r[i]))]);
-   if(name==='subject')active().querySelector('[name=subject]').disabled=!f.group;
-   if(f[name])data=data.filter(r=>r[i]===f[name]);
-  }
- }
- let undo=null,chartOpen=true;
- function toolbar(box,point){
-  box.replaceChildren();
-  if(point){
-   for(const [key,label] of [[9,'整节'],[8,'整章']]){
-    if(key===9&&!box.dataset.point&&!f.lesson)continue;
-    if(!point[key]||key===9&&point[9]===point[8])continue;
-    const scope=items.filter(r=>r[key]===point[key]);
-    const todo=scope.filter(r=>!learned(r[2]));
-    const button=btn(todo.length?label+'标为已学':label+'已学完',()=>{
-     const desc=point[0]+' / '+point[1]+' / '+point[6]+(key===9?' / '+point[7]:'');
-     if(confirm(desc+'\n'+label+'共 '+scope.length+' 条（含 '+scope.filter(r=>r[5]).length+' 道例题或习题），将新增 '+todo.length+' 条已学标记。\n此次操作覆盖完整目录，不受关键词和类型筛选限制。继续吗？'))batch(todo.map(r=>r[2]),null);
-    });
-    button.className='study-range';button.disabled=busy||!todo.length;box.append(button);
-   }
-  }
-  if(undo){
-   const last=undo,button=btn('撤销上次批量标记（'+last.count+'）',()=>batch(null,last.batch));
-   button.disabled=busy;box.append(button);
-  }
- }
- async function batch(points,previous){
-  if(!code||busy)return;
-  const token=epoch;busy=true;msg='正在同步…';paint();
-  try{
-   const res=await rpc(code,null,null,{p_points:points,p_undo:previous});
-   if(token!==epoch)return;
-   done=res.items;
-   if(previous)undo=null;else if(res.count)undo=res;
-   msg=(previous?'已撤销 ':'已标记 ')+res.count+' 条';
-   if(active())list();
-  }catch(e){
-   if(token!==epoch)return;
-   if(e.message==='denied'){leave('请重新登录。');return}
-   msg='未能确认同步结果，请刷新核对。';
-  }finally{if(token===epoch){busy=false;paint()}}
- }
- function chart(root,rows){
-  const box=root.querySelector('.learn-map');
-  box.replaceChildren();
-  if(!chartOpen||!rows.length)return;
-  const by=!f.group?0:!f.subject?1:!f.chapter?8:9,blocks=new Map();
-  for(const r of rows){
-   const id=r[by];
-   if(!blocks.has(id))blocks.set(id,[]);
-   blocks.get(id).push(r);
-  }
-  const frag=document.createDocumentFragment();
-  for(const pts of blocks.values()){
-   const first=pts[0],title=first[by===8?6:by===9?7:by],n=pts.filter(r=>learned(r[2])).length;
-   const row=el('section','learn-block'),head=el('div','learn-label');
-   const more=btn(title+(f.lesson?'':' ›'),()=>{
-    if(by===0)f.group=first[0];
-    if(by===1)f.subject=first[1];
-    if(by===8)f.chapter=first[8];
-    if(by===9)f.lesson=first[9];
-    pageNo=0;focusKey='';cascade();list();root.scrollIntoView({block:'start'});
-   });
-   if(f.lesson)more.disabled=true;
-   head.append(more,el('small','',n+' / '+pts.length+' · '+Math.round(n*100/pts.length)+'%'));
-   const tiles=el('div','learn-tiles'+(pts.length<=80?' large':''));
-   pts.forEach((r,i)=>{
-    const a=el('a',learned(r[2])?'filled':'');
-    a.href=r[2];a.title=r[1]+' / '+r[3]+' / '+r[4]+(learned(r[2])?' · 已学':' · 未学');
-    a.setAttribute('aria-label',a.title);a.tabIndex=i===0?0:-1;
-    tiles.append(a);
-   });
-   tiles.onkeydown=e=>{
-    if(!e.key.startsWith('Arrow'))return;
-    const step=getComputedStyle(tiles).gridTemplateColumns.split(' ').length;
-    const i=Array.prototype.indexOf.call(tiles.children,e.target);
-    const next=tiles.children[i+({ArrowUp:-step,ArrowDown:step,ArrowLeft:-1,ArrowRight:1}[e.key])];
-    if(next){e.preventDefault();e.target.tabIndex=-1;next.tabIndex=0;next.focus()}
-   };
-   row.append(head,tiles);frag.append(row);
-  }
-  box.append(frag);
- }
- function list(){
-  const root=active();if(!root||!root.querySelector('.study-list'))return;
-  const terms=f.q.trim().toLowerCase().split(/\s+/);
-  let rows=items.filter(r=>(!f.group||r[0]===f.group)&&(!f.subject||r[1]===f.subject)&&(!f.chapter||r[8]===f.chapter)&&(!f.lesson||r[9]===f.lesson)&&(!f.type||r[5]===(f.type==='ex'))&&terms.every(t=>!t||[r[0],r[1],r[3],r[4]].join(' ').toLowerCase().includes(t)));
-  const total=rows.length,count=rows.filter(r=>learned(r[2])).length;
-  for(const b of root.querySelectorAll('[data-state]')){
-   const v=b.dataset.state;b.setAttribute('aria-pressed',String(v===f.status));
-   b.textContent=v==='yes'?'已学 '+count:v==='no'?'未学 '+(total-count):'全部 '+total;
-  }
-  const meter=root.querySelector('progress');meter.max=total||1;meter.value=count;
-  root.querySelector('.study-rate').textContent=count+' / '+total+'　'+(total?(count/total*100).toFixed(1):0)+'%';
-  chart(root,rows);
-  if(f.status)rows=rows.filter(r=>learned(r[2])===(f.status==='yes'));
-  if(f.status==='yes')rows.sort((a,b)=>done[b[2]].localeCompare(done[a[2]]));
-  const box=root.querySelector('.study-list'),pages=Math.max(1,Math.ceil(rows.length/30));
-  pageNo=Math.max(0,Math.min(pages-1,pageNo));box.replaceChildren();
-  if(!rows.length)box.append(el('p','study-empty',total?'当前状态下没有条目。':'未找到符合条件的内容。'));
-  for(const [g,s,id,ch,title,ex] of rows.slice(pageNo*30,pageNo*30+30)){
-   const row=el('div','study-item'),a=el('a','');a.href=id==='#general/optics'?id+'/read':id;
-   a.onclick=()=>{focusKey=id};
-   const date=learned(id)?' · '+new Date(done[id]).toLocaleDateString('zh-CN'):'';
-   a.append(el('small','',[g,s,ch].filter(Boolean).join(' / ')),el('strong','',(ex?'例题 · ':'')+title+date));
-   row.append(a,toggle(id));box.append(row);
-  }
-  const pager=root.querySelector('.study-pager');
-  const turn=dir=>{pageNo+=dir;list();box.scrollIntoView({block:'start'})};
-  const prev=btn('上一页',()=>turn(-1)),next=btn('下一页',()=>turn(1));prev.disabled=!pageNo;next.disabled=pageNo>=pages-1;
-  pager.replaceChildren(prev,el('span','',(pageNo+1)+' / '+pages),next);paint();
- }
- function mount(){
-  const root=active();if(!root)return;
-  if(restoring){root.replaceChildren(el('p','study-status','正在恢复站主登录…'));return}
-  if(!code){
-   root.innerHTML='<form class="study-login"><h2>站主登录</h2><p>使用许愿池站主管理码登录。</p><input required type="password" aria-label="站主管理码" placeholder="站主管理码" autocomplete="current-password"><label style="display:flex;align-items:center;gap:.45rem;margin-top:.9rem"><input type="checkbox" data-device checked style="width:auto;min-height:0;margin:0;accent-color:var(--teal)">在此设备保持登录</label><p>连续 90 天未访问后过期。共用设备请取消勾选，仅当前标签页有效（12 小时）。</p><button>进入学习进度</button><p class="study-status" role="status"></p></form>';
-   const form=root.querySelector('form'),input=form.querySelector('input'),notice=form.querySelector('p[role]');
-   notice.textContent=msg;
-   form.onsubmit=async e=>{
-    e.preventDefault();if(busy)return;
-    const pass=input.value.trim();input.value='';
-    if(!/^[0-9a-f]{64}$/.test(pass)){notice.textContent='请输入完整的站主管理码。';return}
-    const token=++epoch;busy=true;form.querySelector('button').disabled=true;notice.textContent='正在验证…';
-    try{
-     const persist=form.querySelector('[data-device]').checked;
-     const result=await rpc(pass,null,null,null,persist?'device_login':'login');
-     if(!/^[0-9a-f]{64}$/.test(result.session||''))throw Error();
-     await activate(result.session,result.items,token,pass,persist?result.unlock:null);
-    }catch(e){
-     if(token!==epoch)return;
-     busy=false;form.querySelector('button').disabled=false;notice.textContent=e.message==='denied'?'管理码不正确或已失效。':'暂时无法连接，请稍后重试。';
-    }
-   };
-   return;
-  }
-  root.innerHTML='<div class="study-controls"><span class="study-status" role="status"></span><button type="button" data-sync>刷新</button><button type="button" data-out>退出登录</button></div><div class="study-filter"><select name="group" aria-label="栏目"></select><select name="subject" aria-label="科目"></select><select name="chapter" aria-label="章节"></select><select name="lesson" aria-label="节"></select><select name="type" aria-label="类型"><option value="">全部类型</option><option value="point">知识点</option><option value="ex">例题与习题</option></select><input name="q" type="search" placeholder="搜索章节或知识点" aria-label="搜索章节或知识点"></div><div class="study-meter"><progress aria-label="学习完成度"></progress><span class="study-rate"></span></div><div class="learn-bulk"></div><div class="learn-bar"><strong>知识进度图</strong><span class="learn-key"><i class="filled"></i>已学<i></i>未学</span><button data-reset>总览</button><button data-map>收起图表</button></div><div class="learn-map"></div><div class="study-tabs"><button data-state=""></button><button data-state="no"></button><button data-state="yes"></button></div><div class="study-list"></div><div class="study-pager"></div>';
-  const mapBtn=root.querySelector('[data-map]');
-  mapBtn.textContent=chartOpen?'收起图表':'展开图表';
-  mapBtn.onclick=()=>{chartOpen=!chartOpen;mapBtn.textContent=chartOpen?'收起图表':'展开图表';list()};
-  root.querySelector('[data-reset]').onclick=()=>{for(const k of Object.keys(f))f[k]='';pageNo=0;focusKey='';chartOpen=true;mount()};
-  root.querySelector('[data-sync]').onclick=()=>sync();
-  const exit=root.querySelector('[data-out]');exit.before(btn('用户管理',()=>manage28(()=>code)));
-  if(onDevice)exit.textContent='退出此设备';
-  exit.onclick=()=>leave();
-  for(const field of root.querySelectorAll('[name]')){
-   field.value=f[field.name];
-   field.oninput=()=>{f[field.name]=field.value;pageNo=0;focusKey='';
-    if(field.name==='group')f.subject=f.chapter=f.lesson='';
-    if(field.name==='subject')f.chapter=f.lesson='';if(field.name==='chapter')f.lesson='';
-    if(field.tagName==='SELECT')cascade();list()};
-  }
-  for(const b of root.querySelectorAll('[data-state]'))b.onclick=()=>{f.status=b.dataset.state;pageNo=0;focusKey='';list()};
-  cascade();list();
-  if(focusKey)requestAnimationFrame(()=>{const a=[...root.querySelectorAll('.study-item a')].find(a=>a.hash===focusKey||(focusKey==='#general/optics'&&a.hash===focusKey+'/read'));a?.scrollIntoView({block:'center'})});
- }
- async function activate(secret,next,token,owner,unlock=null){
-  const [catalog]=await Promise.all([request('./study-map.json?v=phy-cut5',{mode:'same-origin'}),readingEditor.ready]);
-  if(token!==epoch)return;
-  if(!Array.isArray(catalog)||!catalog.length)throw Error();
-  for(const a of catalog)a[4]=readingEditor.name(a[2],a[4]);
-  await readingEditor.unlock(unlock||secret,owner,!!unlock);if(token!==epoch)return;
-  readingEditor.setCatalog(catalog);code=secret;remember(secret,!!unlock);done=next;items=catalog;msg='已同步';busy=false;restoring=false;
-  if(active())mount();else pendingTools?.();
- }
- async function resume(){
-  const pass=readSession();
-  if(!pass||busy||code||restoring)return;
-  const token=++epoch;restoring=true;busy=true;
-  if(active())mount();
-  try{
-   if(pass===deviceSession()){
-    const r=await rpc(pass,null,null,null,'device_resume');
-    if(!r.unlock)throw Error();
-    await activate(pass,r.items,token,null,r.unlock)
-   }else await activate(pass,await rpc(pass),token)
-  }
-  catch(e){
-   if(token!==epoch)return;
-   restoring=false;busy=false;
-   if(e.message==='denied'){remember('');msg='登录已过期，请重新登录。'}
-   else msg='暂时无法恢复登录，请检查网络后刷新。';
-   if(active())mount()
-  }
- }
- window.addEventListener('pagehide',()=>leave('',true));
- window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
- window.addEventListener('storage',e=>{
-  if(e.key!==deviceId&&e.key!==null)return;
-  if(code||restoring)leave('',true);
-  if(deviceSession())resume()
- });
- window.addEventListener('online',resume);
- queueMicrotask(resume);
- window.addEventListener('focus',()=>{if(code)sync()});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
- setInterval(()=>{if(code&&!document.hidden)sync()},30000);
- return {mount,mark,refreshMarks:()=>{if(code)paint()}};
+ return {mark,clear,enable,refreshMarks(){}}
 })();
-
 function render(mode='route'){
+ if(['#study','#account'].includes(location.hash)){
+  history.replaceState(history.state,'',location.pathname+location.search+'#home');queueMicrotask(()=>visitor27.open(4))
+ }
  if(/^#teaching\/(mechanics|thermal|electromagnetism|optics|modern|experiments)(\/|$)/.test(location.hash)&&!lessonStore27.math){
   const dest=location.hash;
   stopHomePreviews();virtualLab.stop();
@@ -7711,11 +7425,11 @@ function render(mode='route'){
  if(gr){rememberGr();grPrevious=gr.id}
  else if(!archive){grPrevious='';grFilter='';grExpanded=[]}
  const catalogs={teaching:schoolSubjects,chemistry:chemistrySubjects,general:generalSubjects,core:coreSubjects,research:highEnergy,frontier:frontierSubjects,math:mathSubjects};
- const routes={study:()=>page('学习进度','<div id="study-center"></div>','wide'),home,school:schoolHome,papers,notes:()=>note(id),lab:()=>virtualLab.html(id),games:()=>campusGame(id),blog,wishes};
+ const routes={home,school:schoolHome,papers,notes:()=>note(id),lab:()=>virtualLab.html(id),games:()=>campusGame(id),blog,wishes};
  const catalog=Object.hasOwn(catalogs,key)?catalogs[key]():null;
  const name=catalog||Object.hasOwn(routes,key)?key:'home';
  document.documentElement.lang=en?'en':'zh-CN';
- const titles={...menuItems(),study:'学习进度',papers:t('论文与手稿','Papers and manuscripts')};
+ const titles={...menuItems(),papers:t('论文与手稿','Papers and manuscripts')};
  const title=schoolLesson?schoolLesson.title+' · '+catalog[id].title+' · '+titles[key]:gr?grTitle(gr)+' · '+t('时空与几何','Spacetime and Geometry'):name==='notes' && Object.hasOwn(reading(),id)?reading()[id].title:
    catalog && Object.hasOwn(catalog,id)?catalog[id].title+' · '+titles[name]:titles[name];
  document.title=(name==='home'?'':title+' · ')+'苗乘 · Cheng Miao';
@@ -7747,9 +7461,7 @@ function render(mode='route'){
  document.getElementById('language').onclick=()=>{en=!en;try{localStorage.setItem('miao-lang',en?'en':'zh')}catch{}render('language')};
  if(gr)loadGr(gr,archive?ref:at);
  else if(archive)bindCarroll();
- const entry=document.createElement('a');entry.href='#study';entry.textContent=t('学习进度','Study progress');
- document.querySelector('footer .foot').append(entry);entry.textContent=t('站主学习进度','Owner progress');for(const [label,tab] of [['个人中心',4],['知识漏洞地图',5]]){const a=document.createElement('button');a.textContent=label;a.style.color='var(--teal)';a.onclick=()=>visitor27.open(tab);entry.before(a)}
- if(name==='study')study.mount();
+ for(const [label,tab] of [['个人中心',4],['知识漏洞地图',5]]){const a=document.createElement('button');a.textContent=label;a.style.color='var(--teal)';a.onclick=()=>visitor27.open(tab);document.querySelector('footer .foot').append(a)}
  if(main.querySelector('.d-single')&&!(key==='general'&&id==='optics'))visitor27.readingGrade(main.querySelector('.d-single-content h1'),location.hash);
  if(key==='general'&&id==='optics'&&part)study.mark(main.querySelector('h1'),'#general/optics');
  if(name==='wishes')mountPool(document.getElementById('main'),en);
@@ -8174,19 +7886,19 @@ document.addEventListener('click',event=>{
  };
 })(JSON.parse(document.getElementById("cm-site-config").textContent));
 /* CM-STUDIO:END:1 */
-async function learnerAPI(op,args){
- const problems={large:'记录过多，请分批同步',data:'部分记录格式异常',expired:'登录已过期',denied:'需要站主登录',name:'用户名需为 2–24 位中文、字母、数字、短横线或下划线',password:'密码至少 10 个字符，最多 72 字节',taken:'用户名已被使用或保留',limit:'操作过于频繁，请 10 分钟后再试',invalid:'用户名或密码错误，或账号已被禁用',badcode:'重置码无效或已过期',disabled:'账号已禁用',missing:'未找到用户'};
+async function learnerAPI(op,args,endpoint='learner28'){
+ const problems={badproof:'管理码不正确，请核对后重试',bound:'站主已绑定，请登录已绑定的账号',self:'不能对自己的站主账号执行此操作',large:'记录过多，请分批同步',data:'部分记录格式异常',expired:'登录已过期',denied:'需要站主登录',name:'用户名需为 2–24 位中文、字母、数字、短横线或下划线',password:'密码至少 10 个字符，最多 72 字节',taken:'用户名已被使用或保留',limit:'操作过于频繁，请 10 分钟后再试',invalid:'用户名或密码错误，或账号已被禁用',badcode:'重置码无效或已过期',disabled:'账号已禁用',missing:'未找到用户'};
  let r;
  try{
  const cfg=(await (await fetch('./wishes.json')).json()).inbox;
  if(cfg.url!=='https://zufwebuufnufmmdcixyu.supabase.co')throw Error();
- const res=await fetch(cfg.url+'/rest/v1/rpc/learner28',{method:'POST',redirect:'error',cache:'no-store',credentials:'omit',headers:{apikey:cfg.key,'Content-Type':'application/json'},body:JSON.stringify({op,args}),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(20000):undefined});
+ const res=await fetch(cfg.url+'/rest/v1/rpc/'+endpoint,{method:'POST',redirect:'error',cache:'no-store',credentials:'omit',headers:{apikey:cfg.key,'Content-Type':'application/json'},body:JSON.stringify({op,args}),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(20000):undefined});
  if(!res.ok)throw Error();r=await res.json()
  }catch{throw Error('暂时无法连接账号服务')}
  if(r.error)throw Object.assign(Error(problems[r.error]||'操作未完成'),{reason:r.error});return r
 }
-function manage28(owner){
- const d=document.createElement('dialog');d.className='find27';d.setAttribute('aria-label','用户管理');
+function manage28(owner,ownName){
+ const d=document.createElement('dialog');d.className='find27 owner-users';d.setAttribute('aria-label','用户管理');
  d.innerHTML='<div class="ftabs"><strong>用户管理</strong><button id="fx" aria-label="关闭">×</button></div><div class="fhead"><input type="search" placeholder="搜索用户名" aria-label="搜索用户名"></div><div id="fstatus" role="status"></div><div id="flist"></div>';
  document.body.append(d);d.showModal();d.onclose=()=>d.remove();d.querySelector('button').onclick=()=>d.close();
  const input=d.querySelector('input'),msg=d.children[2],list=d.children[3];let users=[];
@@ -8194,7 +7906,7 @@ function manage28(owner){
  list.replaceChildren();
  for(const [name,created,login,disabled] of users.filter(r=>r[0].toLowerCase().includes(input.value.toLowerCase()))){
  const row=document.createElement('div'),label=document.createElement('span'),sub=document.createElement('small');row.className='frow';label.style='flex:1;overflow-wrap:anywhere;padding:10px 0';label.textContent=name+(disabled?'（已禁用）':'');sub.textContent='注册 '+new Date(created).toLocaleDateString()+' · 上次登录 '+new Date(login).toLocaleString();label.append(sub);row.append(label);
- for(const op of disabled?['enable']:['issue','disable']){
+ if(name===ownName){label.textContent=name+' · 站主';label.append(sub);list.append(row);continue}for(const op of disabled?['enable']:['issue','disable']){
  const b=document.createElement('button');b.textContent={issue:'生成重置码',disable:'禁用',enable:'恢复'}[op];row.append(b);
  b.onclick=async()=>{
  if(!confirm(op==='issue'?'已通过私下联系核实「'+name+'」的身份？新码会替换旧码，15 分钟内有效。':b.textContent+'账号「'+name+'」？'))return;
@@ -8241,12 +7953,64 @@ const visitor27=(()=>{
  }
  snapshot();stash();sync()
  }
+ let role32='',checking32=null,ownerNote='';
+ function resetRole(){
+ role32='';checking32=null;ownerNote='';study.clear();document.querySelectorAll('dialog.owner-users').forEach(x=>x.close())
+ }
+ function renderRole(){
+ if(dialog.open&&tab===4)panel()
+ }
+ async function checkRole(){
+ if(!account||checking32||role32==='owner'||role32==='member')return;
+ const who=account;checking32=who;
+ try{
+ const r=await learnerAPI('status',{token:who.token},'owner32');
+ if(who!==account)return;
+ if(r.owner){
+ role32='owner';renderRole();
+ await study.enable(r.unlock)
+ }else{role32=r.available?'available':'member';renderRole()}
+ }catch(e){if(who===account){role32='retry';renderRole()}}
+ finally{if(who===checking32)checking32=null}
+ }
+ function ownerPanel(box){
+ if(role32==='owner'){
+ const tag=element('small',ownerNote||'站主 · 阅读时可直接编辑正文');
+ box.append(tag,button('用户管理',()=>manage28(()=>account?.token,account.name)),button('留言管理',()=>location.assign('./wishes-admin.html?v=account32')));
+ return
+ }
+ if(role32==='retry'){box.append(button('重新验证账号权限',()=>checkRole()));return}
+ if(role32!=='available')return;
+ const section=element('details'),summary=element('summary','首次绑定站主权限'),form=element('form'),label=element('label','原站主管理码'),proof=element('input'),send=element('button','确认绑定'),msg=element('div');
+ section.className='claim32';proof.type='password';proof.autocomplete='off';proof.required=true;proof.maxLength=80;proof.spellcheck=false;
+ label.append(proof);send.type='submit';send.className='primary28';msg.setAttribute('role','status');
+ form.append(element('small','仅网站所有者需要操作。绑定后，本站只认此账号为站主，其他设备需重新登录。原已学记录会并入漏洞地图，已有标记不覆盖。'),label,msg,send);
+ section.append(summary,form);box.append(section);
+ form.onsubmit=async e=>{
+ e.preventDefault();const who=account;let raw=proof.value.trim();proof.value='';
+ if(!/^[a-f0-9]{64}$/.test(raw)){msg.textContent='请填写完整的原站主管理码';return}
+ if(!confirm('确认将站主权限绑定到「'+who.name+'」？请核对用户名。绑定后不能自行换绑。'))return;
+ send.disabled=true;msg.textContent='正在核实身份…';
+ try{
+ if(flight)await flight;if(account!==who)return;
+ if(queue.length)throw Error('请先同步当前的学习记录，再绑定');
+ const r=await learnerAPI('bind',{token:who.token,proof:raw},'owner32');
+ if(who!==account||!r.owner)return;
+ role32='owner';ownerNote='站主已绑定 · 新合并 '+r.imported+' 条已学记录';renderRole();
+ rev=-1;sync();
+ try{localStorage.removeItem('mc.reader.device.v1');sessionStorage.removeItem('mc.reader.session.v1')}catch{}
+ await study.enable(r.unlock,raw)
+ }catch(e){if(who!==account)return;if(role32==='owner'){ownerNote='绑定成功。请刷新页面重新加载编辑器';renderRole()}else{msg.textContent=e.message;send.disabled=false}}
+ finally{raw=''}
+ }
+ }
  function switchTo(next,records){
+ resetRole();
  clearTimeout(timer);hash='';flight=null;queue=[];rev=-1;account=next;data=blank();serial++;
  if(!next){read();syncText='仅保存在当前浏览器'}
  else if(records)data=rowState(records);
  else{try{let [id,q]=JSON.parse(sessionStorage.getItem('cm.pending28'));if(id===account.token){queue=q;put(queue)}}catch{}}
- snapshot();refresh();if(dialog.open)open(4)
+ snapshot();refresh();if(dialog.open)open(4);if(account)checkRole()
  }
  function remember(next){
  try{if(next)localStorage.setItem(sessionKey,JSON.stringify(next));else localStorage.removeItem(sessionKey)}catch{memory=true}
@@ -8275,7 +8039,7 @@ const visitor27=(()=>{
  }
  function init28(){
  const s=storage();if(s?.token){switchTo(s);sync()}else snapshot();
- window.addEventListener('online',()=>sync());window.addEventListener('focus',()=>sync());
+ window.addEventListener('online',()=>{sync();checkRole()});window.addEventListener('pageshow',e=>{if(e.persisted){switchTo(storage());sync()}});window.addEventListener('focus',()=>sync());
  window.addEventListener('storage',e=>{if(e.key===sessionKey||e.key===null){switchTo(storage());sync()}});
  setInterval(()=>{if(!document.hidden)sync()},30000);
  window.addEventListener('beforeunload',e=>{if(account&&queue.length){e.preventDefault();e.returnValue=''}});
@@ -8285,7 +8049,7 @@ const visitor27=(()=>{
  if(account){
  box.append(element('h3',account.name));const info=element('small',syncText||'正在同步…');info.className='sync28';box.append(info);
  box.append(element('p','收藏 '+data.saved.length+'　阅读 '+data.recent.length+'　标记 '+data.marks.length));
- box.append(button('个人知识漏洞地图 →',()=>open(5)),button('立即同步',()=>sync()));
+ ownerPanel(box);box.append(button('个人知识漏洞地图 →',()=>open(5)),button('立即同步',()=>sync()));
  const merge=button('合并本机游客记录',async()=>{
  let local;try{local=JSON.parse(localStorage.getItem(key)||'{}')}catch{return}
  const updates=[];for(const g of groups)for(const row of local[g]||[])if(Array.isArray(row)&&/^#[a-zA-Z0-9_./-]+$/.test(row[0])&&!data[g].some(x=>x[0]===row[0]))updates.push([g,row[0],row,'merge']);
