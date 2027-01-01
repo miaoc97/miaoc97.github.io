@@ -2331,7 +2331,12 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .find27 .account28 .primary28{background:#146668;color:white;transition:background-color .16s ease}
 .find27 .account28 .primary28:hover{background:#105d5f;color:white;border-radius:10px}
 .find27 .account28 .primary28:active{background:#0f5658}
-.account28 .intro38{font:14px/1.65 system-ui,sans-serif;margin:0 0 12px;color:var(--body)}
+.account28 .intro38{display:grid;gap:4px;justify-items:start;font:14px/1.65 system-ui,sans-serif;margin:0 0 12px;color:var(--body)}
+</style><style>
+.intro38>div{display:flex;align-items:center;gap:9px}
+.intro38 svg{color:var(--teal)}
+.find27 .intro38 .guest39{font:inherit;color:var(--teal);margin:2px 0 0;padding:0 3px;cursor:pointer}
+.find27 .intro38 .guest39:hover{text-decoration:underline;text-underline-offset:3px;background:transparent}
 </style></head>
 <body>
  <header id="header"></header>
@@ -2424,6 +2429,9 @@ try{en=localStorage.getItem('miao-lang')==='en'}catch{}
 const t=(zh,english)=>en?english:zh;
 const mail='mc@tsinghua.edu.cn';
 const paths={
+ map39:'<path d="M2.5 5 9 2.5l6 2.5 6.5-2.5V19L15 21.5 9 19l-6.5 2.5zM9 2.5V19m6-14v16.5"/>',
+ sync39:'<path d="M20.5 9a9 9 0 0 0-15-3L3 9m0-6v6h6m-5.5 6a9 9 0 0 0 15 3l2.5-3m0 6v-6h-6"/>',
+ save39:'<path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4.5z"/>',
  globe:'<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.1" ry="9.5"/><path d="M3 12h18"/>',
  menu:'<path d="M3 5h18M3 12h18M3 19h18"/>',
  close:'<path d="m5 5 14 14M5 19 19 5"/>',
@@ -8118,7 +8126,14 @@ const visitor27=(()=>{
  }
  const reg=mode==='register',reset=mode==='reset';
  box.append(element('h3',reg?'注册学习账号':reset?'重设密码':'登录学习账号'));
- if(!reset){const intro=element('p','登录后，可用个人知识漏洞地图查看薄弱环节，在手机和电脑间同步学习进度、收藏和阅读记录。');intro.className='intro38';box.append(intro)}
+ if(!reset){
+ const intro=element('div');intro.className='intro38';
+ for(const [key,label] of [['map39',t('个人知识漏洞地图','Personal knowledge gap map')],['sync39',t('学习进度同步','Sync learning progress')],['save39',t('收藏和阅读记录','Bookmarks and reading history')]]){
+ const row=element('div');row.innerHTML=icon(key,17);row.append(label);intro.append(row)
+ }
+ const guest=button(t('当然不登录也可以','Continue as guest')+' (｡•ᴗ•｡)',()=>dialog.close());
+ guest.className='guest39';intro.append(guest);box.append(intro)
+ }
  const form=element('form'),notice=element('div');notice.setAttribute('role','status');
  function field(title,type,auto){
  let label=element('label',title),i=element('input');i.type=type;i.autocomplete=auto;i.required=true;i.name=auto+form.children.length;label.append(i);form.append(label);return i
@@ -8136,8 +8151,8 @@ const visitor27=(()=>{
  if(!reg)box.append(button('注册账号',()=>panel('register')));
  if(reg||reset)box.append(button('返回登录',()=>panel()));
  if(!reset)box.append(button('忘记密码？',()=>panel('reset')));
- if(!reg&&!reset)box.append(button(t('暂不登录，继续浏览','Continue as guest'),()=>dialog.close()));
- box.append(element('small','注册无需邮箱，登录状态保留 30 天。站主可查看已同步的掌握程度。游客也可在本机使用地图。'));
+
+ box.append(element('small','注册无需邮箱，登录状态保留 30 天。站主可查看已同步的掌握程度。'));
  form.onsubmit=async e=>{
  e.preventDefault();if(again&&pw.value!==again.value){notice.textContent='两次密码输入不一致';return}
  send.disabled=true;notice.textContent='请稍候…';
