@@ -2362,7 +2362,7 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .hero .confetti45{position:absolute;z-index:5}
 .confetti45 i{position:absolute;top:12%;color:#df9e35;font:24px serif}
 .confetti45 .petal45{background:#f6afc4;border-radius:90% 10% 80% 25%;width:10px;height:16px;top:-17px}
-</style></head>
+</style><style>.find27 h4 button.chapter46{padding:0;min-height:0;font:inherit;text-align:left;justify-content:flex-start}</style></head>
 <body>
  <header id="header"></header>
  <main id="main" tabindex="-1"></main>
@@ -8353,7 +8353,7 @@ const visitor27=(()=>{
  ['全部',...levels].forEach((label,i)=>{let tag=i?label:'';const btn=button(label+' '+(i?count[i-1]:total),()=>{filter=tag;chosen='';list.scrollTop=0;mapView()});btn.dataset.level=i-1;btn.setAttribute('aria-pressed',filter===tag);legend.append(btn)});status.append(legend);
  const detail=element('div');detail.className='detail28';status.append(detail);
  const blocks=new Map();
- for(const r of rows){if(filter&&filter!==levels[level(r)])continue;if(!blocks.has(r[8]))blocks.set(r[8],[]);blocks.get(r[8]).push(r)}
+ for(const r of rows){if(filter&&filter!==levels[level(r)])continue;const key46=unit?r[9]:r[8];if(!blocks.has(key46))blocks.set(key46,[]);blocks.get(key46).push(r)}
  function pick(r,b){
  chosen=r[2];detail.replaceChildren();list.querySelector('[aria-current]')?.removeAttribute('aria-current');b.setAttribute('aria-current','true');
  const link=element('a',r[7]+' · '+r[4]+' ↗');link.href=r[2]==='#general/optics'?'#general/optics/read':r[2];detail.append(link);
@@ -8361,7 +8361,13 @@ const visitor27=(()=>{
  const apply=s.onchange;s.onchange=()=>{let y=list.scrollTop;apply();mapView();list.scrollTop=y};detail.append(s)
  }
  for(const [,items] of blocks){
- const wrap=element('section'),cells=element('div');cells.className='cells28';wrap.append(element('h4',items[0][1]+' · '+items[0][6]),cells);
+ const wrap=element('section'),cells=element('div');cells.className='cells28';const title46=element('h4'),first=items[0];
+ if(unit)title46.textContent=first[7]||first[3]||first[6];
+ else{
+ const drill=button(first[1]+' · '+first[6]+' ›',()=>{course=first[1];unit=first[8];chosen='';mapView()});
+ drill.className='chapter46';title46.append(drill)
+ }
+ wrap.append(title46,cells);
  for(const r of items){
  const i=level(r),b=button(r[5]?'例':'',()=>pick(r,b));b.dataset.level=i;b.title=(r[5]?'例题':'知识点')+' · '+r[4]+' · '+levels[i];b.setAttribute('aria-label',b.title);cells.append(b);if(chosen===r[2])pick(r,b)
  }
