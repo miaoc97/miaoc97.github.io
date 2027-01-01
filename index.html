@@ -2362,7 +2362,11 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .hero .confetti45{position:absolute;z-index:5}
 .confetti45 i{position:absolute;top:12%;color:#df9e35;font:24px serif}
 .confetti45 .petal45{background:#f6afc4;border-radius:90% 10% 80% 25%;width:10px;height:16px;top:-17px}
-</style><style>.find27 h4 button.chapter46{padding:0;min-height:0;font:inherit;text-align:left;justify-content:flex-start}</style></head>
+</style><style>.find27 h4 button.chapter46{padding:0;min-height:0;font:inherit;text-align:left;justify-content:flex-start}</style><style>
+.find27 h4.heading49{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+.heading49 .chapter46{min-width:0;overflow-wrap:anywhere}
+.heading49 .progress49{flex:none;white-space:nowrap;font:500 13px/1.5 system-ui,sans-serif;color:var(--teal);font-variant-numeric:tabular-nums}
+</style></head>
 <body>
  <header id="header"></header>
  <main id="main" tabindex="-1"></main>
@@ -8257,6 +8261,17 @@ const visitor27=(()=>{
  }catch(e){notice.textContent=e.message}finally{send.disabled=false}
  }
  }
+ function progress49(rows,col,mastered){
+ const totals=new Map();
+ for(const r of rows){
+ const key=r[col];if(!totals.has(key))totals.set(key,[0,0]);
+ const pair=totals.get(key);pair[1]++;if(mastered(r))pair[0]++
+ }
+ return (heading,key)=>{
+ const [done,total]=totals.get(key);heading.classList.add('heading49');
+ const badge=element('span','已掌握 '+done+'/'+total);badge.className='progress49';heading.append(badge)
+ }
+ }
  let mapPage='';const levels=['未学习','已掌握','不熟练','未掌握','有疑问'];
  function progress35(){
  const who=account,d=element('dialog');d.className='find27 progress35';d.setAttribute('aria-label','学习进度');
@@ -8308,6 +8323,7 @@ const visitor27=(()=>{
  }else{
  const detail48=element('div','点选方格查看掌握程度。带「例」的是例题。');detail48.className='detail28';info.append(detail48);
  const groups=new Map(),inside=path.length===3;
+ const stamp=progress49(subset,inside?9:8,r=>grade(r)===levels[1]);
  for(const r of subset){
  if(filter35&&grade(r)!==filter35)continue;
  const key=r[inside?9:8];let cells=groups.get(key);
@@ -8315,7 +8331,7 @@ const visitor27=(()=>{
  const wrap=element('section'),title=element('h4');
  if(inside)title.textContent=r[7]||r[3]||r[6];
  else{const drill=button(r[1]+' · '+r[6]+' ›',()=>{path.push(r[8]);detail()});drill.className='chapter46';title.append(drill)}
- cells=element('div');cells.className='cells28';groups.set(key,cells);wrap.append(title,cells);body.append(wrap)
+ cells=element('div');cells.className='cells28';groups.set(key,cells);stamp(title,key);wrap.append(title,cells);body.append(wrap)
  }
  const label=(r[5]?'例题':'知识点')+' · '+r[4]+' · '+grade(r);
  const cell=button(r[5]?'例':'',()=>{body.querySelector('[aria-current]')?.removeAttribute('aria-current');cell.setAttribute('aria-current','true');detail48.textContent=label});
@@ -8365,6 +8381,7 @@ const visitor27=(()=>{
  const legend=element('div');legend.className='legend28';
  ['全部',...levels].forEach((label,i)=>{let tag=i?label:'';const btn=button(label+' '+(i?count[i-1]:total),()=>{filter=tag;chosen='';list.scrollTop=0;mapView()});btn.dataset.level=i-1;btn.setAttribute('aria-pressed',filter===tag);legend.append(btn)});status.append(legend);
  const detail=element('div');detail.className='detail28';status.append(detail);
+ const stamp=progress49(rows,unit?9:8,r=>level(r)===1);
  const blocks=new Map();
  for(const r of rows){if(filter&&filter!==levels[level(r)])continue;const key46=unit?r[9]:r[8];if(!blocks.has(key46))blocks.set(key46,[]);blocks.get(key46).push(r)}
  function pick(r,b){
@@ -8380,7 +8397,7 @@ const visitor27=(()=>{
  const drill=button(first[1]+' · '+first[6]+' ›',()=>{course=first[1];unit=first[8];chosen='';mapView()});
  drill.className='chapter46';title46.append(drill)
  }
- wrap.append(title46,cells);
+ stamp(title46,first[unit?9:8]);wrap.append(title46,cells);
  for(const r of items){
  const i=level(r),b=button(r[5]?'例':'',()=>pick(r,b));b.dataset.level=i;b.title=(r[5]?'例题':'知识点')+' · '+r[4]+' · '+levels[i];b.setAttribute('aria-label',b.title);cells.append(b);if(chosen===r[2])pick(r,b)
  }
