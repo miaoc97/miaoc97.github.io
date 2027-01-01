@@ -8295,15 +8295,8 @@ const visitor27=(()=>{
  const reg=mode==='register',reset=mode==='reset';
  const line42=element('div');line42.className='login42';line42.append(element('h3',reg?'注册学习账号':reset?'重设密码':'登录'));box.append(line42);
  if(!reset){
- const intro=element('div');intro.className='intro38';
- for(const [key,label] of [['map39',t('个人知识漏洞地图','Personal knowledge gap map')],['sync39',t('学习进度同步','Sync learning progress')],['save39',t('阅读记录','Reading history')],['courses54',t('选课','My courses')],['note54',t('复习笔记','Review notes')],['feedback55',t('问题反馈','Feedback')]]){
- const row=element('div');row.innerHTML=icon(key,17);const caption=element('span',label);
- if(!en&&label.length>4){const cut=key==='save39'?3:4;caption.replaceChildren(label.slice(0,cut),element('br'),label.slice(cut))}
- row.append(caption);intro.append(row)
- }
  const guest=button(t('当然不登录也可以','Continue as guest')+' (｡•ᴗ•｡)',()=>dialog.close());
  guest.className='guest39';line42.append(guest);
- const lead=element('span',t('登录后可管理学习进度，也能向站主提问或纠错。','Sign in to track progress, ask questions or report errors.'));intro.prepend(lead);box.append(intro)
  }
  const form=element('form'),notice=element('div');notice.setAttribute('role','status');
  function field(title,type,auto){
