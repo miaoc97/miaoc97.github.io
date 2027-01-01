@@ -2366,6 +2366,24 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .find27 h4.heading49{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
 .heading49 .chapter46{min-width:0;overflow-wrap:anywhere}
 .heading49 .progress49{flex:none;white-space:nowrap;font:500 13px/1.5 system-ui,sans-serif;color:var(--teal);font-variant-numeric:tabular-nums}
+</style><style>
+.find27.sheet51{display:flex;flex-direction:column;height:auto;max-height:85dvh;width:min(550px,94vw)}
+.find27.sheet51 .ftabs{display:flex;justify-content:space-between;flex:none}
+.sheet51 .body51{overflow:auto;min-height:0;padding:12px 20px;overflow-wrap:anywhere}
+.sheet51 [role=status]{padding:6px 20px;font-size:14px;color:var(--teal)}
+.sheet51 fieldset{border:0;border-top:1px solid var(--rule);margin:12px 0 0;padding:4px 0 8px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet51 legend{font-weight:600}.sheet51 legend button{font-size:13px}
+.sheet51 label{display:flex;align-items:center;gap:6px;cursor:pointer;padding:6px 0;font-size:14px}
+.find27.sheet51 input[type=checkbox]{appearance:auto;width:16px;height:16px;min-height:0;margin:0;padding:0;flex:none;accent-color:#146668}
+.sheet51 small,.sheet51 strong{display:block;margin:6px 0}
+.sheet51 textarea{width:100%;border:1px solid var(--rule);padding:10px;border-radius:8px;color:inherit;background:var(--soft);font:16px/1.6 system-ui;margin:12px 0;resize:vertical}
+.sheet51 section{border-bottom:1px solid var(--rule);padding:10px 0}
+.sheet51 section div{white-space:pre-wrap;max-height:220px;overflow:auto;font-size:15px}
+.sheet51 section a{color:var(--teal);font-weight:600}
+.find27.sheet51 button.primary51{background:#146668;color:white;border-radius:8px;padding:8px 14px;margin:5px 15px;flex:none}
+.tools51{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 12px}
+.tools51 button{color:var(--teal);font:14px/1.5 system-ui;cursor:pointer;background:none;border:0;padding:5px 0}
+.tools51 button:hover{text-decoration:underline}
 </style></head>
 <body>
  <header id="header"></header>
@@ -8089,7 +8107,7 @@ const visitor27=(()=>{
  function ownerPanel(box){
  if(role32==='owner'){
  const tag=element('small',ownerNote||'站主 · 阅读时可直接编辑正文');
- box.append(tag,button('学习进度',progress35),button('用户管理',()=>manage28(()=>account?.token,account.name)),button('留言管理',()=>location.assign('./wishes-admin.html?v=account32')));
+ box.append(tag,button('学习进度',progress35),button('反馈管理',()=>list51('inbox')),button('用户管理',()=>manage28(()=>account?.token,account.name)),button('留言管理',()=>location.assign('./wishes-admin.html?v=account32')));
  return
  }
  if(role32==='retry'){box.append(button('重新验证账号权限',()=>checkRole()));return}
@@ -8151,25 +8169,27 @@ const visitor27=(()=>{
  }catch(error){feedback.textContent=error.message}finally{saveNick.disabled=false}
  }
  }
- function switchTo(next,records){
+ function switchTo(next,records,courses=[]){
+ document.querySelectorAll('dialog.sheet51[open]').forEach(d=>d.close());epoch51++;selection51=courses||[];subject=course=unit=chosen=filter=mapPage="";
  resetRole();
  clearTimeout(timer);hash='';flight=null;queue=[];rev=-1;account=next;data=blank();serial++;
  if(!next){read();syncText='仅保存在当前浏览器'}
  else if(records)data=rowState(records);
  else{try{let [id,q]=JSON.parse(sessionStorage.getItem('cm.pending28'));if(id===account.token){queue=q;put(queue)}}catch{}}
- snapshot();refresh();fillNick(true);if(dialog.open)open(4);if(account)checkRole()
+ snapshot();refresh();fillNick(true);tools51();if(dialog.open)open(4);if(account)checkRole()
  }
  function remember(next){
  try{if(next)localStorage.setItem(sessionKey,JSON.stringify(next));else localStorage.removeItem(sessionKey)}catch{memory=true}
  }
  async function sync(){
  if(!account||flight)return flight;
- const owner=account,chunk=queue.slice(0,100);
+ const epoch=epoch51,owner=account,chunk=queue.slice(0,100);
  notify(chunk.length?'正在保存…':'正在同步…');
  flight=(async()=>{
  try{
  const result=await learnerAPI('sync',{token:owner.token,rev,changes:chunk});
  if(owner!==account)return;
+ if(epoch===epoch51&&'courses' in result&&JSON.stringify(result.courses||[])!==JSON.stringify(selection51))receive51(result.courses);
  queue.splice(0,chunk.length);stash();rev=result.rev;
  if('nickname' in result&&(result.nickname||'')!==(account.nickname||'')&&!dialog.querySelector('.nickname33 input:focus')){
  account.nickname=result.nickname||'';fillNick();
@@ -8199,7 +8219,8 @@ const visitor27=(()=>{
  const box=element('div');box.className='account28';list.replaceChildren(box);status.textContent='';
  if(account){
  box.append(element('h3',t('已登录 · ','Signed in · ')+account.name));const info=element('small',syncText||'正在同步…');info.className='sync28';box.append(info);
- box.append(element('p','收藏 '+data.saved.length+'　阅读 '+data.recent.length+'　标记 '+data.marks.length));
+ box.append(element('p','收藏 '+data.saved.length+'　阅读 '+data.recent.length+'　标记 '+data.marks.filter(r=>picked51(r[0])).length));
+ box.append(button('我的课程',choose51),button('个人笔记',()=>list51('note')),button('复习本',()=>list51('review')));
  publicProfile(box);ownerPanel(box);box.append(button('个人知识漏洞地图 →',()=>open(5)),button('立即同步',async()=>{await sync();if(account&&syncText==='已同步')fun45.say('已经帮你记好啦 ✓')}));
  const merge=button('合并本机游客记录',async()=>{
  let local;try{local=JSON.parse(localStorage.getItem(key)||'{}')}catch{return}
@@ -8257,8 +8278,119 @@ const visitor27=(()=>{
  send.disabled=true;notice.textContent='请稍候…';
  try{
  const result=await learnerAPI(mode,{name:name.value.trim(),nickname:nick?.value.trim(),password:pw.value,code:code?.value.trim()});
- form.reset();const s={name:result.name,token:result.token,nickname:result.nickname||''};remember(s);switchTo(s,result.records);rev=result.rev;notify('已同步');if(!dialog.open)open(4);fun45.say(reg?'捕获一只新的学习者！(≧▽≦)':'欢迎回来，今天学点什么呢？')
+ form.reset();const s={name:result.name,token:result.token,nickname:result.nickname||''};remember(s);switchTo(s,result.records,result.courses);rev=result.rev;notify('已同步');if(!dialog.open)open(4);fun45.say(reg?'捕获一只新的学习者！(≧▽≦)':'欢迎回来，今天学点什么呢？')
  }catch(e){notice.textContent=e.message}finally{send.disabled=false}
+ }
+ }
+ const courses51={"中学物理": {"#teaching/mechanics": "力", "#teaching/electromagnetism": "电磁", "#teaching/thermal": "热", "#teaching/optics": "光", "#teaching/modern": "近代", "#teaching/experiments": "实验"}, "中学化学": {"#chemistry/basics": "基础", "#chemistry/inorganic": "无机", "#chemistry/structure": "物质结构", "#chemistry/principles": "反应原理", "#chemistry/organic": "有机", "#chemistry/experiments": "实验"}, "普通物理": {"#general/mechanics": "力", "#general/thermal": "热", "#general/electromagnetism": "电磁", "#general/modern": "近代物理", "#general/optics": "光"}, "数学": {"#math/calculus": "微积分", "#math/vector": "矢量分析", "#math/appendix": "物理常量与单位制", "#math/linear-algebra": "线性代数", "#math/ode": "常微分方程", "#math/pde": "偏微分方程", "#math/complex-analysis": "复变函数", "#math/group-theory": "群论", "#notes/basis": "微分几何", "#math/probability": "概率论"}, "四大力学": {"#core/mechanics": "理论力学", "#core/electrodynamics": "电动力学", "#core/statistical": "统计力学", "#core/quantum": "量子力学"}, "高能物理": {"#research/qft": "量子场论", "#research/gr": "广义相对论", "#research/particles": "粒子物理", "#research/strings": "弦论"}, "前沿": {"#frontier/gravity": "量子引力"}},courseKey=u=>u.split('/').slice(0,2).join('/');
+ let selection51=[],epoch51=0;
+ const picked51=u=>!account||selection51.includes(courseKey(u));
+ function receive51(items){
+ selection51=items||[];subject=course=unit=chosen=filter=mapPage='';
+ if(dialog.open&&(tab===5||tab===3))open(tab)
+ }
+ function sheet51(title,render){
+ if(!account)return open(4);
+ const who=account,d=element('dialog'),h=element('div'),body=element('div'),msg=element('div');
+ d.className='find27 sheet51';d.setAttribute('aria-label',title);h.className='ftabs';body.className='body51';msg.setAttribute('role','status');
+ h.append(element('strong',title),button('×',()=>d.close()));h.lastChild.setAttribute('aria-label','关闭');
+ d.append(h,body,msg);document.body.append(d);d.showModal();
+ const timer=setInterval(()=>{if(account!==who)d.close()},400);
+ d.onclose=()=>{clearInterval(timer);d.remove()};
+ const api=async(op,args={})=>{
+ if(account!==who||!d.open)throw Error('请重新登录');
+ const result=await learnerAPI(op,{...args,token:who.token});
+ if(account!==who||!d.open)throw Error('账号已切换');
+ return result
+ };
+ const act=(txt,fn)=>{const b=button(txt,async()=>{b.disabled=true;msg.textContent='';try{await fn()}catch(e){msg.textContent=e.message}finally{b.disabled=false}});return b};
+ msg.textContent='加载中…';Promise.resolve().then(()=>render({body,api,act,d,msg})).then(()=>{if(msg.textContent==='加载中…')msg.textContent=''}).catch(e=>msg.textContent=e.message)
+ }
+ function choose51(){
+ sheet51('我的课程',async({body,api,act,d,msg})=>{
+ const state=await api('sync',{rev});
+ const selected=state.courses||[];
+ body.append(element('small','只统计勾选的课程。取消勾选后，原有标记仍会保留。'));
+ const boxes=[];
+ for(const [name,items] of Object.entries(courses51)){
+ const group=element('fieldset'),head=element('legend',name);
+ const all=button('全选',()=>{const list=[...group.querySelectorAll('input')],on=list.some(x=>!x.checked);list.forEach(x=>x.checked=on);paint()});
+ const paint=()=>all.textContent=group.querySelector('input:not(:checked)')?'全选':'取消全选';
+ head.append(all);group.append(head);
+ for(const [key,label] of Object.entries(items)){
+ const l=element('label'),c=element('input');c.type='checkbox';c.value=key;c.checked=selected.includes(key);c.onchange=paint;boxes.push(c);l.append(c,label);group.append(l)
+ }
+ paint();body.append(group)
+ }
+ const save=act('保存选课',async()=>{
+ const courses=boxes.filter(c=>c.checked).map(c=>c.value);
+ const r=await api('courses51',{courses});epoch51++;receive51(r.courses);d.close();open(5)
+ });save.className='primary51';msg.textContent='';msg.before(save)
+ })
+ }
+ async function preview51(out,txt){
+ out.replaceChildren();out.style.whiteSpace='pre-wrap';
+ if(txt.includes('$')&&!window.gpMath){
+ if(!document.querySelector('link[href$="gp-katex.css"]')){const l=element('link');l.rel='stylesheet';l.href='gp-katex.css';document.head.append(l)}
+ await new Promise((yes,no)=>{const s=element('script');s.src='gp-katex.js';s.onload=yes;s.onerror=()=>no(Error('公式加载失败'));document.head.append(s)})
+ }
+ for(const piece of txt.split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g)){
+ if(piece.length>2&&piece.startsWith('$')&&piece.endsWith('$')){
+ const n=piece.startsWith('$$')?2:1,span=element('span');span.innerHTML=window.gpMath(piece.slice(n,-n),n===2);out.append(span)
+ }else out.append(piece)
+ }
+ }
+ const names51={note:'个人笔记',review:'复习本',feedback:'问题反馈',inbox:'收到的反馈'};
+ function edit51(kind,url,title){
+ sheet51(names51[kind],async({body,api,act,d,msg})=>{
+ const feedback=kind==='feedback',note=kind==='note';
+ const item=feedback?null:(await api('items51',{kind,url})).items[0];
+ const field=element('textarea'),type=element('select'),preview=element('div');
+ body.append(element('strong',title));
+ if(feedback){for(const t of ['提问','纠错','建议'])type.add(new Option(t,t));body.append(type,element('small','仅发送给站主，附带用户名与当前页面链接。'))}
+ field.maxLength=feedback?1450:5000;field.rows=note?9:4;field.value=item?.body||'';
+ field.placeholder=note?'写下个人笔记，公式用 $…$ 或 $$…$$ 包围':feedback?'请写下具体问题或修改建议':'复习提醒（选填），例如「再独立推导一次」';
+ field.setAttribute('aria-label',names51[kind]);body.append(field);
+ const save=act(feedback?'提交反馈':note?'保存笔记':item?'保存提醒':'加入复习本',async()=>{
+ if((feedback||note)&&!field.value.trim()){msg.textContent='请先填写内容';return}
+ await api(feedback?'feedback51':'write51',{kind,url,title,body:(feedback?'【'+type.value+'】':'')+field.value});
+ d.close();fun45.say(feedback?'已发送给站主':note?'笔记已保存':'已保存到复习本')
+ });save.className='primary51';body.append(save);
+ if(note)body.append(act('预览公式',()=>preview51(preview,field.value)));
+ if(item)body.append(act(note?'删除笔记':'移出复习本',async()=>{
+ if(!confirm(note?'确定删除这条笔记？':'确定移出复习本？'))return;
+ await api('write51',{kind,url,remove:true});d.close()
+ }));
+ body.append(preview)
+ })
+ }
+ function list51(kind){
+ sheet51(names51[kind],async({body,api,act,d})=>{
+ const inbox=kind==='inbox',r=await api(inbox?'inbox51':'items51',{kind});
+ if(!r.items.length)body.append(element('p',inbox?'暂无反馈':'阅读知识点或例题时，可在标题下方添加。'));
+ for(const item of r.items){
+ const line=element('section'),a=element('a',item.title),text=element('div',item.body);
+ a.href=item.url;a.onclick=()=>{d.close();dialog.close()};
+ line.append(a);if(inbox)line.append(element('small',item.author+' · '+new Date(item.created).toLocaleString()));
+ line.append(text);
+ if(inbox)line.append(act(item.done?'已处理 · 重新打开':'标为已处理',async()=>{await api('resolve51',{fid:item.fid});d.close();list51(kind)}));
+ else{
+ line.append(button(kind==='note'?'编辑笔记':'编辑提醒',()=>{d.close();edit51(kind,item.url,item.title)}));
+ if(kind==='note'&&item.body.includes('$'))line.append(act('预览公式',()=>preview51(text,item.body)));
+ line.append(act(kind==='note'?'删除笔记':'移出复习本',async()=>{if(!confirm('确定从'+names51[kind]+'中移除？'))return;await api('write51',{kind,url:item.url,remove:true});line.remove()}))
+ }
+ body.append(line)
+ }
+ })
+ }
+ function tools51(){
+ for(const line of main.querySelectorAll('.title33')){
+ const id=line.querySelector('.grade31')?.dataset.point;
+ line.parentElement.querySelectorAll(':scope > .tools51').forEach(el=>el.remove());
+ if(!account||!id)continue;
+ const row=element('div');row.className='tools51';
+ for(const k of ['note','review','feedback'])row.append(button(names51[k],()=>edit51(k,id,(line.querySelector('h1')?.innerText||entry()[1]).trim().slice(0,240))));
+ line.after(row)
  }
  }
  function progress49(rows,col,mastered){
@@ -8338,15 +8470,15 @@ const visitor27=(()=>{
  cell.dataset.level=Math.max(0,levels.indexOf(grade(r)));cell.title=label;cell.setAttribute('aria-label',label);cells.append(cell)
  }
  }
- if(!body.childElementCount)body.append(element('p','暂无符合条件的记录'))
+ if(!body.childElementCount&&rows.length)body.append(element('p','暂无符合条件的记录'))
  }
  async function load35(name){
  const seq=++version;current=name;reset();info.textContent='正在读取学习进度…';
  try{
  const r=await learnerAPI(name?'detail35':'progress35',{token:who.token,name});
- if(name&&!rows.length){const res=await fetch('study-map.json?v=phy-cut5');if(!res.ok)throw Error('目录加载失败');const raw=await res.json();rows=raw.concat([["数学", "线性代数", "#math/linear-algebra/read", "线性代数", "线性代数概览", false, "线性代数", "概览", "数学|#math/linear-algebra/read", "数学|#math/linear-algebra/read|1"], ["数学", "常微分方程", "#math/ode/read", "常微分方程", "常微分方程概览", false, "常微分方程", "概览", "数学|#math/ode/read", "数学|#math/ode/read|1"], ["数学", "偏微分方程", "#math/pde/read", "偏微分方程", "偏微分方程概览", false, "偏微分方程", "概览", "数学|#math/pde/read", "数学|#math/pde/read|1"], ["数学", "复变函数", "#math/complex-analysis/read", "复变函数", "复变函数概览", false, "复变函数", "概览", "数学|#math/complex-analysis/read", "数学|#math/complex-analysis/read|1"], ["数学", "群论", "#math/group-theory/read", "群论", "群论概览", false, "群论", "概览", "数学|#math/group-theory/read", "数学|#math/group-theory/read|1"], ["数学", "微分几何", "#notes/basis", "微分几何", "为什么偏导数可以作为基矢量？", false, "微分几何", "概览", "数学|#notes/basis", "数学|#notes/basis|1"], ["数学", "概率论", "#math/probability/read", "概率论", "概率论概览", false, "概率论", "概览", "数学|#math/probability/read", "数学|#math/probability/read|1"]].filter(x=>!raw.some(r=>r[2]===x[2])))}
+ if(name&&!mapRows){const res=await fetch('study-map.json?v=phy-cut5');if(!res.ok)throw Error('目录加载失败');const raw=await res.json();mapRows=raw.concat([["数学", "线性代数", "#math/linear-algebra/read", "线性代数", "线性代数概览", false, "线性代数", "概览", "数学|#math/linear-algebra/read", "数学|#math/linear-algebra/read|1"], ["数学", "常微分方程", "#math/ode/read", "常微分方程", "常微分方程概览", false, "常微分方程", "概览", "数学|#math/ode/read", "数学|#math/ode/read|1"], ["数学", "偏微分方程", "#math/pde/read", "偏微分方程", "偏微分方程概览", false, "偏微分方程", "概览", "数学|#math/pde/read", "数学|#math/pde/read|1"], ["数学", "复变函数", "#math/complex-analysis/read", "复变函数", "复变函数概览", false, "复变函数", "概览", "数学|#math/complex-analysis/read", "数学|#math/complex-analysis/read|1"], ["数学", "群论", "#math/group-theory/read", "群论", "群论概览", false, "群论", "概览", "数学|#math/group-theory/read", "数学|#math/group-theory/read|1"], ["数学", "微分几何", "#notes/basis", "微分几何", "为什么偏导数可以作为基矢量？", false, "微分几何", "概览", "数学|#notes/basis", "数学|#notes/basis|1"], ["数学", "概率论", "#math/probability/read", "概率论", "概率论概览", false, "概率论", "概览", "数学|#math/probability/read", "数学|#math/probability/read|1"]].filter(x=>!raw.some(r=>r[2]===x[2])))}
  if(seq!==version||!d.open||account!==who)return;
- if(name){marks=r.marks;detail()}else{users=r.users;overview()}
+ if(name){marks=r.marks;rows=mapRows.filter(x=>(r.courses||[]).includes(courseKey(x[2])));path=[];detail();if(!rows.length)info.textContent='该用户尚未选课'}else{users=r.users;overview()}
  }catch(e){if(seq===version){info.textContent=e.message;nav.append(button('返回用户列表',()=>load35('')))}}
  }
  load35('')
@@ -8359,17 +8491,20 @@ const visitor27=(()=>{
  loadingMap.then(rows=>{mapRows=rows.concat([["数学", "线性代数", "#math/linear-algebra/read", "线性代数", "线性代数概览", false, "线性代数", "概览", "数学|#math/linear-algebra/read", "数学|#math/linear-algebra/read|1"], ["数学", "常微分方程", "#math/ode/read", "常微分方程", "常微分方程概览", false, "常微分方程", "概览", "数学|#math/ode/read", "数学|#math/ode/read|1"], ["数学", "偏微分方程", "#math/pde/read", "偏微分方程", "偏微分方程概览", false, "偏微分方程", "概览", "数学|#math/pde/read", "数学|#math/pde/read|1"], ["数学", "复变函数", "#math/complex-analysis/read", "复变函数", "复变函数概览", false, "复变函数", "概览", "数学|#math/complex-analysis/read", "数学|#math/complex-analysis/read|1"], ["数学", "群论", "#math/group-theory/read", "群论", "群论概览", false, "群论", "概览", "数学|#math/group-theory/read", "数学|#math/group-theory/read|1"], ["数学", "微分几何", "#notes/basis", "微分几何", "为什么偏导数可以作为基矢量？", false, "微分几何", "概览", "数学|#notes/basis", "数学|#notes/basis|1"], ["数学", "概率论", "#math/probability/read", "概率论", "概率论概览", false, "概率论", "概览", "数学|#math/probability/read", "数学|#math/probability/read|1"]].filter(x=>!rows.some(r=>r[2]===x[2])));if(task===serial&&tab===5)mapView()}).catch(()=>{loadingMap=null;if(task===serial){status.textContent='目录加载失败';list.replaceChildren(button('重试',mapView))}});return
  }
  bar.replaceChildren();list.replaceChildren();status.replaceChildren();
+ const visible51=mapRows.filter(r=>picked51(r[2]));
+ if(account)status.append(button('我的课程',choose51));
+ if(!visible51.length){list.append(element('p','请先在「我的课程」中勾选要学习的课程。'));return}
  const marks=new Map(data.marks.map(r=>[r[0],r[4]])),level=r=>Math.max(0,levels.indexOf(marks.get(r[2])));
  function choose(label,options,selected,fn){
  const s=element('select');s.setAttribute('aria-label',label);for(const [v,title] of options)s.add(new Option(title,v));s.value=selected;s.onchange=()=>{fn(s.value);chosen='';list.scrollTop=0;mapView()};bar.append(s)
  }
  const values=(rows,i)=>[...new Set(rows.map(r=>r[i]))].map(v=>[v,v]);
  if(location.hash!==mapPage){
- mapPage=location.hash;const currentHash=entry()[0];const hit=mapRows.find(r=>r[2]===currentHash);
+ mapPage=location.hash;const currentHash=entry()[0];const hit=visible51.find(r=>r[2]===currentHash);
  if(hit){subject=hit[0];course=hit[1];unit=hit[8];chosen=hit[2];filter=''}
  }
- subject=subject||mapRows[0][0];choose('学科',values(mapRows,0),subject,v=>{subject=v;course=unit=''});
- let rows=mapRows.filter(r=>r[0]===subject);
+ subject=subject||visible51[0][0];choose('学科',values(visible51,0),subject,v=>{subject=v;course=unit=''});
+ let rows=visible51.filter(r=>r[0]===subject);
  choose('栏目',[['','全部栏目'],...values(rows,1)],course,v=>{course=v;unit=''});
  if(course)rows=rows.filter(r=>r[1]===course);
  choose('章节',[['','全部章节'],...new Map(rows.map(r=>[r[8],r[6]])).entries()],unit,v=>unit=v);
@@ -8516,7 +8651,7 @@ const visitor27=(()=>{
  const b=button(label,()=>set(b.getAttribute('aria-pressed')==='true'?levels[0]:v));
  b.dataset.grade=v;box.append(b);select.add(new Option(label,v))
  });
- select.onchange=()=>set(select.value);box.append(select,state);line.append(box);paintGrade()
+ select.onchange=()=>set(select.value);box.append(select,state);line.append(box);paintGrade();tools51()
  }
  async function celebrate45(id,who){
  try{
@@ -8580,14 +8715,14 @@ const visitor27=(()=>{
  bar.append(area,topic,select,input);narrow();if(area34){input.focus();input.select()}else area.focus();
  if(!index)load()
  }else{
- let rows=which===1?data.saved:which===2?data.recent:data.marks;
+ let rows=which===1?data.saved:which===2?data.recent:data.marks.filter(r=>picked51(r[0]));
  if(which===3){
  const filter=element('select');filter.setAttribute('aria-label','筛选标记');
  for(const v of ['全部标记','已掌握','不熟练','未掌握','有疑问'])filter.add(new Option(v,v));
- filter.onchange=()=>{list.replaceChildren();show(data.marks.filter(v=>!filter.selectedIndex||v[4]===filter.value))};bar.append(filter);
+ filter.onchange=()=>{list.replaceChildren();show(rows.filter(v=>!filter.selectedIndex||v[4]===filter.value))};bar.append(filter);
  }
  if(which===2&&rows.length){const resume=element('a','继续上次阅读 →');resume.href=rows[0][0];bar.append(resume)}
- if(document.getElementById('save27')&&which===3){
+ if(document.getElementById('save27')&&which===3&&picked51(entry()[0])){
  const here=entry();const label=element('small','当前页 · '+here[1]);label.style.width='100%';bar.prepend(label);
  bar.append(picker(here))
  }
