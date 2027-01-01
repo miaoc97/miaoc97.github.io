@@ -2338,11 +2338,11 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .account28 .login42 h3{margin:0;white-space:nowrap}
 .find27 .login42 .guest39{font:14px/1.5 system-ui,sans-serif;color:var(--teal);min-height:28px;white-space:nowrap;padding:0;margin:0}
 .find27 .login42 .guest39:hover{text-decoration:underline;text-underline-offset:3px;background:transparent}
-.account28 .intro38{grid-template-columns:auto 1.15fr .9fr 1fr;align-items:center}
-.intro38>span{border-right:1px solid var(--rule);color:var(--teal);font-weight:600;text-align:center;padding:5px 12px 5px 0}
+.account28 .intro38{grid-template-columns:1.15fr .9fr 1fr;align-items:center}
+.intro38>span{grid-column:1/-1;justify-self:start;color:var(--teal);padding-bottom:5px}
 .intro38 svg{color:var(--teal)}
 .intro38 br{display:none}
-@media(max-width:620px){.intro38 br{display:block}.account28 .intro38{font-size:13px;gap:2px}.intro38>span{padding-right:7px}.account28 .login42 h3{font-size:18px}.find27 .login42 .guest39{font-size:13px}}
+@media(max-width:620px){.intro38 br{display:block}.account28 .intro38{font-size:13px;gap:2px}.account28 .login42 h3{font-size:18px}.find27 .login42 .guest39{font-size:13px}}
 @media(max-width:390px){.account28 .login42{gap:5px}.account28 .login42 h3{font-size:16px}.find27 .login42 .guest39{font-size:12px}.account28 .intro38{font-size:12px}}
 </style><style>
 #header #library27{width:auto;flex:none;gap:6px;padding:5px 10px;min-height:32px;border-radius:18px;font:600 14px/1.4 system-ui,sans-serif;color:var(--teal);border:1px solid var(--rule)}
@@ -8221,7 +8221,7 @@ const visitor27=(()=>{
  }
  const guest=button(t('当然不登录也可以','Continue as guest')+' (｡•ᴗ•｡)',()=>dialog.close());
  guest.className='guest39';line42.append(guest);
- const lead=element('span',t('登录后可用','After login'));if(!en)lead.replaceChildren('登录后',element('br'),'可用');intro.prepend(lead);box.append(intro)
+ const lead=element('span',t('推荐注册并登录，方便管理个人学习进度。','Sign up and sign in to manage your learning progress more easily.'));intro.prepend(lead);box.append(intro)
  }
  const form=element('form'),notice=element('div');notice.setAttribute('role','status');
  function field(title,type,auto){
@@ -8247,7 +8247,7 @@ const visitor27=(()=>{
  if(reg||reset)box.append(button('返回登录',()=>panel()));
  if(!reset)box.append(button('忘记密码？',()=>panel('reset')));
 
- box.append(element('small','注册无需邮箱，登录状态保留 30 天。站主可查看已同步的掌握程度。'));
+ box.append(element('small','注册无需邮箱。'));
  form.onsubmit=async e=>{
  e.preventDefault();if(again&&!check43())return;if(again&&pw.value!==again.value){notice.textContent='两次密码输入不一致';return}
  send.disabled=true;notice.textContent='请稍候…';
