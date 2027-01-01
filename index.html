@@ -2145,12 +2145,6 @@ License: SIL-1.1
 .re-dialog .note-tools>button:is([data-bold],[data-underline]){font-family:Arial,sans-serif;font-size:16px}
 @media(pointer:coarse){.re-dialog .note-tools>button{min-width:36px;min-height:36px}}
 </style>
-<style>
-.hs-chem .hs-scroll .chem-topic{margin-left:.85rem;border-left:1px solid var(--rule)}
-.hs-chem .hs-scroll .chem-topic>summary{padding-left:.65rem;font-size:.86rem}
-.hs-chem .hs-scroll .chem-topic>.hs-point{margin-left:.3rem}
-.hs-chem .hs-scroll .chem-parts>.chem-direct{display:flex;padding-left:.55rem}
-</style>
 </head>
 <body>
  <header id="header"></header>
@@ -5537,29 +5531,17 @@ const schoolCourse=(()=>{
       const pieces=JSON.parse(raw),folder=node('details','chem-parts'),head=node('summary','');
       head.append(node('span','hs-point-num',num),node('span','hs-point-text',name));
       folder.append(head);
-      let groupNode=folder,previous='',serial=0;
-      pieces.forEach(([caption,start,,topic],i)=>{
-       if(topic!==previous){
-        previous=topic;serial=0;groupNode=folder;
-        if(topic){
-         groupNode=node('details','chem-parts chem-topic');
-         const summary=node('summary','');summary.append(node('span','hs-point-text',topic));
-         groupNode.append(summary);folder.append(groupNode)
-        }
-       }
-       const n=i+1,cn=topic?'（'+(++serial)+'）':'';
-
+      pieces.forEach(([caption,start],i)=>{
+       const n=i+1,cn='（'+n+'）';
        const id=pieces[i][2]||(i?key+'-'+n:key),a=node('a','hs-point');
        a.href=link.hash+'/'+id;
-       Object.assign(a.dataset,{key:id,sourceKey:key,clip:start+','+(pieces[i+1]?.[1]??''),parentTitle:topic||name});
+       Object.assign(a.dataset,{key:id,sourceKey:key,clip:start+','+(pieces[i+1]?.[1]??''),parentTitle:name});
        a.title=caption;
-       a.setAttribute('aria-label',name+' · '+(topic||'')+cn+' '+caption);
-       if(cn)a.append(node('span','hs-point-num',cn));
-       else a.classList.add('chem-direct');
-       a.append(node('span','hs-point-text',caption));
-       groupNode.append(a);
+       a.setAttribute('aria-label',name+' · '+cn+' '+caption);
+       a.append(node('span','hs-point-num',cn),node('span','hs-point-text',caption));
+       folder.append(a);
        points.push(a);
-       matching.set(a,clean(kind+' '+num+' '+name+' '+(topic||'')+' '+cn+' '+caption));
+       matching.set(a,clean(kind+' '+num+' '+name+' '+cn+' '+caption));
       });
       block.append(folder);
       continue;
@@ -5749,7 +5731,7 @@ const schoolCourse=(()=>{
     const sheet=row.querySelector('[data-part]');
     sheet.dataset.clip=point.dataset.clip;
     sheet.dataset.desc=point.title;
-    title.textContent=(point.querySelector('.hs-point-num')?.textContent||'')+' '+point.title;
+    title.textContent=point.firstElementChild.textContent+' '+point.title;
     if(pageNumber)pageNumber.remove();
    }
    const bar=node('div','hs-single-meta');
@@ -5796,7 +5778,7 @@ const schoolCourse=(()=>{
    selected.setAttribute('aria-current','page');
    if(point)point.setAttribute('aria-current','location');
    const folder=point?.closest('.chem-parts');
-   if(folder){folder.open=true;const outer=folder.parentElement.closest('.chem-parts');if(outer)outer.open=true}
+   if(folder)folder.open=true;
    if(selected.hidden||point?.hidden){find.value='';filter()}
    unit.expand(true);
    for(const ch of groups){
