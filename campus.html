@@ -18856,7 +18856,7 @@ const ChessRoom=(()=>{
  const portrait=i=>[images.xqEasy,images.xqMid,images.s0][i];
  function showOpponent(){
   if(local)return;
-  const box=$('.boardOpponent'),name=m.xq?(level===2?'苗老师 · 大师':ranks[level]):'班长';
+  const box=$('.boardOpponent'),name=m.xq?ranks[level]:'班长';
   box.dataset.face=m.xq?level:'rep';
   const img=$('img',box),src=m.xq?portrait(level):images.s1;
   if(img.getAttribute('src')!==src)img.src=src;
