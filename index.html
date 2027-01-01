@@ -2337,6 +2337,14 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .intro38 svg{color:var(--teal)}
 .find27 .intro38 .guest39{font:inherit;color:var(--teal);margin:2px 0 0;padding:0 3px;cursor:pointer}
 .find27 .intro38 .guest39:hover{text-decoration:underline;text-underline-offset:3px;background:transparent}
+</style><style>
+#header #library27{width:auto;flex:none;gap:6px;padding:5px 10px;min-height:32px;border-radius:18px;font:600 14px/1.4 system-ui,sans-serif;color:var(--teal);border:1px solid var(--rule)}
+#header #library27.signed40{background:var(--soft)}
+#header #library27.signed40:before{content:'';width:7px;height:7px;border-radius:50%;background:#239661}
+#header #library27 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:8em}
+#header #library27:hover{border-color:var(--teal)}
+@media(max-width:650px){#header #library27{padding:4px 7px;gap:4px;font-size:13px}#header #library27 span{max-width:4em}}
+@media(max-width:365px){#header #library27 span{max-width:3em}}
 </style></head>
 <body>
  <header id="header"></header>
@@ -7700,6 +7708,7 @@ document.addEventListener('click',event=>{
  let nextFrame;
  const fitMenu=()=>{cancelAnimationFrame(nextFrame);nextFrame=requestAnimationFrame(adjustNav)};
  window.addEventListener('resize',fitMenu);
+ window.addEventListener('identity40',fitMenu);
  if(document.fonts)document.fonts.ready.then(fitMenu);
  function setLink(anchor,row){
   if(!anchor||!row?.url)return;
@@ -8037,7 +8046,17 @@ const visitor27=(()=>{
  finally{raw=''}
  }
  }
+ function identity40(){
+ const x=document.getElementById('library27');if(!x)return;
+ const label=account?(account.nickname||t('已登录','Signed in')):t('登录','Sign in');
+ const hint=account?t('已登录 · 个人中心','Signed in · My account')+(account.nickname?' · '+account.nickname:''):t('登录 / 注册','Sign in / Register');
+ if(x.title===hint)return;
+ x.title=hint;x.setAttribute('aria-label',hint);x.classList.toggle('signed40',!!account);
+ x.replaceChildren(element('span',label));
+ window.dispatchEvent(new Event('identity40'))
+ }
  function fillNick(force=false){
+ identity40();
  const nick=account?.nickname||'';
  for(const input of document.querySelectorAll('.wp-form input[name=nickname]')){
  if(force||input.dataset.autoNick===undefined||input.value===input.dataset.autoNick)input.value=nick;
@@ -8108,7 +8127,7 @@ const visitor27=(()=>{
  function panel(mode='login'){list.scrollTop=0;
  const box=element('div');box.className='account28';list.replaceChildren(box);status.textContent='';
  if(account){
- box.append(element('h3',account.name));const info=element('small',syncText||'正在同步…');info.className='sync28';box.append(info);
+ box.append(element('h3',t('已登录 · ','Signed in · ')+account.name));const info=element('small',syncText||'正在同步…');info.className='sync28';box.append(info);
  box.append(element('p','收藏 '+data.saved.length+'　阅读 '+data.recent.length+'　标记 '+data.marks.length));
  publicProfile(box);ownerPanel(box);box.append(button('个人知识漏洞地图 →',()=>open(5)),button('立即同步',()=>sync()));
  const merge=button('合并本机游客记录',async()=>{
@@ -8300,7 +8319,7 @@ const visitor27=(()=>{
  x.innerHTML='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="'+icons[i]+'"/></svg>';
  x.id=['search27','library27','save27'][i];x.title=i?t('个人中心 · 登录、收藏与知识漏洞地图','My library'):t('全站搜索 (⌘/Ctrl K)','Search (⌘/Ctrl K)');x.setAttribute('aria-label',x.title);box.append(x)
  }
- head.querySelector('#language')?.before(box);refresh();
+ head.querySelector('#language')?.before(box);identity40();refresh();
  if(hash!==u||main.querySelector('.hs-desk,.gp-side')){hash=u;clearTimeout(timer);if(track)timer=setTimeout(()=>{if(location.hash===u&&!main.querySelector('[role=status]:only-child'))add('recent',entry())},900)}
  }
  function chapters(){
