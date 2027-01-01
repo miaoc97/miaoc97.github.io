@@ -2327,7 +2327,12 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .progress35 .person35 span:last-of-type{color:var(--teal);font-size:13px}
 .progress35 progress{grid-column:1/-1;width:100%;height:6px;accent-color:#197355}
 .progress35 #flist button.person35:hover{background:#19735512}
-</style><style>@media(max-width:560px){.find27[data-mode="0"] .fhead{grid-template-columns:1fr 1fr}.find27[data-mode="0"] .fhead select:nth-child(3){grid-column:1/-1}}</style></head>
+</style><style>@media(max-width:560px){.find27[data-mode="0"] .fhead{grid-template-columns:1fr 1fr}.find27[data-mode="0"] .fhead select:nth-child(3){grid-column:1/-1}}</style><style>
+.find27 .account28 .primary28{background:#146668;color:white;transition:background-color .16s ease}
+.find27 .account28 .primary28:hover{background:#105d5f;color:white;border-radius:10px}
+.find27 .account28 .primary28:active{background:#0f5658}
+.account28 .intro38{font:14px/1.65 system-ui,sans-serif;margin:0 0 12px;color:var(--body)}
+</style></head>
 <body>
  <header id="header"></header>
  <main id="main" tabindex="-1"></main>
@@ -8113,6 +8118,7 @@ const visitor27=(()=>{
  }
  const reg=mode==='register',reset=mode==='reset';
  box.append(element('h3',reg?'注册学习账号':reset?'重设密码':'登录学习账号'));
+ if(!reset){const intro=element('p','登录后，可用个人知识漏洞地图查看薄弱环节，在手机和电脑间同步学习进度、收藏和阅读记录。');intro.className='intro38';box.append(intro)}
  const form=element('form'),notice=element('div');notice.setAttribute('role','status');
  function field(title,type,auto){
  let label=element('label',title),i=element('input');i.type=type;i.autocomplete=auto;i.required=true;i.name=auto+form.children.length;label.append(i);form.append(label);return i
@@ -8131,7 +8137,7 @@ const visitor27=(()=>{
  if(reg||reset)box.append(button('返回登录',()=>panel()));
  if(!reset)box.append(button('忘记密码？',()=>panel('reset')));
  if(!reg&&!reset)box.append(button(t('暂不登录，继续浏览','Continue as guest'),()=>dialog.close()));
- box.append(element('small','无需邮箱。登录后，收藏、标记和最近阅读会同步到云端，登录状态保留 30 天。站主可查看已同步的掌握程度。游客也可以使用地图。'));
+ box.append(element('small','注册无需邮箱，登录状态保留 30 天。站主可查看已同步的掌握程度。游客也可在本机使用地图。'));
  form.onsubmit=async e=>{
  e.preventDefault();if(again&&pw.value!==again.value){notice.textContent='两次密码输入不一致';return}
  send.disabled=true;notice.textContent='请稍候…';
