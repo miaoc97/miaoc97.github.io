@@ -2280,18 +2280,32 @@ body:has(main .hero){--serif:Georgia,"Times New Roman",HomeSong,"Songti SC","Not
 .find27 .cells28 button[aria-current],.find27 .cells28 button:hover{outline:2px solid var(--deep);outline-offset:1px}
 .find27 h4{margin:16px 0 7px;font-size:14px}
 @media(max-width:560px){.find27[data-mode] .ftabs{display:grid;grid-template-columns:repeat(3,1fr) 30px;gap:0}.find27[data-mode] .ftabs button{padding:3px;min-height:31px}.find27[data-mode] #fx{grid-column:4;grid-row:1/3}.find27[data-mode="5"] .fhead{grid-template-columns:1fr 1fr;gap:4px}.find27[data-mode="5"] .fhead select:last-child{grid-column:1/-1}.find27[data-mode="5"] #fstatus{padding:4px 12px}.find27[data-mode] #flist{padding-bottom:25px}}
-</style><style>main .grade31{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 18px;font:14px/1.45 system-ui,sans-serif;color:var(--sub);text-align:left;letter-spacing:normal}
-main .grade31 span{font-size:13px;margin-right:4px}
-main .grade31 button{--shade:#197355;display:inline-flex;align-items:center;justify-content:center;color:var(--body);border:1px solid var(--rule);background:transparent;border-radius:9px;padding:5px 10px;gap:5px;min-height:35px;font:inherit;cursor:pointer;white-space:nowrap}
-main .grade31 button[data-grade="不熟练"]{--shade:#976100}
-main .grade31 button[data-grade="未掌握"]{--shade:#b54738}
-main .grade31 button[data-grade="有疑问"]{--shade:#6856a3}
+</style><style>.title33{display:flex;align-items:center;justify-content:space-between;gap:14px;container-type:inline-size;margin:.65rem 0 1.2rem;padding:0 0 1rem;border-bottom:1px solid var(--rule);min-width:0}
+main .title33>h1,.hs-desk #m20 .hs-single .title33>h1{flex:1;min-width:0;overflow-wrap:anywhere;margin:0;padding:0;border:0;text-align:left}
+main .title33 .grade31{display:flex;align-items:center;gap:5px;flex:none;margin:0;position:relative;letter-spacing:0;font:13px/1.4 system-ui,sans-serif}
+main .grade31 button{--shade:#197355;display:inline-flex;align-items:center;justify-content:center;color:var(--body);border:1px solid var(--rule);background:transparent;border-radius:8px;padding:5px 8px;gap:5px;min-height:34px;font:inherit;cursor:pointer;white-space:nowrap}
+main .grade31 button[data-grade="未学习"],main .grade31[data-level="0"]{--shade:#687e80}
+main .grade31[data-level="1"]{--shade:#197355}
+main .grade31 button[data-grade="不熟练"],main .grade31[data-level="2"]{--shade:#976100}
+main .grade31 button[data-grade="未掌握"],main .grade31[data-level="3"]{--shade:#b54738}
+main .grade31 button[data-grade="有疑问"],main .grade31[data-level="4"]{--shade:#6856a3}
 main .grade31 button:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--shade)}
 main .grade31 button:hover{border-color:var(--shade)}
 main .grade31 button[aria-pressed=true]{color:white;background:var(--shade);border-color:var(--shade)}
 main .grade31 button[aria-pressed=true]:before{background:none;border:solid white;border-width:0 2px 2px 0;border-radius:0;width:4px;height:8px;transform:rotate(45deg);margin:-2px 2px 0 0}
-main .grade31 small{font:12px/1.4 system-ui,sans-serif;color:var(--sub);margin:0 0 0 auto;display:inline}
-@media(max-width:650px){main .grade31{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0 16px}main .grade31 span{grid-column:1/3;grid-row:1}main .grade31 small{grid-column:3/5;grid-row:1}main .grade31 button{padding:4px 0;font-size:13px;gap:3px;min-height:37px}main .grade31:lang(en) button{font-size:11px;white-space:normal}}
+main .grade31 select{display:none;border:1px solid var(--shade);border-radius:8px;color:var(--shade);background:var(--paper,white);font:14px/normal system-ui,sans-serif;padding:0 5px;height:36px;box-sizing:border-box;max-height:none!important;padding:0!important;width:86px;min-height:36px}
+main .grade31 small{position:absolute;right:0;top:100%;font:11px/1.35 system-ui,sans-serif;color:var(--sub);margin:0;white-space:nowrap}
+main .grade31 small.warn33{background:white;color:#a33;padding:4px;z-index:2;white-space:normal;width:min(220px,60vw)}
+@container(max-width:800px){main .grade31 button{display:none}main .grade31 select{display:block}}
+@media(max-width:700px){.title33{gap:7px}main .grade31 button{display:none}main .grade31 select{display:block}}
+.account28 .nickname33{display:flex;align-items:center;gap:8px;margin:9px 0}
+.account28 .nickname33 input{flex:1;min-width:0;margin:0}
+.account28 .nickname33 button{white-space:nowrap;margin:0}
+@container(max-width:800px){
+main .title33 .grade31:before{content:attr(data-caption);display:block;text-align:center;width:84px;line-height:34px;border:1px solid var(--shade);color:var(--body);border-radius:8px}
+main .title33 .grade31 select{position:absolute;inset:0;opacity:0;cursor:pointer}
+main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius:8px}
+}
 </style><style>.claim32{padding:12px 0;border-block:1px solid var(--rule);margin:10px 0}.claim32 summary{cursor:pointer;font-size:14px;color:var(--teal)}.claim32 small{margin-top:10px}.account28 h3{overflow-wrap:anywhere}</style></head>
 <body>
  <header id="header"></header>
@@ -5423,7 +5437,7 @@ function poolHTML(english=false){
 }
 function mountPool(root,english=false){
  const L=(zh,eng)=>english?eng:zh;
- const get=s=>root.querySelector(s),form=get('.wp-form'),msg=form.elements.message,name=form.elements.nickname;
+ const get=s=>root.querySelector(s),form=get('.wp-form'),msg=form.elements.message,name=form.elements.nickname;visitor27.fillNick();
  const count=get('.wp-counter'),status=get('.wp-status'),result=get('.wp-result'),list=get('.wp-entries');
  const more=get('.wp-more'),refresh=get('.wp-refresh'),submit=form.querySelector('[type=submit]');
  const target=get('.wp-target'),cancel=get('.wp-cancel'),heading=get('.wp-caption label');
@@ -7334,7 +7348,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
   if(comparing!==id)comparing='';
   const local=owner&&!comparing?draftFor(id):null,when=version;
   if(local)h.dataset.draftView='true';
-  const body=h.parentNode.querySelector('.gp-body,.m-body>.m-entry,.topic');
+  const body=(h.closest('.title33')||h).parentNode.querySelector('.gp-body,.m-body>.m-entry,.topic');
   if(!body)return;
   const school=body.matches('.m-entry'),gp=body.matches('.gp-body');
   body.querySelectorAll('img').forEach((n,i)=>n.dataset.mdKey='source:figure-'+(i+1));
@@ -7404,10 +7418,10 @@ const study=(()=>{
   pending=()=>{
    if(!owner||!title.isConnected||!edit)return;
    if(!initial&&readingEditor.draftFor(id)){render('published');return}
-   title.parentElement.querySelector('.study-tools')?.remove();
+   (title.closest('.title33')||title).parentElement.querySelector('.study-tools')?.remove();
    const row=document.createElement('div'),btn=document.createElement('button');
    row.className='study-tools';row.dataset.point=id;btn.type='button';btn.className='re-open';btn.textContent='编辑正文';
-   btn.onclick=()=>{if(owner)edit()};row.append(btn);title.after(row);
+   btn.onclick=()=>{if(owner)edit()};row.append(btn);(title.closest('.title33')||title).after(row);
    readingEditor.draftStatus(row,id);readingEditor.showReceipt(id);readingEditor.counter()
   };pending()
  }
@@ -7934,7 +7948,7 @@ document.addEventListener('click',event=>{
 })(JSON.parse(document.getElementById("cm-site-config").textContent));
 /* CM-STUDIO:END:1 */
 async function learnerAPI(op,args,endpoint='learner28'){
- const problems={badproof:'管理码不正确，请核对后重试',bound:'站主已绑定，请登录已绑定的账号',self:'不能对自己的站主账号执行此操作',large:'记录过多，请分批同步',data:'部分记录格式异常',expired:'登录已过期',denied:'需要站主登录',name:'用户名需为 2–24 位中文、字母、数字、短横线或下划线',password:'密码至少 10 个字符，最多 72 字节',taken:'用户名已被使用或保留',limit:'操作过于频繁，请 10 分钟后再试',invalid:'用户名或密码错误，或账号已被禁用',badcode:'重置码无效或已过期',disabled:'账号已禁用',missing:'未找到用户'};
+ const problems={nickname:'请填写 1–20 个字符的公开昵称，不能使用站主专属名称、尖括号或隐藏字符。',badproof:'管理码不正确，请核对后重试',bound:'站主已绑定，请登录已绑定的账号',self:'不能对自己的站主账号执行此操作',large:'记录过多，请分批同步',data:'部分记录格式异常',expired:'登录已过期',denied:'需要站主登录',name:'用户名需为 2–24 位中文、字母、数字、短横线或下划线',password:'密码至少 10 个字符，最多 72 字节',taken:'用户名已被使用或保留',limit:'操作过于频繁，请 10 分钟后再试',invalid:'用户名或密码错误，或账号已被禁用',badcode:'重置码无效或已过期',disabled:'账号已禁用',missing:'未找到用户'};
  let r;
  try{
  const cfg=(await (await fetch('./wishes.json')).json()).inbox;
@@ -8005,7 +8019,7 @@ const visitor27=(()=>{
  role32='';checking32=null;ownerNote='';study.clear();document.querySelectorAll('dialog.owner-users').forEach(x=>x.close())
  }
  function renderRole(){
- if(dialog.open&&tab===4)panel()
+ if(dialog.open&&tab===4){const old=dialog.querySelector('.nickname33 input');const active=old&&document.activeElement===old;const draft=old?.value;panel();const current=dialog.querySelector('.nickname33 input');if(active&&current){current.value=draft;current.focus()}}
  }
  async function checkRole(){
  if(!account||checking32||role32==='owner'||role32==='member')return;
@@ -8051,13 +8065,32 @@ const visitor27=(()=>{
  finally{raw=''}
  }
  }
+ function fillNick(force=false){
+ const nick=account?.nickname||'';
+ for(const input of document.querySelectorAll('.wp-form input[name=nickname]')){
+ if(force||input.dataset.autoNick===undefined||input.value===input.dataset.autoNick)input.value=nick;
+ input.dataset.autoNick=nick;
+ }
+ }
+ function publicProfile(box){
+ const form=element('form'),input=element('input'),saveNick=element('button','保存昵称'),feedback=element('small');
+ form.className='nickname33';input.maxLength=20;input.required=true;input.autocomplete='nickname';input.setAttribute('aria-label','公开昵称');input.value=account.nickname||'';input.placeholder='补填公开昵称';
+ form.append(input,saveNick);feedback.setAttribute('role','status');box.append(element('small','公开昵称 · 用于许愿池留言与回复'),form,feedback);
+ form.onsubmit=async e=>{
+ e.preventDefault();const who=account;saveNick.disabled=true;feedback.textContent='保存中…';
+ try{
+ const result=await learnerAPI('nickname',{token:who.token,nickname:input.value.trim()});if(account!==who)return;
+ who.nickname=input.value=result.nickname;remember(who);fillNick();feedback.textContent='已保存。以后的留言将默认使用新昵称。'
+ }catch(error){feedback.textContent=error.message}finally{saveNick.disabled=false}
+ }
+ }
  function switchTo(next,records){
  resetRole();
  clearTimeout(timer);hash='';flight=null;queue=[];rev=-1;account=next;data=blank();serial++;
  if(!next){read();syncText='仅保存在当前浏览器'}
  else if(records)data=rowState(records);
  else{try{let [id,q]=JSON.parse(sessionStorage.getItem('cm.pending28'));if(id===account.token){queue=q;put(queue)}}catch{}}
- snapshot();refresh();if(dialog.open)open(4);if(account)checkRole()
+ snapshot();refresh();fillNick(true);if(dialog.open)open(4);if(account)checkRole()
  }
  function remember(next){
  try{if(next)localStorage.setItem(sessionKey,JSON.stringify(next));else localStorage.removeItem(sessionKey)}catch{memory=true}
@@ -8071,6 +8104,10 @@ const visitor27=(()=>{
  const result=await learnerAPI('sync',{token:owner.token,rev,changes:chunk});
  if(owner!==account)return;
  queue.splice(0,chunk.length);stash();rev=result.rev;
+ if('nickname' in result&&(result.nickname||'')!==(account.nickname||'')&&!dialog.querySelector('.nickname33 input:focus')){
+ account.nickname=result.nickname||'';fillNick();
+ const input=dialog.querySelector('.nickname33 input');if(input&&input.defaultValue===input.value)input.value=account.nickname;
+ }
  if(result.records){
  data=rowState(result.records);put(queue);snapshot();refresh();
  if(dialog.open&&tab>0&&tab!==4&&!chunk.length&&!dialog.querySelector('select:focus')){let y=list.scrollTop;open(tab);list.scrollTop=y}
@@ -8087,7 +8124,7 @@ const visitor27=(()=>{
  function init28(){
  const s=storage();if(s?.token){switchTo(s);sync()}else snapshot();
  window.addEventListener('online',()=>{sync();checkRole()});window.addEventListener('pageshow',e=>{if(e.persisted){switchTo(storage());sync()}});window.addEventListener('focus',()=>sync());
- window.addEventListener('storage',e=>{if(e.key===sessionKey||e.key===null){switchTo(storage());sync()}});
+ window.addEventListener('storage',e=>{if(e.key===sessionKey||e.key===null){const ss=storage();if(ss&&account&&ss.token===account.token){account.nickname=ss.nickname||'';fillNick();return}switchTo(ss);sync()}});
  setInterval(()=>{if(!document.hidden)sync()},30000);
  window.addEventListener('beforeunload',e=>{if(account&&queue.length){e.preventDefault();e.returnValue=''}});
  }
@@ -8096,7 +8133,7 @@ const visitor27=(()=>{
  if(account){
  box.append(element('h3',account.name));const info=element('small',syncText||'正在同步…');info.className='sync28';box.append(info);
  box.append(element('p','收藏 '+data.saved.length+'　阅读 '+data.recent.length+'　标记 '+data.marks.length));
- ownerPanel(box);box.append(button('个人知识漏洞地图 →',()=>open(5)),button('立即同步',()=>sync()));
+ publicProfile(box);ownerPanel(box);box.append(button('个人知识漏洞地图 →',()=>open(5)),button('立即同步',()=>sync()));
  const merge=button('合并本机游客记录',async()=>{
  let local;try{local=JSON.parse(localStorage.getItem(key)||'{}')}catch{return}
  const updates=[];for(const g of groups)for(const row of local[g]||[])if(Array.isArray(row)&&/^#[a-zA-Z0-9_./-]+$/.test(row[0])&&!data[g].some(x=>x[0]===row[0]))updates.push([g,row[0],row,'merge']);
@@ -8117,6 +8154,8 @@ const visitor27=(()=>{
  let label=element('label',title),i=element('input');i.type=type;i.autocomplete=auto;i.required=true;i.name=auto+form.children.length;label.append(i);form.append(label);return i
  }
  const name=field('用户名','text','username');name.maxLength=24;name.autocapitalize='none';name.spellcheck=false;
+ const nick=reg?field('公开昵称','text','nickname'):null;
+ if(nick){nick.maxLength=20;nick.placeholder='用于许愿池留言和回复';form.append(element('small','用户名用于登录，昵称会公开显示。'))}
  if(reset)form.append(element('small','请通过首页微信或邮箱私下联系苗老师，核实身份后获取 15 分钟内有效的一次性重置码。请勿在许愿池公开密码或重置码。'));
  const code=reset?field('一次性重置码','text','one-time-code'):null;
  const pw=field(reset?'新密码':'密码','password',mode==='login'?'current-password':'new-password');
@@ -8132,8 +8171,8 @@ const visitor27=(()=>{
  e.preventDefault();if(again&&pw.value!==again.value){notice.textContent='两次密码输入不一致';return}
  send.disabled=true;notice.textContent='请稍候…';
  try{
- const result=await learnerAPI(mode,{name:name.value.trim(),password:pw.value,code:code?.value.trim()});
- form.reset();const s={name:result.name,token:result.token};remember(s);switchTo(s,result.records);rev=result.rev;notify('已同步');if(!dialog.open)open(4)
+ const result=await learnerAPI(mode,{name:name.value.trim(),nickname:nick?.value.trim(),password:pw.value,code:code?.value.trim()});
+ form.reset();const s={name:result.name,token:result.token,nickname:result.nickname||''};remember(s);switchTo(s,result.records);rev=result.rev;notify('已同步');if(!dialog.open)open(4)
  }catch(e){notice.textContent=e.message}finally{send.disabled=false}
  }
  }
@@ -8204,7 +8243,7 @@ const visitor27=(()=>{
  }
  function toggle(row){if(data.saved.some(x=>x[0]===row[0])){data.saved=data.saved.filter(x=>x[0]!==row[0]);save()}else add('saved',row);refresh()}
  function mount(){
- const u=location.hash,track=/^#(teaching|chemistry|general|core|research|math|frontier|lab|games|notes)\//.test(u);
+ fillNick();const u=location.hash,track=/^#(teaching|chemistry|general|core|research|math|frontier|lab|games|notes)\//.test(u);
  const box=element('div');box.className='tools27';
  for(let i=0;i<(track?3:2);i++){
  const x=button('',()=>i===2?toggle(entry()):open(i?4:0));
@@ -8246,7 +8285,7 @@ const visitor27=(()=>{
  show(hits.map(x=>x[0]))
  }
  function picker(row){
- const select=element('select');select.setAttribute('aria-label','学习标记 · '+row[1]);select.add(new Option('未标记',''));
+ const select=element('select');select.setAttribute('aria-label','学习标记 · '+row[1]);select.add(new Option('未学习',''));
  for(const v of ['已掌握','不熟练','未掌握','有疑问'])select.add(new Option(v,v));
  select.value=data.marks.find(x=>x[0]===row[0])?.[4]||'';
  select.onchange=()=>{grade(row,select.value);if(tab===3)open(3)};
@@ -8270,25 +8309,30 @@ const visitor27=(()=>{
  }
  function paintGrade(){
  for(const box of main.querySelectorAll('.grade31')){
- const value=data.marks.find(r=>r[0]===box.dataset.point)?.[4]||'';
+ const value=data.marks.find(r=>r[0]===box.dataset.point)?.[4]||levels[0];
  for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(value===b.dataset.grade));
- box.querySelector('small').textContent=account?syncText:memory?'仅本次有效':value?'已保存到本机':'';
+ box.dataset.caption=value+" ▾";box.dataset.level=levels.indexOf(value);box.querySelector('select').value=value;
+ const state=box.querySelector('small');state.textContent=account?syncText:memory?'仅本次有效':value!==levels[0]?'已保存到本机':'';
+ state.classList.toggle('warn33',state.textContent.startsWith('未同步'));
  }
  }
  function readingGrade(title,id){
  if(!title||!id)return;
- title.parentElement.querySelector(':scope > .grade31')?.remove();
+ let line=title.closest('.title33');
+ if(!line){line=element('div');line.className='title33';title.before(line);line.append(title)}
+ line.querySelector('.grade31')?.remove();
  const box=element('div');box.className='grade31';box.dataset.point=id;box.setAttribute('role','group');box.setAttribute('aria-label','掌握程度');
- const label=element('span',t('掌握程度','Mastery')),state=element('small');state.setAttribute('role','status');box.append(label);
- levels.slice(1).forEach((v,i)=>{
- const b=button(t(v,['Mastered','Practising','Not yet','Question'][i]),()=>{
- const prev=data.marks.find(r=>r[0]===id)?.[4];
+ const state=element('small'),select=element('select');state.setAttribute('role','status');select.setAttribute('aria-label','掌握程度');
+ function set(v){
  const record=entry();record[0]=id;record[1]=title.textContent.trim().replace(/^\d+\s+/,'')||record[1];
- grade(record,prev===v?'':v);
+ grade(record,v===levels[0]?'':v)
+ }
+ levels.forEach((v,i)=>{
+ const label=t(v,['Not studied','Mastered','Practising','Not yet','Question'][i]);
+ const b=button(label,()=>set(b.getAttribute('aria-pressed')==='true'?levels[0]:v));
+ b.dataset.grade=v;box.append(b);select.add(new Option(label,v))
  });
- b.dataset.grade=v;b.title=t('再次点击可取消标记','Click again to clear');box.append(b)
- });
- box.append(state);title.after(box);paintGrade()
+ select.onchange=()=>set(select.value);box.append(select,state);line.append(box);paintGrade()
  }
  function grade(row,grade){
  data.marks=data.marks.filter(v=>v[0]!==row[0]);
@@ -8326,7 +8370,7 @@ const visitor27=(()=>{
  dialog.addEventListener('click',e=>{if(e.target.closest('a'))dialog.close();else if(e.target===dialog&&(e.clientX<dialog.offsetLeft||e.clientX>dialog.offsetLeft+dialog.offsetWidth||e.clientY<dialog.getBoundingClientRect().top||e.clientY>dialog.getBoundingClientRect().bottom))dialog.close()});
  window.addEventListener('storage',e=>{if(e.key===key&&!account){read();snapshot();refresh();if(dialog.open)open(tab)}});
  document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!e.altKey&&!document.querySelector('dialog[open]:not(.find27)')){e.preventDefault();open(0)}});
- init28();return {mount,chapters,open,readingGrade}
+ init28();return {mount,chapters,open,readingGrade,fillNick}
 })();
 
 render('init');
