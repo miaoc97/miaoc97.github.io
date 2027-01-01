@@ -12428,17 +12428,17 @@ const SchoolRing=(()=>{
  let r=null;
  function stop(){
   if(!r)return;
-  r.ctrl.abort();cancelAnimationFrame(r.frame);if(r.clip)cancelAnimationFrame(r.clip.frame);r=null
+  r.net?.close();r.ctrl.abort();cancelAnimationFrame(r.frame);if(r.clip)cancelAnimationFrame(r.clip.frame);r=null
  }
  function on(t,k,fn,extra={}){t.addEventListener(k,fn,{signal:r.ctrl.signal,...extra})}
  function persist(){C.profile.ring=F.normalize(r.opt);C.persist()}
  function mute(){return B('audio',icon(sound?'sound':'mute'),'','wBack ringAudio','aria-label="切换音效"')}
  function slot(i){return i?r.opt.blue:r.opt.red}
  const portrait=(i,name)=>i==='clean'?cleanPic(name):imgTag(F.get(i).pic,name);
- const keyText=(i,move)=>controls[i][keys.indexOf(move)];
+ const keyText=(i,move)=>controls[r?.net?0:i][keys.indexOf(move)];
  const showKeys=(i,list)=>list.map(move=>'<kbd>'+keyText(i,move)+'</kbd>').join('');
  function skillCode(i,j){
-  return i&&r.opt.mode!=='local'?['技一','技二','必杀'][j]:controls[i][j+6]
+  if(r?.net)return controls[0][j+6];return i&&r.opt.mode!=='local'?['技一','技二','必杀'][j]:controls[i][j+6]
  }
  function lineUp(i){
   const o=r.opt,list=slot(i),on=r.edit===i,team=relay(o);
@@ -12516,7 +12516,7 @@ const SchoolRing=(()=>{
    </section>`
   };
   C.popup('擂台出招表',`<div class="moveGuide"><p><b>1P</b>　A / D 移动，W 跳，S 防御，J 轻拳，K 重踢，U / I 技能，L 大招。</p>
-   <p><b>2P</b>　← / → 移动，↑ 跳，↓ 防御，1 轻拳，2 重踢，3 / 4 技能，5 大招。数字键和小键盘都能用。</p>
+   <p><b>2P</b>　${r.net?'联机也可用 1P 键位。替代操作：':''}← / → 移动，↑ 跳，↓ 防御，1 轻拳，2 重踢，3 / 4 技能，5 大招。数字键和小键盘都能用。</p>
    <p>双击方向闪步，空中按拳或踢使出飞踢。命中时试试轻拳 → 重踢 → 技能。气满后可接大招，击中或挨打都会攒气。受击前按防御能精准格挡，连续硬挡会破防。</p>
    <div class="movePages">${display(0)}${display(1)}</div>
    <p>单挑三局两胜。三人接力按先锋、中坚、主将的顺序上场，胜者保留气槽并回复 18 点体力，按回复后的体力决定形态。时间到时比较剩余体力比例。自由训练气槽常满，按 H 切换半血和满血，按 T 看慢动作示范，按 R 重新站位。</p>
@@ -12531,7 +12531,7 @@ const SchoolRing=(()=>{
  function bottom(i){return `<div class="fightPower h${i}"><strong>气</strong><div><i></i></div><span></span></div>`}
  function panel(i){
   const p=r.w.p[i],label=F.moves(p),tag=['左','右','跳','防','轻拳','重踢',label[0][0],label[1][0],'大招'];
-  const make=k=>`<button type="button" aria-label="${i+1}P ${tag[k]}" data-spar="${i}-${keys[k]}" class="tapControl k${k}"><kbd>${controls[i][k]}</kbd><span>${tag[k]}</span><i></i></button>`;
+  const make=k=>`<button type="button" aria-label="${i+1}P ${tag[k]}" data-spar="${i}-${keys[k]}" class="tapControl k${k}"><kbd>${controls[r.net?0:i][k]}</kbd><span>${tag[k]}</span><i></i></button>`;
   return `<div class="sparControls h${i}"><strong>${controller(r.opt,i)}</strong><div>${[0,1,2,3].map(make).join('')}</div><div>${[4,5,6,7,8].map(make).join('')}</div></div>`
  }
  function touchGuide(w){
@@ -12586,7 +12586,7 @@ const SchoolRing=(()=>{
     [0,1].map(j=>`<i class="${w.wins[i]>j?'won':''}"></i>`).join('')
   }
   $('.roundNumber').textContent=w.forced?F.forms[w.p[0].id].name:w.practice?'自由训练':'第 '+w.round+' 局';
-  $('.touchRows').innerHTML=panel(0)+(w.opt.mode==='local'?panel(1):'');
+  $('.touchRows').innerHTML=r.net?panel(r.net.side):panel(0)+(w.opt.mode==='local'?panel(1):'');
   $('.touchGuide').innerHTML='';
   r.keys=$$('[data-spar]').map(el=>{const [i,k]=el.dataset.spar.split('-');return {el,i:+i,k,label:el.querySelector('i')}});
   r.hud=w.p.map((f,i)=>{
@@ -12669,7 +12669,7 @@ const SchoolRing=(()=>{
  }
  function press(code,i,k){
   if(!r?.w||r.holds.has(code)||layer.open||r.w.phase==='done'||r.w.drill?.demo)return;
-  if(r.w.phase==='ready')F.nextRound(r.w);
+  if(r.net)i=r.net.side;else if(r.w.phase==='ready')F.nextRound(r.w);
   r.holds.set(code,[i,k]);
   r.inputs[i][k]=true;r.taps[i]=k
  }
@@ -12682,13 +12682,13 @@ const SchoolRing=(()=>{
   if(r?.gallery)return G.key(e,r);
   if(!r?.w)return false;
   if(layer.open){
-   if(e.code==='KeyP'&&r.paused&&layer.querySelector('[data-w="ringRetry"]')){
+   if(e.code==='KeyP'&&r.paused&&layer.querySelector('[data-w="ringPlay"]')){
     e.preventDefault();handle('ringPlay');return true
    }
    return false
   }
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();if(r.done)finish();else pause();return true}
-  if(e.code==='Space'&&r.w.phase==='ready'&&!e.target.closest('button')){F.nextRound(r.w);e.preventDefault();return true}
+  if(!r.net&&e.code==='Space'&&r.w.phase==='ready'&&!e.target.closest('button')){F.nextRound(r.w);e.preventDefault();return true}
   if(e.code==='KeyH'&&r.w.practice){freePractice(!r.w.forced);e.preventDefault();return true}
   if(e.code==='KeyR'&&r.w.practice){resetPractice();e.preventDefault();return true}
   if(e.code==='KeyT'&&r.w.practice){rehearse(!r.w.drill?.demo);e.preventDefault();return true}
@@ -12723,22 +12723,22 @@ const SchoolRing=(()=>{
    const el=e.target.closest('[data-spar]');if(!el||e.detail!==0)return;
    const [i,k]=el.dataset.spar.split('-');press('kbd',+i,k);lift('kbd')
   });
-  const blur=()=>{if(r?.w&&!layer.open&&!r.done)pause()};
+  const blur=()=>{if(r?.net)release();else if(r?.w&&!layer.open&&!r.done)pause()};
   on(window,'blur',blur);on(document,'visibilitychange',()=>{if(document.hidden)blur()});
   on(layer,'close',()=>{if(r?.w&&!layer.open){release();r.paused=false}})
  }
- function start(preview=null){
+ function start(preview=null,net=null){
   // Galleries and the Snowball shortcut leave the saved teams and arena settings alone.
-  const o=F.normalize(preview?{mode:'practice',red:[preview.id],blue:[preview.id==='bcj'?'teacher':'bcj'],scene:preview.scene}:r?.opt||C.profile.ring);
-  if(!preview){C.profile.ring=o;C.persist()}
-  const w=F.create(o,Math.floor(Math.random()*4294967295));
+  const o=F.normalize(net?net.options:preview?{mode:'practice',red:[preview.id],blue:[preview.id==='bcj'?'teacher':'bcj'],scene:preview.scene}:r?.opt||C.profile.ring);
+  if(!preview&&!net){C.profile.ring=o;C.persist()}
+  const w=F.create(o,net?99:Math.floor(Math.random()*4294967295));
   if(preview?.demo)F.drill(w,true,preview.second);
   else if(preview?.second)F.prepare(w,true);
   const back=preview?.from==='gallery'?B('ringBackForms','图鉴','','wBack'):B('ringSelect','选人','','wBack');
   const actions=`${w.practice?B('ringPhase','半血','','wBack','title="半血试招 / 恢复满血 (H)"')+B('ringDummy','木桩','','wBack','title="切换木桩、防守与陪练"')+B('ringDemo','示范','','wBack','title="慢放示范或接手练习 (T)"')+B('ringRetry','重置','','wBack','title="重新练习 (R)"'):''}${B('ringHelp','出招表','','wBack')}${mute()}${B('ringPause','暂停','','wBack')}`;
-  C.shell('ringLive','ringLive'+(o.mode==='local'?' twinRing':''),`${sceneImage(F.stages[o.scene],'scenery ringPoster')}
+  C.shell('ringLive','ringLive'+(!net&&o.mode==='local'?' twinRing':''),`${sceneImage(F.stages[o.scene],'scenery ringPoster')}
    <div class="battleShell${w.practice?' freeSpar':''}">
-    <header class="ringSelectHead"><div>${back}<h1>放学擂台</h1><small>${o.mode==='cpu'?F.ranks[o.level]+' · ':''}${F.schools[o.scene]}</small></div><div>${actions}</div></header>
+    <header class="ringSelectHead"><div>${back}<h1>${net?'联机 1v1':'放学擂台'}</h1><small>${net?'你是 '+(net.side+1)+'P · ':''}${o.mode==='cpu'?F.ranks[o.level]+' · ':''}${F.schools[o.scene]}</small></div><div>${actions}</div></header>
     <div class="combat" data-fight-stage="${o.scene}">
      ${sceneImage(F.stages[o.scene],'stageArt')}
      <canvas id="combatCanvas" width="${F.W}" height="${F.H}" aria-label="放学擂台，双人正面交锋"></canvas>
@@ -12746,13 +12746,13 @@ const SchoolRing=(()=>{
      <div class="ringChain h0" hidden></div><div class="ringChain h1" hidden></div>
      <div class="ringWord h0" hidden></div><div class="ringWord h1" hidden></div>
      <div class="ringPowerRow">${bottom(0)}${bottom(1)}</div>
-     <div class="lessonLine" hidden></div>
+     <div class="lessonLine" hidden></div>${net?'<span class="netFlag" role="status"></span>':''}
      <div class="bellOverlay" hidden></div><div class="superCut" hidden></div>
     </div>
     <div class="touchRows"></div><aside class="touchGuide"></aside>
    </div>`);
   const cv=$('#combatCanvas'),ctx=cv.getContext('2d');
-  r={w,opt:o,preview,frame:0,ctrl:new AbortController(),round:0,paused:false,holds:new Map(),
+  r={w,opt:o,preview,net,frame:0,ctrl:new AbortController(),round:0,paused:false,holds:new Map(),
     still:matchMedia('(prefers-reduced-motion: reduce)').matches};
   const here=r;
   resetHud();bind();update();FightFX.draw(ctx,w,r.still);
@@ -12765,8 +12765,14 @@ const SchoolRing=(()=>{
     let ran=false;
     while(acc>=1&&w.phase!=='done'){
      const accept=!w.cutin&&!w.freeze&&w.phase==='live';
-     F.step(w,r.inputs.map((held,i)=>({...held,tap:r.taps[i]})));
-     if(accept)r.taps=[null,null];
+     if(net){
+      const pair=net.tick(r);
+      if(!pair){acc=0;break}
+      F.step(w,pair)
+     }else{
+      F.step(w,r.inputs.map((held,i)=>({...held,tap:r.taps[i]})));
+      if(accept)r.taps=[null,null]
+     }
      if(w.events.length){
       for(const k of new Set(w.events))playSfx(k);
       w.events.length=0
@@ -12783,11 +12789,12 @@ const SchoolRing=(()=>{
   if(!r?.w||r.done)return;
   r.paused=true;release();
   const [a,b]=r.w.p;
-  C.popup('场边休息',`<p class="shortIntro">${F.info(a).name}　${r.w.wins[0]} ∶ ${r.w.wins[1]}　${F.info(b).name}　·　${modes[r.opt.mode]}</p>
-    <div class="dirFoot">${B('ringPlay','继续对战','','btn gold')}${B('ringHelp','出招表')}${B('ringRetry','重开')}${B('ringSelect','换角色')}${C.back()}</div>`)
+  C.popup('场边休息',`<p class="shortIntro">${F.info(a).name}　${r.w.wins[0]} ∶ ${r.w.wins[1]}　${F.info(b).name}　·　${r.net?'联机 1v1':modes[r.opt.mode]}</p>
+    <div class="dirFoot">${B('ringPlay','继续对战','','btn gold')}${B('ringHelp','出招表')}${r.net?'':B('ringRetry','重开')}${B('ringSelect','换角色')}${C.back()}</div>`)
  }
  function finish(){
   if(!r?.w||r.w.phase!=='done')return;
+  if(r.net)r.net.done=true;
   $('[data-w="ringPause"]').textContent='赛果';
   const w=r.w,win=w.winner,local=w.opt.mode==='local',f=F.info(w.p[win]);
   const n=w.relay?'三人接力':'三局两胜';
@@ -12842,6 +12849,10 @@ const SchoolRing=(()=>{
    case 'ringOnline':duoCourt();return true;case 'ringStart':start();return true;
    case 'ringDemo':rehearse(!r.w.drill?.demo);return true;
    case 'ringRetry':
+    if(r.net){
+     if(r.done){r.net.retry=true;r.net.packet();const b=layer.querySelector('[data-w="ringRetry"]');if(b){b.disabled=true;b.textContent='等待对手同意…'}}
+     return true
+    }
     if(r.w?.practice){
      if(layer.open){
       closeLayer();r.paused=false;
@@ -12858,7 +12869,7 @@ const SchoolRing=(()=>{
   }
   playSfx('tick');persist();showSelect();return true
  }
- return {select,stop,key,handle,gallery,duetDemo:()=>start({id:'disc',demo:true,second:true,from:'disc'})}
+ return {select,stop,key,handle,gallery,online:net=>start(null,net),duetDemo:()=>start({id:'disc',demo:true,second:true,from:'disc'})}
 })();
 </script>
 <script>'use strict';
@@ -19309,6 +19320,8 @@ Campus.boot();
 preloadArt(['map1','hall','library']);
 </script>
 <style>
+.netFlag:not(:empty){position:absolute;z-index:7;top:26%;left:50%;transform:translateX(-50%);background:#16213bdb;padding:.45em .9em;border-radius:.5em;color:#ffdf8a;white-space:nowrap}
+#duoCourt #sceneRow:not([hidden]){display:block;margin-top:.75em}
 #duoCourt{background:#131e34;color:#fff6df;width:min(960px,98vw);max-width:99vw;max-height:98dvh;overflow:auto;position:fixed;inset:0;margin:auto;padding:clamp(7px,1.7vw,18px);border:2px solid #587490;border-radius:14px;font:600 clamp(12px,1.55vw,16px)/1.45 system-ui;box-sizing:border-box}
 #duoCourt::backdrop{background:#070d20e8}
 #duoCourt *{box-sizing:border-box}
@@ -19334,9 +19347,10 @@ function duoCourt(){
  const F=FieldFight,d=document.createElement('dialog'),me=crypto.randomUUID(),$=s=>d.querySelector(s);
  d.id='duoCourt';
  d.innerHTML=`<header><b>放学擂台　/　联机对战</b><strong></strong><button id="exitD">退出</button></header>
- <output>1v1 真人单挑 · 2v2 可用电脑补位 · 90 秒 · 全队出局或时间到结算</output>
+ <output>1v1 横版擂台 · 每局 60 秒，三局两胜　｜　2v2 二维球场 · 90 秒，可补电脑 · 全队出局或时间到结算</output>
  <section><div class="row"><label>角色　<select>${F.roster.map((f,i)=>'<option value="'+i+'">'+f.name+'</option>').join('')}</select></label>
- <label>模式　<select id="sizeD"><option value="4">2v2</option><option value="2">1v1</option></select></label><button class="go" id="makeD">创建房间</button><div><input aria-label="房间码" placeholder="六位房间码" maxlength="6" autocomplete="off"><button id="joinD">加入</button></div></div>
+ <label>模式　<select id="sizeD"><option value="2">1v1 擂台</option><option value="4">2v2 球场</option></select></label><button class="go" id="makeD">创建房间</button><div><input aria-label="房间码" placeholder="六位房间码" maxlength="6" autocomplete="off"><button id="joinD">加入</button></div></div>
+ <label id="sceneRow">擂台场地　<select id="sceneD">${F.schools.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')}</select></label>
  <div class="teams"></div><div class="row"><small>按加入顺序红、蓝交替分队。请保持房主页在前台。</small><button id="startD" hidden class="go">开始对战</button></div></section>
  <main hidden><canvas width="800" height="440"></canvas><div class="row ctrl"><div class="pad"><i></i><button data-k="4">▲</button><i></i><button data-k="1">◀</button><button data-k="8">▼</button><button data-k="2">▶</button></div>
  <small>WASD 移动　J 拳　K 踢　L 防守　空格冲刺<br>自动面向最近对手，脚下圆环标出自己</small>
@@ -19344,6 +19358,8 @@ function duoCourt(){
  document.body.append(d);d.showModal();
  const status=$('output'),ctx=$('canvas').getContext('2d'),team=['#ff9877','#65defb'],sel=$('select'),now=()=>performance.now();
  const size=$('#sizeD');let cap=4;let ws,topic,host=false,joined=false,live=false,ref=0,last=0,beat=0,sent=0,prev=0,held=0,tap=0,p=[],round=0,end='',owner='',busy=false,frame=0;
+ const sceneD=$('#sceneD');
+ size.onchange=()=>{$('#sceneRow').hidden=size.value!=='2'};
  const inputs=new Map(),seen=new Map(),pointers=new Map(),keys={KeyA:1,KeyD:2,KeyW:4,KeyS:8,ArrowLeft:1,ArrowRight:2,ArrowUp:4,ArrowDown:8,KeyJ:16,KeyK:32,KeyL:64,Space:128,KeyU:256,KeyI:512,KeyO:1024};
  function reset(){held=tap=0;pointers.clear()}
  function press(k){tap|=k}
@@ -19356,17 +19372,80 @@ function duoCourt(){
  });
  $('#exitD').onclick=()=>d.close();
  d.onclose=()=>{ctl.abort();clearInterval(timer);cancelAnimationFrame(frame);ws?.close();d.remove()};
- function stop(msg){if(!busy)return;pos.clear();busy=joined=live=false;ws?.close();ws=null;reset();status.textContent=msg;d.classList.remove('play');$('main').hidden=true;$('section').hidden=false;$('#startD').hidden=true;$('strong').textContent='';$('.teams').textContent='';size.disabled=sel.disabled=$('#makeD').disabled=$('#joinD').disabled=false;p=[];inputs.clear();seen.clear()}
+ function stop(msg){if(!busy)return;if(duel)return duel.exit(msg);sceneD.disabled=false;pos.clear();busy=joined=live=false;ws?.close();ws=null;reset();status.textContent=msg;d.classList.remove('play');$('main').hidden=true;$('section').hidden=false;$('#startD').hidden=true;$('strong').textContent='';$('.teams').textContent='';size.disabled=sel.disabled=$('#makeD').disabled=$('#joinD').disabled=false;p=[];inputs.clear();seen.clear()}
  function send(event,payload,t=topic){if(ws?.readyState===1&&ws.bufferedAmount<40000)ws.send(JSON.stringify({topic:t,event,payload,ref:String(++ref),join_ref:'1'}))}
  function publish(x){send('broadcast',{type:'broadcast',event:'court',payload:x})}
- function state(){publish({h:me,p,round,end,live,cap})}
+ function state(){publish({h:me,p,round,end,live,cap,scene:+sceneD.value})}
  function add(id,r){p.push({id,r,hp:F.roster[r].hp});seen.set(id,now())}
  function lobby(){
+  size.onchange();sceneD.disabled=!host;
+  $('section small').textContent=cap===2?'双方均用 WASD 移动、跳跃和防御，J K 攻击，U I 技能，L 大招。':'按加入顺序红、蓝交替分队。请保持房主页在前台。';
   $('.teams').innerHTML=team.map((col,i)=>'<div><b style="color:'+col+'">'+(i?'蓝':'红')+'队</b>'+(cap===2?[i]:[i,i+2]).map(j=>'<br>'+(p[j]?F.roster[p[j].r].name+(p[j].id===me?' · 你':''):'等待加入')).join('')+'</div>').join('');
   const btn=$('#startD');
   status.textContent=(cap===2?'1v1':'2v2')+'　已入场 '+p.length+' / '+cap+'　'+(host?(p.length===cap?'已到齐':'分享房间码，邀请朋友加入'):'等待房主开场');
   btn.hidden=!host;btn.disabled=cap===2&&p.length<2;
   btn.textContent=cap===4&&p.length<4?'补 '+(4-p.length)+' 名电脑并开战':btn.disabled?'等待对手':'开始对战'
+ }
+ // Each peer supplies only its own controls. Both run the local fight engine
+ // in the same frame order, retaining unacknowledged input for retransmission.
+ let duel=null;
+ function beginDuel(scene,game=1){
+  const side=host?0:1,peer=p[1-side].id,heroes=p.map(a=>F.roster[a.r].id);
+  if(!duel){ctl.abort();cancelAnimationFrame(frame);d.onclose=null;d.close();d.remove()}
+  else duel.replacing=true;
+  live=true;last=now();sent=0;
+  const mine=[],theirs=[],mask=F.actions;
+  let cursor=0,ack=0,lastAdvance=now(),remotePause=false,remoteRetry=false;
+  const unpack=v=>{const z={tap:mask[(v>>9)-1]||null};mask.forEach((k,i)=>z[k]=!!(v&(1<<i)));return z};
+  const net=duel={side,game,scene,heroes,retry:false,paused:false,done:false,
+   options:{mode:'local',team:false,scene,red:[heroes[0]],blue:[heroes[1]]},
+   close(){
+    if(net.replacing||duel!==net)return;
+    publish({duel:game,from:me,quit:true});duel=null;busy=false;
+    clearInterval(timer);const old=ws;ws=null;old?.close()
+   },
+   exit(msg){
+    if(duel!==net)return;
+    net.close();SchoolRing.select();Campus.notify(msg)
+   },
+   packet(){
+    const start=Math.max(0,Math.min(ack,mine.length)-2);
+    publish({duel:game,from:me,h:p[0].id,p:game===1&&ack===0?p:undefined,scene,fromTick:start,
+     seq:mine.slice(start,start+36),ack:theirs.length,pause:net.paused,again:net.retry})
+   },
+   receive(x){
+    if(x.from!==peer)return;
+    if(x.quit){
+     if(net.done){net.close();const b=layer.querySelector('[data-w="ringRetry"]');if(b){b.disabled=true;b.textContent='对手已离开'}return}
+     return net.exit('对手已离开房间')
+    }
+    if(x.duel===game+1&&net.retry){beginDuel(scene,game+1);duel.receive(x);return}
+    if(x.duel!==game||!Array.isArray(x.seq)||x.seq.length>36||!Number.isInteger(x.fromTick)||x.fromTick<0||!Number.isInteger(x.ack)||x.ack<0)return;
+    last=now();remotePause=!!x.pause;remoteRetry=!!x.again;
+    ack=Math.max(ack,Math.min(x.ack,mine.length));
+    for(let j=0;j<x.seq.length;j++){
+     const v=x.seq[j];
+     if(x.fromTick+j===theirs.length&&theirs.length<cursor+45&&Number.isInteger(v)&&v>=0&&v<5120)theirs.push(v)
+    }
+    if(remoteRetry&&net.retry)beginDuel(scene,game+1)
+   },
+   tick(r){
+    const box=document.querySelector('.netFlag');
+    const waiting=remotePause?'对手暂停':now()-lastAdvance>650?'等待对手同步…':'';
+    if(box&&box.textContent!==waiting)box.textContent=waiting;
+    if(remotePause||net.paused)return null;
+    if(mine.length<cursor+10&&mine.length<ack+34){
+     let bits=(mask.indexOf(r.taps[side])+1)<<9;
+     mask.forEach((k,i)=>{if(r.inputs[side][k])bits|=1<<i});
+     mine.push(bits);r.taps[side]=null
+    }
+    if(cursor>=theirs.length||cursor>=mine.length)return null;
+    lastAdvance=now();
+    const local=unpack(mine[cursor]),remote=unpack(theirs[cursor++]);
+    return side?[remote,local]:[local,remote]
+   }
+  };
+  SchoolRing.online(net);net.packet()
  }
  function enter(){
   d.classList.add('play');$('section').hidden=true;$('main').hidden=false;reset();end='';prev=now();live=true;
@@ -19376,6 +19455,7 @@ function duoCourt(){
  }
  $('#startD').onclick=()=>{
   if(!host||live||!joined||!p.length||cap===2&&p.length<2)return;
+  if(cap===2){beginDuel(+sceneD.value);return}
   while(p.length<cap){
    const choices=F.roster.map((f,i)=>i).filter(i=>!p.some(a=>a.r===i));
    const r=choices[Math.floor(Math.random()*choices.length)];
@@ -19386,6 +19466,17 @@ function duoCourt(){
  };
  function receive(x){
   if(!x||typeof x!=='object')return;
+  if(duel){
+   if(x.duel)duel.receive(x);
+   else if(host&&x.id&&x.id!==p[1].id)publish({full:x.id});
+   return
+  }
+  if(x.duel){
+   if(!host&&x.duel===1&&x.h===x.from&&(!owner||owner===x.h)&&typeof x.h==='string'&&Array.isArray(x.p)&&x.p.length===2&&x.p[0]?.id===x.h&&x.p[1]?.id===me&&x.p.every(a=>Number.isInteger(a?.r)&&F.roster[a.r])&&[0,1,2].includes(x.scene)){
+    p=x.p;cap=2;beginDuel(x.scene);duel.receive(x)
+   }
+   return
+  }
   if(host){
    if(typeof x.id!=='string'||!/^[-a-f0-9]{36}$/.test(x.id)||x.id===me||!Number.isInteger(x.r)||!F.roster[x.r])return;
    const a=p.find(a=>a.id===x.id);
@@ -19397,7 +19488,7 @@ function duoCourt(){
   if(![2,4].includes(x.cap)||!Array.isArray(x.p)||!x.p.length||x.p.length>x.cap||x.p[0]?.id!==x.h||typeof x.h!=='string'||owner&&owner!==x.h||!x.p.some(a=>a?.id===me))return;
   if(x.p.some(a=>!a||!Number.isInteger(a.r)||!F.roster[a.r]||typeof a.id!=='string'||!Number.isFinite(a.hp)))return;
   if(x.live&&(x.p.length!==x.cap||!Number.isFinite(x.round)||x.p.some(a=>![a.x,a.y,a.face,a.cd,a.hit].every(Number.isFinite))))return;
-  cap=x.cap;size.value=String(cap);owner=x.h;last=now();p=x.p;round=x.round;
+  if(x.live&&x.cap===2)return;if([0,1,2].includes(x.scene))sceneD.value=String(x.scene);cap=x.cap;size.value=String(cap);owner=x.h;last=now();p=x.p;round=x.round;
   if(x.live&&!live)enter();
   if(!live)lobby();else if(typeof x.end==='string'&&x.end){end=x.end.slice(0,45);status.textContent=end}
  }
@@ -19405,7 +19496,7 @@ function duoCourt(){
   if(busy)return;
   const code=create?Array.from(crypto.getRandomValues(new Uint8Array(6)),i=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[i%32]).join(''):$('input').value.trim().toUpperCase();
   if(!/^[A-Z0-9]{6}$/.test(code)){status.textContent='请输入六位房间码';return}
-  cap=+size.value;size.disabled=true;host=create;owner='';busy=true;last=now();ref=0;end='';topic='realtime:qhfz-court-v3-'+code;
+  cap=+size.value;size.disabled=true;host=create;owner='';busy=true;last=now();ref=0;end='';topic='realtime:qhfz-court-v4-'+code;
   $('#makeD').disabled=$('#joinD').disabled=true;status.textContent='正在连接…';
   try{
    const c=(await (await fetch('./wishes.json')).json()).inbox;
@@ -19508,6 +19599,13 @@ function duoCourt(){
  const timer=setInterval(()=>{
   const t=now();
   if(!busy)return;
+  if(duel){
+   if(t-last>14000&&duel.done){duel.close();return}
+   if(t-last>14000)return duel.exit('与对手的连接已断开');
+   if(t-beat>20000){beat=t;send('heartbeat',{},'phoenix')}
+   if(t-sent>=45){duel.paused=layer.open&&!duel.done||document.hidden;duel.packet();sent=t}
+   return
+  }
   if((!joined||!host&&!end)&&t-last>10000)return stop('未收到房主响应，请核对房间码后重试');
   if(!joined)return;
   if(t-beat>20000){beat=t;send('heartbeat',{},'phoenix')}
