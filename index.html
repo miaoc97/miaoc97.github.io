@@ -3005,7 +3005,7 @@ const gpReader=(()=>{
     pic.querySelector('img').src=pic.href;
    }
   if(item.original)area.querySelector('h1').id='topic-t'+code;
-  study.mark(area.querySelector('h1'),'#'+(route==='core/electrodynamics'?(item.ancestry[0]==='ch1'?'math/vector':route+'/'+item.ancestry[0]):route)+'/'+code);
+  study.mark(area.querySelector('h1'),'#'+(route==='core/electrodynamics'?(item.ancestry[0]==='ch1'?'math/vector':route+'/'+item.ancestry[0]):route)+'/'+code,item.kind!=='例题');
   typeset(area);
   fit(area);
   document.title=item.title+' · '+(route==='math/appendix'?t('数学','Mathematics'):courses[route].name)+' · 苗乘';
@@ -6443,7 +6443,43 @@ if(__exports != exports)module.exports = exports;return module.exports}));
 
   return new module.exports.Marked({gfm:true,renderer:{html({text}){return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}}})
  })();
- function markdown(body,school,old){
+ function paragraphs(root){
+  const top=Array.from(root.querySelectorAll('ul')).filter(u=>!u.parentElement.closest('ul,ol,table,pre,figure'));
+  for(const ul of top){
+   const fragment=document.createDocumentFragment();
+   for(const li of Array.from(ul.children)){
+    let p=null;
+    for(const n of Array.from(li.childNodes)){
+     if(n.nodeType===1&&n.matches('p,div,aside,figure,blockquote,section,pre,table,ul,ol,h1,h2,h3,h4,h5,h6')){
+      p=null;fragment.append(n)
+     }else{
+      if(!p&&n.nodeType===3&&!n.data.trim())continue;
+      if(!p){p=el('p');fragment.append(p)}
+      p.append(n)
+     }
+    }
+   }
+   ul.replaceWith(fragment)
+  }
+  return root
+ }
+ function oldBullets(text){
+  const atoms=[];
+  const masked=text.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]+\$/g,x=>'\ue100'+(atoms.push(x)-1)+'\ue101');
+  let at=0,out='';
+  for(const t of parser.lexer(masked)){
+   if(t.type!=='list'||t.ordered||!/^ {0,3}-\s/.test(t.raw))continue;
+   const idx=masked.indexOf(t.raw,at);if(idx<0)continue;
+   const items=t.items.map(i=>{
+    const lines=i.raw.split('\n'),pad=lines[0].match(/^ *-\s+/)?.[0].length;
+    if(!pad)return i.raw;
+    return lines.map((line,j)=>j?line.replace(new RegExp('^ {0,'+pad+'}'),''):line.slice(pad)).join('\n').trim()
+   });
+   out+=masked.slice(at,idx)+items.join('\n\n')+'\n\n';at=idx+t.raw.length
+  }
+  return (out+masked.slice(at)).replace(/\ue100(\d+)\ue101/g,(_,i)=>atoms[i]).trim()
+ }
+ function markdown(body,school,old,prose){
   const original=body.cloneNode(true);
   const images=new Map(),labels=new Map(),ids=new Set();
   for(const n of body.querySelectorAll('img'))images.set(n.dataset.mdKey,n.closest('a.gp-picture')||n);
@@ -6477,8 +6513,9 @@ if(__exports != exports)module.exports = exports;return module.exports}));
    return '\n\n'+(n.id?'[]{#'+n.id+'}':'')+v+'\n\n'
   }
   function source(r){
-   if(r.format==='markdown')return r.body;
-   const root=!school&&r.body===old.source&&!Object.keys(r.blocks||{}).length?original:old.render(r.body,false,r.blocks);
+   if(r.format==='markdown')return prose&&!r.prose?oldBullets(r.body):r.body;
+   const root=!school&&r.body===old.source&&!Object.keys(r.blocks||{}).length?original.cloneNode(true):old.render(r.body,false,r.blocks);
+   if(prose)paragraphs(root);
    return Array.from(root.childNodes,write).join('\n\n').replace(/\n{3,}/g,'\n\n').trim()
   }
   function render(str){
@@ -6551,7 +6588,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
   const history=[...(draft?[['本机草稿',draft]]:[]),...(db[id]||[]).map((r,i)=>[(i?'历史版本':'当前发布')+' · '+new Date(r.stamp).toLocaleString(),r]),['初始原稿',base]];
   history.forEach(([label],i)=>sel.add(new Option(label,i)));
   let selected=0;
-  function values(){return {title:title.value.trim(),body:body.value.trim(),format:'markdown'}}
+  function values(){return {title:title.value.trim(),body:body.value.trim(),format:'markdown',prose:true}}
   function paint(){
    const data=values();preview.replaceChildren();
    if(!data.title||!data.body)throw Error('请填写标题和正文。');
@@ -6599,12 +6636,13 @@ if(__exports != exports)module.exports = exports;return module.exports}));
   win.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();if(!posting)save()}};
   document.body.append(win);win.showModal();load(0);body.focus()
  }
- function attach(h,id){
+ function attach(h,id,prose){
   const body=h.parentNode.querySelector('.gp-body,.m-body>.m-entry,.topic');
   if(!body)return;
   const school=body.matches('.m-entry'),gp=body.matches('.gp-body');
   body.querySelectorAll('img').forEach((n,i)=>n.dataset.mdKey='source:figure-'+(i+1));
-  const c=codec(body,school),md=markdown(body,school,c),base={title:gp?h.lastChild.textContent.trim():h.textContent.trim(),body:c.source};
+  const c=codec(body,school),md=markdown(body,school,c,prose),base={title:gp?h.lastChild.textContent.trim():h.textContent.trim(),body:c.source};
+  if(prose)paragraphs(body);
   function update(){
    if(!h.isConnected)return;
    for(const a of document.querySelectorAll('.hs-point[href]')){
@@ -6614,7 +6652,8 @@ if(__exports != exports)module.exports = exports;return module.exports}));
    const draw=()=>{
     if(!h.isConnected)return;
     try{
-     const out=r.format==='markdown'?md.render(r.body):c.render(r.body,false,r.blocks),heading=plain.render(r.title);
+     const out=r.format==='markdown'?md.render(md.source(r)):c.render(r.body,false,r.blocks),heading=plain.render(r.title);
+     if(prose&&r.format!=='markdown')paragraphs(out);
      if(!gp)typeset(out);
      if(gp)h.lastChild.textContent=' '+r.title;
      else{typeset(heading);h.replaceChildren(...heading.firstChild.childNodes)}
@@ -6721,9 +6760,9 @@ const study=(()=>{
  function toggle(id){
   const b=btn('',()=>sync(id),'study-toggle');b.dataset.id=id;return b;
  }
- function mark(title,id){
+ function mark(title,id,prose=false){
   if(!title||!id)return;
-  const openEditor=readingEditor.attach(title,id);
+  const openEditor=readingEditor.attach(title,id,prose);
   pendingTools=()=>{if(title.isConnected&&code)tools(title,id,openEditor)};
   pendingTools()
  }
