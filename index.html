@@ -8296,7 +8296,7 @@ const visitor27=(()=>{
  info.append(element('strong','已掌握 '+ok+' / '+total+' · '+(total?Math.round(ok*100/total):0)+'%'));
  const legend=element('div');legend.className='legend28';
  ['',...levels].forEach((l,i)=>{const b=button((l||'全部')+' '+(l?count(subset,l):total),()=>{filter35=l;detail()});b.dataset.level=i-1;b.setAttribute('aria-pressed',l===filter35);legend.append(b)});info.append(legend);
- if(path.length<3){
+ if(path.length<2){
  const col=cols[path.length],groups=new Map();
  for(const r of subset){if(!groups.has(r[col]))groups.set(r[col],[]);groups.get(r[col]).push(r)}
  for(const [v,a] of groups){
@@ -8305,9 +8305,22 @@ const visitor27=(()=>{
  const meter=element('progress');meter.max=a.length;meter.value=n;
  b.append(element('strong',a[0][col===8?6:col]),element('span',(filter35||'已掌握')+' '+n+' / '+a.length+' ›'),meter);body.append(b)
  }
- }else for(const r of subset){
+ }else{
+ const detail48=element('div','点选方格查看掌握程度。带「例」的是例题。');detail48.className='detail28';info.append(detail48);
+ const groups=new Map(),inside=path.length===3;
+ for(const r of subset){
  if(filter35&&grade(r)!==filter35)continue;
- const line=element('div');line.className='person35';line.append(element('span',(r[5]?'例题 · ':'')+r[4]),element('span',grade(r)));body.append(line)
+ const key=r[inside?9:8];let cells=groups.get(key);
+ if(!cells){
+ const wrap=element('section'),title=element('h4');
+ if(inside)title.textContent=r[7]||r[3]||r[6];
+ else{const drill=button(r[1]+' · '+r[6]+' ›',()=>{path.push(r[8]);detail()});drill.className='chapter46';title.append(drill)}
+ cells=element('div');cells.className='cells28';groups.set(key,cells);wrap.append(title,cells);body.append(wrap)
+ }
+ const label=(r[5]?'例题':'知识点')+' · '+r[4]+' · '+grade(r);
+ const cell=button(r[5]?'例':'',()=>{body.querySelector('[aria-current]')?.removeAttribute('aria-current');cell.setAttribute('aria-current','true');detail48.textContent=label});
+ cell.dataset.level=Math.max(0,levels.indexOf(grade(r)));cell.title=label;cell.setAttribute('aria-label',label);cells.append(cell)
+ }
  }
  if(!body.childElementCount)body.append(element('p','暂无符合条件的记录'))
  }
