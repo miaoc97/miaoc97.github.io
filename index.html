@@ -8297,8 +8297,8 @@ const visitor27=(()=>{
  if(!reset){
  const guest=button(t('当然不登录也可以','Continue as guest')+' (｡•ᴗ•｡)',()=>dialog.close());
  guest.className='guest39';line42.append(guest);
- const cloudHint=element('span',t('登录后，学习进度自动存到云端。','Sign in to save your learning progress to the cloud automatically.'));
- cloudHint.style.cssText='font:inherit;font-size:13px;line-height:1.5;color:var(--muted);text-wrap:pretty';line42.append(cloudHint);
+ const cloudHint=element('span',t('登录后学习进度可以长期保存在云端','Sign in for long-term cloud storage of your learning progress.'));
+ cloudHint.style.cssText='margin-inline-start:0;font:inherit;font-size:12px;line-height:1.5;color:var(--muted);text-wrap:pretty';line42.append(cloudHint);
  }
  const form=element('form'),notice=element('div');notice.setAttribute('role','status');
  function field(title,type,auto){
