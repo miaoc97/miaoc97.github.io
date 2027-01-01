@@ -1715,6 +1715,27 @@ body:has(.gp-wrap dialog[open]){overflow:hidden}
 #study-center .study-tabs button{padding:.46rem;font-size:.82rem}
 .study-tools{gap:.48rem}
 }
+#study-center{scroll-margin-top:6rem}
+.learn-key,.learn-bulk,.learn-label,.learn-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+.learn-bar{margin:1.6rem 0 .75rem}
+.learn-key{font-size:.86rem;color:var(--sub);margin-right:auto}
+.learn-key i,.learn-tiles a{display:block;background:rgba(120,148,145,.15);box-shadow:inset 0 0 0 1px rgba(118,148,144,.22);border-radius:2px;aspect-ratio:1}
+.learn-key i{width:12px}
+.learn-key .filled,.learn-tiles .filled{background:#17827a;box-shadow:none}
+.learn-block{border-top:1px solid var(--rule);padding:.6rem 0 1rem}
+.learn-label{justify-content:space-between;margin-bottom:.4rem}
+#study-center .learn-label button{padding:0;border:0;font-weight:600;text-align:left}
+.learn-label small{font-size:.84rem;color:var(--sub);font-variant-numeric:tabular-nums}
+.learn-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(9px,1fr));gap:2px}
+.learn-tiles.large{grid-template-columns:repeat(auto-fill,minmax(18px,1fr));gap:4px}
+.learn-tiles a:is(:hover,:focus-visible){outline:2px solid #cc6a39;outline-offset:1px;z-index:1}
+.learn-bulk:not(:empty){margin:.6rem 0 1rem}
+.study-tools .learn-bulk{width:100%;margin:0}
+.study-tools .learn-bulk button{border:1px solid var(--rule);border-radius:6px;font-size:.85rem;padding:.35rem .7rem}
+.study-tools .learn-bulk button:disabled{opacity:.6}
+.study-tabs{padding-top:.9rem;border-top:1px solid var(--rule)}
+#study-center .study-filter input{grid-column:auto}
+@media(max-width:680px){.learn-tiles{grid-template-columns:repeat(auto-fill,minmax(7px,1fr))}.study-filter [name=lesson]{grid-column:span 2}.study-filter [name=type]{grid-column:auto}.learn-tiles.large{grid-template-columns:repeat(auto-fill,minmax(22px,1fr))}}
 .mp-book{margin-top:2.2rem;font-size:1.65rem;color:var(--deep)}
 .mp-by,.mp-read{color:var(--sub);font-size:.94rem;margin-top:.6rem}
 .mp-index h2{overflow-wrap:anywhere}
@@ -6046,7 +6067,7 @@ const virtualLab=(()=>{
 const study=(()=>{
  const endpoint='https://zufwebuufnufmmdcixyu.supabase.co';
  let code='',key='',done={},items=[],busy=false,epoch=0,msg='',pageNo=0,focusKey='';
- const f={group:'',subject:'',chapter:'',type:'',status:'',q:''};
+ const f={group:'',subject:'',chapter:'',lesson:'',type:'',status:'',q:''};
  const el=(tag,cls,value)=>{const n=document.createElement(tag);n.className=cls;if(value!==undefined)n.textContent=value;return n};
  const btn=(name,fn,cls='')=>{const b=el('button',cls,name);b.type='button';b.onclick=fn;return b};
  const active=()=>document.querySelector('#study-center');
@@ -6059,25 +6080,26 @@ const study=(()=>{
    return await r.json();
   }finally{clearTimeout(timer)}
  }
- async function rpc(pass,id=null,value=null){
+ async function rpc(pass,id=null,value=null,bulk=null){
   if(!key){
    const c=(await request('./wishes.json',{mode:'same-origin'})).inbox;
    if(c?.url!==endpoint||!/^sb_publishable_[A-Za-z0-9_-]{20,128}$/.test(c.key))throw Error();
    key=c.key;
   }
-  const result=await request(endpoint+'/rest/v1/rpc/study_progress',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({p_code:pass,p_point:id,p_done:value})});
+  const result=await request(endpoint+'/rest/v1/rpc/'+(bulk?'study_batch':'study_progress'),{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(bulk?{p_code:pass,...bulk}:{p_code:pass,p_point:id,p_done:value})});
   if(result?.error==='unauthorized')throw Error('denied');
   if(!result?.items||typeof result.items!=='object'||Array.isArray(result.items))throw Error();
-  return result.items;
+  return bulk?result:result.items;
  }
  function leave(reason=''){
-  epoch++;code='';done={};busy=false;msg=reason;items=[];pageNo=0;focusKey='';
+  epoch++;undo=null;code='';done={};busy=false;msg=reason;items=[];pageNo=0;focusKey='';
   for(const k of Object.keys(f))f[k]='';
   document.querySelectorAll('.study-tools').forEach(n=>n.remove());
   document.querySelectorAll('.study-checked').forEach(n=>n.classList.remove('study-checked'));
   if(active())mount();
  }
  function paint(){
+  document.querySelectorAll('.learn-bulk').forEach(box=>toolbar(box,items.find(r=>box.dataset.point?r[2]===box.dataset.point:f.lesson?r[9]===f.lesson:f.chapter&&r[8]===f.chapter)));
   document.querySelectorAll('.study-toggle').forEach(b=>{
    const yes=learned(b.dataset.id);
    b.setAttribute('aria-pressed',String(yes));b.disabled=busy;
@@ -6114,6 +6136,7 @@ const study=(()=>{
   back.href='#study';
   const status=el('small','study-status');status.role='status';
   row.append(toggle(id),back,status,btn('退出',()=>leave(),'study-exit'));
+  const bar=el('div','learn-bulk');bar.dataset.point=id;row.append(bar);
   title.after(row);paint();
  }
  function options(name,placeholder,values){
@@ -6125,15 +6148,100 @@ const study=(()=>{
  }
  function cascade(){
   let data=items;
-  for(const [name,label,i] of [['group','全部栏目',0],['subject','全部科目',1],['chapter','全部章节',3]]){
-   options(name,label,[...new Set(data.map(r=>r[i]))]);
+  for(const [name,label,i] of [['group','全部栏目',0],['subject','全部科目',1],['chapter','全部章',8],['lesson','全部节',9]]){
+   if(i>=8){
+    const select=active().querySelector('[name="'+name+'"]'),choices=new Map(data.map(r=>[r[i],r[i-2]]));
+    if(!choices.has(f[name]))f[name]='';
+    select.replaceChildren(new Option(label,''));
+    for(const [key,text] of choices)select.add(new Option(text,key));
+    select.value=f[name];select.disabled=i===8?!f.subject:!f.chapter;
+   }else options(name,label,[...new Set(data.map(r=>r[i]))]);
+   if(name==='subject')active().querySelector('[name=subject]').disabled=!f.group;
    if(f[name])data=data.filter(r=>r[i]===f[name]);
   }
+ }
+ let undo=null,chartOpen=true;
+ function toolbar(box,point){
+  box.replaceChildren();
+  if(point){
+   for(const [key,label] of [[9,'整节'],[8,'整章']]){
+    if(key===9&&!box.dataset.point&&!f.lesson)continue;
+    if(!point[key]||key===9&&point[9]===point[8])continue;
+    const scope=items.filter(r=>r[key]===point[key]);
+    const todo=scope.filter(r=>!learned(r[2]));
+    const button=btn(todo.length?label+'标为已学':label+'已学完',()=>{
+     const desc=point[0]+' / '+point[1]+' / '+point[6]+(key===9?' / '+point[7]:'');
+     if(confirm(desc+'\n'+label+'共 '+scope.length+' 条（含 '+scope.filter(r=>r[5]).length+' 道例题或习题），将新增 '+todo.length+' 条已学标记。\n此次操作覆盖完整目录，不受关键词和类型筛选限制。继续吗？'))batch(todo.map(r=>r[2]),null);
+    });
+    button.disabled=busy||!todo.length;box.append(button);
+   }
+  }
+  if(undo){
+   const last=undo,button=btn('撤销上次批量标记（'+last.count+'）',()=>batch(null,last.batch));
+   button.disabled=busy;box.append(button);
+  }
+ }
+ async function batch(points,previous){
+  if(!code||busy)return;
+  const token=epoch;busy=true;msg='正在同步…';paint();
+  try{
+   const res=await rpc(code,null,null,{p_points:points,p_undo:previous});
+   if(token!==epoch)return;
+   done=res.items;
+   if(previous)undo=null;else if(res.count)undo=res;
+   msg=(previous?'已撤销 ':'已标记 ')+res.count+' 条';
+   if(active())list();
+  }catch(e){
+   if(token!==epoch)return;
+   if(e.message==='denied'){leave('请重新登录。');return}
+   msg='未能确认同步结果，请刷新核对。';
+  }finally{if(token===epoch){busy=false;paint()}}
+ }
+ function chart(root,rows){
+  const box=root.querySelector('.learn-map');
+  box.replaceChildren();
+  if(!chartOpen||!rows.length)return;
+  const by=!f.group?0:!f.subject?1:!f.chapter?8:9,blocks=new Map();
+  for(const r of rows){
+   const id=r[by];
+   if(!blocks.has(id))blocks.set(id,[]);
+   blocks.get(id).push(r);
+  }
+  const frag=document.createDocumentFragment();
+  for(const pts of blocks.values()){
+   const first=pts[0],title=first[by===8?6:by===9?7:by],n=pts.filter(r=>learned(r[2])).length;
+   const row=el('section','learn-block'),head=el('div','learn-label');
+   const more=btn(title+(f.lesson?'':' ›'),()=>{
+    if(by===0)f.group=first[0];
+    if(by===1)f.subject=first[1];
+    if(by===8)f.chapter=first[8];
+    if(by===9)f.lesson=first[9];
+    pageNo=0;focusKey='';cascade();list();root.scrollIntoView({block:'start'});
+   });
+   if(f.lesson)more.disabled=true;
+   head.append(more,el('small','',n+' / '+pts.length+' · '+Math.round(n*100/pts.length)+'%'));
+   const tiles=el('div','learn-tiles'+(pts.length<=80?' large':''));
+   pts.forEach((r,i)=>{
+    const a=el('a',learned(r[2])?'filled':'');
+    a.href=r[2];a.title=r[1]+' / '+r[3]+' / '+r[4]+(learned(r[2])?' · 已学':' · 未学');
+    a.setAttribute('aria-label',a.title);a.tabIndex=i===0?0:-1;
+    tiles.append(a);
+   });
+   tiles.onkeydown=e=>{
+    if(!e.key.startsWith('Arrow'))return;
+    const step=getComputedStyle(tiles).gridTemplateColumns.split(' ').length;
+    const i=Array.prototype.indexOf.call(tiles.children,e.target);
+    const next=tiles.children[i+({ArrowUp:-step,ArrowDown:step,ArrowLeft:-1,ArrowRight:1}[e.key])];
+    if(next){e.preventDefault();e.target.tabIndex=-1;next.tabIndex=0;next.focus()}
+   };
+   row.append(head,tiles);frag.append(row);
+  }
+  box.append(frag);
  }
  function list(){
   const root=active();if(!root||!root.querySelector('.study-list'))return;
   const terms=f.q.trim().toLowerCase().split(/\s+/);
-  let rows=items.filter(r=>(!f.group||r[0]===f.group)&&(!f.subject||r[1]===f.subject)&&(!f.chapter||r[3]===f.chapter)&&(!f.type||r[5]===(f.type==='ex'))&&terms.every(t=>!t||[r[0],r[1],r[3],r[4]].join(' ').toLowerCase().includes(t)));
+  let rows=items.filter(r=>(!f.group||r[0]===f.group)&&(!f.subject||r[1]===f.subject)&&(!f.chapter||r[8]===f.chapter)&&(!f.lesson||r[9]===f.lesson)&&(!f.type||r[5]===(f.type==='ex'))&&terms.every(t=>!t||[r[0],r[1],r[3],r[4]].join(' ').toLowerCase().includes(t)));
   const total=rows.length,count=rows.filter(r=>learned(r[2])).length;
   for(const b of root.querySelectorAll('[data-state]')){
    const v=b.dataset.state;b.setAttribute('aria-pressed',String(v===f.status));
@@ -6141,6 +6249,7 @@ const study=(()=>{
   }
   const meter=root.querySelector('progress');meter.max=total||1;meter.value=count;
   root.querySelector('.study-rate').textContent=count+' / '+total+'　'+(total?(count/total*100).toFixed(1):0)+'%';
+  chart(root,rows);
   if(f.status)rows=rows.filter(r=>learned(r[2])===(f.status==='yes'));
   if(f.status==='yes')rows.sort((a,b)=>done[b[2]].localeCompare(done[a[2]]));
   const box=root.querySelector('.study-list'),pages=Math.max(1,Math.ceil(rows.length/30));
@@ -6172,7 +6281,7 @@ const study=(()=>{
     try{
      const next=await rpc(pass);
      if(token!==epoch)return;
-     const catalog=await request('./study-index.json?v=1c0ba4dc7a33',{mode:'same-origin'});
+     const catalog=await request('./study-map.json?v=96a1acb3e5f0',{mode:'same-origin'});
      if(token!==epoch)return;
      if(!Array.isArray(catalog)||!catalog.length)throw Error();
      code=pass;done=next;items=catalog;msg='已同步';busy=false;
@@ -6184,14 +6293,18 @@ const study=(()=>{
    };
    return;
   }
-  root.innerHTML='<div class="study-controls"><span class="study-status" role="status"></span><button type="button" data-sync>刷新</button><button type="button" data-out>退出登录</button></div><div class="study-filter"><select name="group" aria-label="栏目"></select><select name="subject" aria-label="科目"></select><select name="chapter" aria-label="章节"></select><select name="type" aria-label="类型"><option value="">全部类型</option><option value="point">知识点</option><option value="ex">例题与习题</option></select><input name="q" type="search" placeholder="搜索章节或知识点" aria-label="搜索章节或知识点"></div><div class="study-meter"><progress aria-label="学习完成度"></progress><span class="study-rate"></span></div><div class="study-tabs"><button data-state=""></button><button data-state="no"></button><button data-state="yes"></button></div><div class="study-list"></div><div class="study-pager"></div>';
+  root.innerHTML='<div class="study-controls"><span class="study-status" role="status"></span><button type="button" data-sync>刷新</button><button type="button" data-out>退出登录</button></div><div class="study-filter"><select name="group" aria-label="栏目"></select><select name="subject" aria-label="科目"></select><select name="chapter" aria-label="章节"></select><select name="lesson" aria-label="节"></select><select name="type" aria-label="类型"><option value="">全部类型</option><option value="point">知识点</option><option value="ex">例题与习题</option></select><input name="q" type="search" placeholder="搜索章节或知识点" aria-label="搜索章节或知识点"></div><div class="study-meter"><progress aria-label="学习完成度"></progress><span class="study-rate"></span></div><div class="learn-bulk"></div><div class="learn-bar"><strong>知识进度图</strong><span class="learn-key"><i class="filled"></i>已学<i></i>未学</span><button data-reset>总览</button><button data-map>收起图表</button></div><div class="learn-map"></div><div class="study-tabs"><button data-state=""></button><button data-state="no"></button><button data-state="yes"></button></div><div class="study-list"></div><div class="study-pager"></div>';
+  const mapBtn=root.querySelector('[data-map]');
+  mapBtn.textContent=chartOpen?'收起图表':'展开图表';
+  mapBtn.onclick=()=>{chartOpen=!chartOpen;mapBtn.textContent=chartOpen?'收起图表':'展开图表';list()};
+  root.querySelector('[data-reset]').onclick=()=>{for(const k of Object.keys(f))f[k]='';pageNo=0;focusKey='';chartOpen=true;mount()};
   root.querySelector('[data-sync]').onclick=()=>sync();
   root.querySelector('[data-out]').onclick=()=>leave();
   for(const field of root.querySelectorAll('[name]')){
    field.value=f[field.name];
    field.oninput=()=>{f[field.name]=field.value;pageNo=0;focusKey='';
-    if(field.name==='group')f.subject=f.chapter='';
-    if(field.name==='subject')f.chapter='';
+    if(field.name==='group')f.subject=f.chapter=f.lesson='';
+    if(field.name==='subject')f.chapter=f.lesson='';if(field.name==='chapter')f.lesson='';
     if(field.tagName==='SELECT')cascade();list()};
   }
   for(const b of root.querySelectorAll('[data-state]'))b.onclick=()=>{f.status=b.dataset.state;pageNo=0;focusKey='';list()};
