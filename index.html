@@ -5532,7 +5532,7 @@ const schoolCourse=(()=>{
       head.append(node('span','hs-point-num',num),node('span','hs-point-text',name));
       folder.append(head);
       pieces.forEach(([caption,start],i)=>{
-       const n=i+1,cn='（'+n+'）';
+       const n=i+1,cn=String(n);
        const id=pieces[i][2]||(i?key+'-'+n:key),a=node('a','hs-point');
        a.href=link.hash+'/'+id;
        Object.assign(a.dataset,{key:id,sourceKey:key,clip:start+','+(pieces[i+1]?.[1]??''),parentTitle:name});
