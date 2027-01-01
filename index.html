@@ -2319,6 +2319,7 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .wish34 input:disabled{opacity:.55}
 .find27[data-mode="0"] .fhead{display:grid;grid-template-columns:1fr 1fr 1.8fr;gap:6px}
 .find27[data-mode="0"] .fhead>*{min-width:0;width:100%;max-width:none;padding:8px 4px}
+.find27[data-mode="0"] .fhead .scope-heading{grid-column:1/-1;padding:0 0 3px;color:var(--deep);font-size:15px;font-weight:600}
 .find27[data-mode="0"] .fhead input{grid-column:1/-1;padding-inline:10px}
 @media(max-width:480px){.find27[data-mode="0"] .fhead select{font-size:13px}}
 </style><style>
@@ -2329,7 +2330,7 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .progress35 .person35 span:last-of-type{color:var(--teal);font-size:13px}
 .progress35 progress{grid-column:1/-1;width:100%;height:6px;accent-color:#197355}
 .progress35 #flist button.person35:hover{background:#19735512}
-</style><style>@media(max-width:560px){.find27[data-mode="0"] .fhead{grid-template-columns:1fr 1fr}.find27[data-mode="0"] .fhead select:nth-child(3){grid-column:1/-1}}</style><style>
+</style><style>@media(max-width:560px){.find27[data-mode="0"] .fhead{grid-template-columns:1fr 1fr}.find27[data-mode="0"] .fhead select:nth-of-type(3){grid-column:1/-1}}</style><style>
 .find27 .account28 .primary28{background:#146668;color:white;transition:background-color .16s ease}
 .find27 .account28 .primary28:hover{background:#105d5f;color:white;border-radius:10px}
 .find27 .account28 .primary28:active{background:#0f5658}
@@ -8097,7 +8098,7 @@ const visitor27=(()=>{
  const [tabs,bar,status,list]=dialog.children, key='cm.reader.v1',icons=['M16 16l5 5M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0','M7 8a5 5 0 1 0 10 0a5 5 0 1 0-10 0M3 21q1-7 9-7t9 7','M6 4h12v17l-6-4-6 4Z'];
  const element=(tag,txt='')=>{let x=document.createElement(tag);x.textContent=txt;return x};
  const button=(txt,fn)=>{let x=element('button',txt);x.type='button';x.onclick=fn;return x};
- let data={saved:[],recent:[],marks:[]},index,loading,tab=0,hash='',timer,query='',chapter36='',by36=new Map(),groups36=new Map(),area34='',topic34='',memory=false;
+ let data={saved:[],recent:[],marks:[]},index,loading,tab=0,hash='',timer,query='',chapter36='',by36=new Map(),groups36=new Map(),area34='*',topic34='',memory=false;
  function read(){try{let d=JSON.parse(localStorage.getItem(key)||'{}');for(const k of ['saved','recent','marks'])data[k]=Array.isArray(d[k])?d[k].filter(r=>Array.isArray(r)&&typeof r[0]==='string'&&/^#[a-z]/.test(r[0])):[]}catch{memory=true}}
  read();
  const sessionKey='cm.learner.28',groups=['marks','recent','saved'],blank=()=>({marks:[],saved:[],recent:[]});
@@ -8660,7 +8661,6 @@ const visitor27=(()=>{
  function results(){
  if(tab!==0)return;
  list.replaceChildren();list.scrollTop=0;
- if(!area34){status.textContent='请先选择搜索范围，可进一步限定子栏目和章。';return}
  if(!index){status.textContent='正在加载搜索索引…';return}
  const parts=query.trim().replace(/\bqft\b/ig,'量子场论').replace(/\bgr\b/ig,'广义相对论').split(/\s+/).map(normalize).filter(Boolean),term=parts.join('');
  if(!term&&!chapter36){status.textContent='输入关键词开始搜索，可用空格组合多个关键词。';return}
@@ -8777,7 +8777,7 @@ const visitor27=(()=>{
  input.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')list.querySelector('a')?.click();if(e.key==='ArrowDown'){e.preventDefault();list.querySelector('a')?.focus()}};
  const area=element('select'),topic=element('select');
  area.setAttribute('aria-label','搜索范围');topic.setAttribute('aria-label','子栏目');
- for(const [key,label] of Object.entries({'':'选择搜索范围','*':'全站','#teaching':'中学物理','#chemistry':'中学化学','#general':'普通物理','#math':'数学','#core':'四大力学','#research':'高能物理','#frontier':'前沿','#lab':'虚拟实验','#games':'课间','#teaching/downloads':'资料下载'}))area.add(new Option(label,key));
+ for(const [key,label] of Object.entries({'*':'全站','#teaching':'中学物理','#chemistry':'中学化学','#general':'普通物理','#math':'数学','#core':'四大力学','#research':'高能物理','#frontier':'前沿','#lab':'虚拟实验','#games':'课间','#teaching/downloads':'资料下载'}))area.add(new Option(label,key));
  area.value=area34;
  function narrow(){
  topic.replaceChildren(new Option('全部子栏目',''));
@@ -8785,11 +8785,13 @@ const visitor27=(()=>{
  if(kind!=='栏目'||u.split('/').length!==2||!u.startsWith(area34+'/')||u==='#teaching/downloads')continue;
  topic.add(new Option(({力:'力学',热:'热学',光:'光学',电磁:'电磁学'})[title]||title,u))
  }
- topic.value=topic34;topic.disabled=topic.length<2;input.disabled=!area34;chapters36()
+ topic.value=topic34;topic.disabled=topic.length<2;chapters36()
  }
  area.onchange=()=>{area34=area.value;chapter36=topic34='';narrow()};
  topic.onchange=()=>{topic34=topic.value;chapter36='';chapters36()};
- bar.append(area,topic,select,input);narrow();if(area34){input.focus();input.select()}else area.focus();
+ const heading=element('label',t('选择搜索范围','Choose search scope'));
+ area.id='scopeArea';heading.htmlFor=area.id;heading.className='scope-heading';
+ bar.append(heading,area,topic,select,input);narrow();input.focus();input.select();
  if(!index)load()
  }else{
  const rows=data.recent;
