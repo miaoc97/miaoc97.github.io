@@ -2246,7 +2246,7 @@ body:has(main .hero){--serif:Georgia,"Times New Roman",HomeSong,"Songti SC","Not
 .find27[data-mode] #flist{max-height:59dvh}
 .find27[data-mode="5"]{width:min(790px,96vw);height:86dvh}
 .find27[data-mode="5"] #flist{flex:1;max-height:none}
-.find27[data-mode="5"] .fhead{display:grid;grid-template-columns:1fr 1fr 1.4fr 1fr;padding:5px 16px}
+.find27[data-mode="5"] .fhead{display:grid;grid-template-columns:1fr 1fr 1.65fr;padding:5px 16px}
 .find27[data-mode="5"] .fhead select{max-width:100%;width:100%;padding:7px}
 .account28{max-width:420px;margin:0 auto 14px}
 .account28 h3{font-size:22px;color:var(--deep);margin:0 0 10px}
@@ -2270,7 +2270,7 @@ body:has(main .hero){--serif:Georgia,"Times New Roman",HomeSong,"Songti SC","Not
 .find27 .cells28 button{min-height:30px;background:var(--cell);border-radius:5px;font-size:11px;color:#183938;padding:0}
 .find27 .cells28 button[aria-current],.find27 .cells28 button:hover{outline:2px solid var(--deep);outline-offset:1px}
 .find27 h4{margin:16px 0 7px;font-size:14px}
-@media(max-width:560px){.find27[data-mode] .ftabs{display:grid;grid-template-columns:repeat(3,1fr) 30px;gap:0}.find27[data-mode] .ftabs button{padding:3px;min-height:31px}.find27[data-mode] #fx{grid-column:4;grid-row:1/3}.find27[data-mode="5"] .fhead{grid-template-columns:1fr 1fr;gap:4px}.find27[data-mode="5"] #fstatus{padding:4px 12px}.find27[data-mode] #flist{padding-bottom:25px}}
+@media(max-width:560px){.find27[data-mode] .ftabs{display:grid;grid-template-columns:repeat(3,1fr) 30px;gap:0}.find27[data-mode] .ftabs button{padding:3px;min-height:31px}.find27[data-mode] #fx{grid-column:4;grid-row:1/3}.find27[data-mode="5"] .fhead{grid-template-columns:1fr 1fr;gap:4px}.find27[data-mode="5"] .fhead select:last-child{grid-column:1/-1}.find27[data-mode="5"] #fstatus{padding:4px 12px}.find27[data-mode] #flist{padding-bottom:25px}}
 </style></head>
 <body>
  <header id="header"></header>
@@ -8205,7 +8205,7 @@ const visitor27=(()=>{
  function read(){try{let d=JSON.parse(localStorage.getItem(key)||'{}');for(const k of ['saved','recent','marks'])data[k]=Array.isArray(d[k])?d[k].filter(r=>Array.isArray(r)&&typeof r[0]==='string'&&/^#[a-z]/.test(r[0])):[]}catch{memory=true}}
  read();
  const sessionKey='cm.learner.28',groups=['marks','recent','saved'],blank=()=>({marks:[],saved:[],recent:[]});
- let account=null,rev=-1,flight=null,queue=[],syncText='',previous='',mapRows,loadingMap,subject='',course='',unit='',kind='',filter='',chosen='',serial=0;
+ let account=null,rev=-1,flight=null,queue=[],syncText='',previous='',mapRows,loadingMap,subject='',course='',unit='',filter='',chosen='',serial=0;
  function storage(){try{return JSON.parse(localStorage.getItem(sessionKey)||'null')}catch{return null}}
  function snapshot(){previous=JSON.stringify(data)}
  function notify(s){syncText=s;dialog.querySelectorAll('.sync28').forEach(x=>x.textContent=s)}
@@ -8328,7 +8328,7 @@ const visitor27=(()=>{
  const values=(rows,i)=>[...new Set(rows.map(r=>r[i]))].map(v=>[v,v]);
  if(location.hash!==mapPage){
  mapPage=location.hash;const currentHash=entry()[0];const hit=mapRows.find(r=>r[2]===currentHash);
- if(hit){subject=hit[0];course=hit[1];unit=hit[8];chosen=hit[2];filter=kind=''}
+ if(hit){subject=hit[0];course=hit[1];unit=hit[8];chosen=hit[2];filter=''}
  }
  subject=subject||mapRows[0][0];choose('学科',values(mapRows,0),subject,v=>{subject=v;course=unit=''});
  let rows=mapRows.filter(r=>r[0]===subject);
@@ -8336,8 +8336,6 @@ const visitor27=(()=>{
  if(course)rows=rows.filter(r=>r[1]===course);
  choose('章节',[['','全部章节'],...new Map(rows.map(r=>[r[8],r[6]])).entries()],unit,v=>unit=v);
  if(unit)rows=rows.filter(r=>r[8]===unit);
- choose('类型',[['','全部类型'],['0','知识点'],['1','例题']],kind,v=>kind=v);
- if(kind)rows=rows.filter(r=>Number(r[5])===+kind);
  const count=levels.map(()=>0);for(const r of rows)count[level(r)]++;
  const total=rows.length;
  status.append(element('strong','掌握 '+count[1]+' / '+total+'　'+(total?Math.round(count[1]*100/total):0)+'%　'));
