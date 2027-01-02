@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src 'self' https://zufwebuufnufmmdcixyu.supabase.co;style-src 'unsafe-inline';script-src 'sha256-m0uGgldxcEioGw80L2F2cur3UK26B6YI8Fy6RZUFHow=';img-src data:;base-uri 'none';form-action 'none';object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src 'self' https://zufwebuufnufmmdcixyu.supabase.co;style-src 'unsafe-inline';script-src 'sha256-KxR6avSK0ZcTDiDozyvFFnVt3aDD/g9i8iIBfw3pvtQ=';img-src data:;base-uri 'none';form-action 'none';object-src 'none'">
 <title>留言管理 · 许愿池</title>
 <style>
 :root{color-scheme:light;--text:#153c3d;--muted:#546f70;--main:#11686a;--line:#d9e6e3;--back:#f3f8f7;--paper:#fff;--err:#a84125}
@@ -57,13 +57,14 @@ form .actions{margin-top:.72rem}
 #more{width:100%}
 #empty{text-align:center;padding:2.4rem 0}
 @media(max-width:480px){.tabs{gap:.95rem}.bar,.actions{gap:.55rem}button{padding:.42rem .72rem}time{font-size:.82rem}}
+main>header{display:none}main{padding:12px 0}
 </style>
 </head>
 <body>
 <main>
 <header><h1><svg aria-hidden="true" width="33" height="33" viewBox="0 0 32 32" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M16 2l2.15 6.85L25 11l-6.85 2.15L16 20l-2.15-6.85L7 11l6.85-2.15Z"/><path d="M10 17c-11 2-10 10 6 10s17-8 6-10M10 21c0 2 12 2 12 0"/></svg>许愿池 · 留言管理</h1><button id="logout" hidden>退出管理</button></header>
 <div role="status" id="notice" aria-live="polite"></div>
-<div id="login"><h2>站主账号</h2><p>请登录已绑定的站主账号。首次使用时，在个人中心绑定原站主管理码。</p><a href="./?v=account32#account">进入个人中心 →</a></div>
+<div id="login"><h2>站主账号</h2><p>请登录已绑定的站主账号。首次使用时，在个人中心绑定原站主管理码。</p><a target="_top" href="./?v=unified44#account">进入个人中心 →</a></div>
 <section id="panel" hidden>
 <div class="bar"><div class="tabs"><button data-tab="all" aria-pressed="true">全部</button><button data-tab="review" aria-pressed="false">待审核</button><button data-tab="root" aria-pressed="false">留言</button><button data-tab="reply" aria-pressed="false">回复</button><button data-tab="hidden" aria-pressed="false">已隐藏</button></div><button id="refresh">刷新</button></div>
 <div id="rows"></div>
@@ -73,7 +74,8 @@ form .actions{margin-top:.72rem}
 </main>
 <script>(()=>{
 'use strict';
-if(top!==self){document.body.replaceChildren();return}
+if(top===self){location.replace('./?v=unified44#account');return}
+if(parent!==top||!window.frameElement?.matches('dialog.comments41 > iframe')){document.body.replaceChildren();return}
 const $=s=>document.querySelector(s);
 const make=(tag,cl,text)=>{const el=document.createElement(tag);if(cl)el.className=cl;el.textContent=text||'';return el};
 const btn=(title,handler,cl='')=>{const el=make('button',cl,title);el.type='button';el.onclick=handler;return el};
@@ -185,6 +187,7 @@ function start32(){
  try{secret=JSON.parse(localStorage.getItem('cm.learner.28')||'null')?.token||''}catch{}
  if(secret){task(()=>refresh())}
 }
+window.canLeaveWishes=undoOK;
 logout.onclick=()=>{if(undoOK()){leave();location.replace('./?v=account32#account')}};
 window.addEventListener('pagehide',leave);
 window.addEventListener('pageshow',start32);

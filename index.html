@@ -550,7 +550,7 @@ body:has(.gr-viewer[open]){overflow:hidden}
 .wp-form input:focus,.wp-form textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px #14666816}
 .wp-caption,.wp-send,.wp-head{justify-content:space-between}
 .wp-caption{margin-top:1.1rem}
-.wp-counter,.wp-send p,.wp-foot,.wp time{color:var(--sub);font-size:.88rem;margin:0;font-variant-numeric:tabular-nums}
+.wp-counter,.wp-send p,.wp time{color:var(--sub);font-size:.88rem;margin:0;font-variant-numeric:tabular-nums}
 .wp-send{margin-top:1rem}
 .wp-send p{max-width:34rem;text-wrap:pretty}
 .wp button{font:inherit;border:0;background:none;color:var(--teal);cursor:pointer;white-space:nowrap;padding:.45rem 0}
@@ -569,8 +569,6 @@ body:has(.gr-viewer[open]){overflow:hidden}
 .wp-entries strong{color:var(--teal)}
 .wp-entries p{margin:0;grid-column:1/-1;white-space:pre-wrap;color:var(--body);line-height:1.94}
 .wp-status:not(:empty){background:var(--soft);border-radius:.4rem;text-align:center;padding:1.7rem 1rem;color:var(--sub)}
-.wp-foot{text-align:right;margin-top:2.25rem}
-.wp-foot a{color:inherit}
 @media(max-width:630px){
  .wp{padding:1.8rem 0 2rem}
  .wp-intro{margin-bottom:1.25rem;gap:.35rem}
@@ -2571,7 +2569,11 @@ a[data-g58]>span:first-child:before{content:"";display:inline-block;width:7px;he
 .comments41 article p{white-space:pre-wrap;line-height:1.7;margin:.2rem 0}
 .comments41 article.reply41{padding-left:1rem;border-left:2px solid var(--rule)}
 .comments41 aside button:first-of-type{background:var(--teal);color:white;border-radius:7px;padding:.55rem 1rem}
-.comments41 button[hidden]{display:none}
+.comments41 [hidden]{display:none!important}
+.comments41 .moderation-tabs{display:flex;gap:.5rem;padding:.6rem 20px;border-bottom:1px solid var(--rule)}
+.comments41 .moderation-tabs button{padding:.45rem .85rem;border-radius:7px;color:var(--teal)}
+.comments41 .moderation-tabs button[aria-pressed=true]{color:white;background:var(--teal)}
+.comments41 iframe{border:0;width:100%;height:64dvh;min-height:0}
 </style>
 </head>
 <body>
@@ -6091,7 +6093,6 @@ function poolHTML(english=false){
   <div class="wp-entries"></div>
   <div class="wp-status" role="status">${l('正在读取留言…','Loading messages…')}</div>
   <button type="button" class="wp-more" hidden>${l('更多留言','Show more')}</button>
-  <div class="wp-foot"><a href="./wishes-admin.html?v=review43" rel="noopener noreferrer" target="_blank">${l('留言管理','Moderation')}</a></div>
  </section>`;
 }
 function mountPool(root,english=false,topic=null){
@@ -8349,7 +8350,7 @@ function mountDiscussion38(topic){
  }else main.after(section);
 
  const link=section.dataset.link=location.hash||'#home';
- section.innerHTML='<div class="wp"><h2>'+t('评论区','Comments')+'</h2><p class="about39"></p>'+poolHTML(en).split('<form class="wp-form"')[1].split('<div class="wp-foot">')[0].replace(/^/,'<form class="wp-form"').replaceAll('wp-note','comment-note39').replace('投入许愿池','发表评论').replace('Make a wish','Post comment').replace('悄悄告诉苗老师你的愿望吧～','写下你的想法或问题…').replace('Write your wish…','Share your thoughts…')+'</div>';
+ section.innerHTML='<div class="wp"><h2>'+t('评论区','Comments')+'</h2><p class="about39"></p>'+poolHTML(en).split('<form class="wp-form"')[1].split('</section>')[0].replace(/^/,'<form class="wp-form"').replaceAll('wp-note','comment-note39').replace('投入许愿池','发表评论').replace('Make a wish','Post comment').replace('悄悄告诉苗老师你的愿望吧～','写下你的想法或问题…').replace('Write your wish…','Share your thoughts…')+'</div>';
  const about=section.querySelector('.about39');
  function identify(){
   const title=stage?.getAttribute('aria-label')||stage?.querySelector('iframe')?.title||main.querySelector('.hs-single h1,.gp-page h1,.d-single-content h1,article h1')?.textContent.trim()||document.title.split(' · ')[0];
@@ -9075,11 +9076,29 @@ const visitor27=(()=>{
  }catch(e){if(who===account){role32='retry';renderRole()}}
  finally{if(who===checking32)checking32=null}
  }
- function comments41(){
+ function moderation(){
  if(role32!=='owner'||!account)return;
  const who=account;
- sheet51('评论管理',async({body,act,d,msg})=>{
+ sheet51('留言与评论管理',async({body,act,d,msg})=>{
  d.classList.add('comments41');
+ const tabs=element('div'),frame=element('iframe');
+ tabs.className='moderation-tabs';
+ frame.title='许愿池留言管理';
+ frame.hidden=true;
+ const comments=button('评论',()=>select(false)),wishes=button('许愿池留言',()=>select(true));
+ tabs.append(comments,wishes);
+ body.before(tabs,frame);
+ function select(showWishes){
+   comments.setAttribute('aria-pressed',String(!showWishes));
+   wishes.setAttribute('aria-pressed',String(showWishes));
+   body.hidden=msg.hidden=showWishes;
+   frame.hidden=!showWishes;
+   if(showWishes&&!frame.hasAttribute('src'))frame.src='./wishes-admin.html?v=unified44';
+ }
+ select(false);
+ function canClose(){return frame.contentWindow?.canLeaveWishes?.()??true}
+ d.addEventListener('cancel',e=>{if(!canClose())e.preventDefault()});
+ d.querySelector('.ftabs button').onclick=()=>{if(canClose())d.close()};
  const names={...menuItems(),schoolmath:'中学数学',teaching:'中学物理',chemistry:'中学化学',lab:'虚拟实验','games/qhfz':'放学后的附中','games/fight':'放学擂台','games/pool':'台球','games/defense':'温室防守','games/xiangqi':'中国象棋','games/chess':'国际象棋','games/reveal':'揭棋','games/five':'五子棋'};
  for(const [group,items] of Object.entries(courses51))for(const [url,title] of Object.entries(items))names[url.slice(1)]=group+' · '+title;
  function name(k){return Object.hasOwn(names,k)?names[k]:k}
@@ -9152,7 +9171,7 @@ const visitor27=(()=>{
  function ownerPanel(box){
  if(role32==='owner'){
  const tag=element('small',ownerNote||'站主 · 阅读时可直接编辑正文');
- box.append(tag,button('教学统计',stats58),button('学习进度',progress35),button('评论管理',comments41),button('反馈管理',()=>list51('inbox')),button('用户管理',()=>manage28(()=>account?.token,account.name)),button('留言管理',()=>location.assign('./wishes-admin.html?v=review43')));
+ box.append(tag,button('教学统计',stats58),button('学习进度',progress35),button('留言与评论管理',moderation),button('反馈管理',()=>list51('inbox')),button('用户管理',()=>manage28(()=>account?.token,account.name)));
  return
  }
  if(role32==='retry'){box.append(button('重新验证账号权限',()=>checkRole()));return}
