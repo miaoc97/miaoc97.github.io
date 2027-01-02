@@ -65,7 +65,7 @@ form .actions{margin-top:.72rem}
 <div role="status" id="notice" aria-live="polite"></div>
 <div id="login"><h2>站主账号</h2><p>请登录已绑定的站主账号。首次使用时，在个人中心绑定原站主管理码。</p><a href="./?v=account32#account">进入个人中心 →</a></div>
 <section id="panel" hidden>
-<div class="bar"><div class="tabs"><button data-tab="all" aria-pressed="true">全部</button><button data-tab="root" aria-pressed="false">留言</button><button data-tab="reply" aria-pressed="false">回复</button><button data-tab="hidden" aria-pressed="false">已隐藏</button></div><button id="refresh">刷新</button></div>
+<div class="bar"><div class="tabs"><button data-tab="all" aria-pressed="true">全部</button><button data-tab="review" aria-pressed="false">待审核</button><button data-tab="root" aria-pressed="false">留言</button><button data-tab="reply" aria-pressed="false">回复</button><button data-tab="hidden" aria-pressed="false">已隐藏</button></div><button id="refresh">刷新</button></div>
 <div id="rows"></div>
 <p id="empty" class="muted" hidden>当前列表暂无内容。</p>
 <button id="more" hidden>加载更多</button>
@@ -152,12 +152,12 @@ function write(article,row,edit){
   });
  };
 }
-function toggle(item){
- const action=item.archived?'恢复':'隐藏';
+function toggle(item,deny=false){
+ const action=item.pending43?(deny?'拒绝':'审核通过并公开'):item.archived?'恢复':'隐藏';
  if(!undoOK()||!confirm('确认'+action+'这条'+(item.parent?'回复？':'留言？')+(!item.parent?'该留言下未单独隐藏的回复也会一起'+action+'。':'')))return;
  task(async()=>{
-  const result=await rpc('archive',{p_id:item.id,p_archived:!item.archived});
-  if(!result.ok)throw Error('invalid');item.archived=!item.archived;draw();say('已'+action+'。');
+  const result=await rpc('archive',{p_id:item.id,p_archived:deny||!item.archived});
+  if(!result.ok)throw Error('invalid');item.archived=deny||!item.archived;item.pending43=false;draw();say('已'+action+'。');
  })
 }
 function draw(){
@@ -166,16 +166,17 @@ function draw(){
  const index=new Map(items.map(x=>[x.id,x]));
  for(const row of items){
   const parent=index.get(row.parent),hidden=row.archived||parent?.archived;
-  if(tab==='hidden'&&!hidden||tab==='root'&&row.parent||tab==='reply'&&!row.parent)continue;
+  if(tab==='review'&&!row.pending43||tab==='hidden'&&(!hidden||row.pending43)||tab==='root'&&row.parent||tab==='reply'&&!row.parent)continue;
   const box=make('article'),header=make('div','row'),who=make('div','who',name(row));
   who.append(make('small','',row.owner?'站主回复':row.parent?'回复':'留言'));
-  if(hidden)who.append(make('small','',row.archived?'已隐藏':'随原留言隐藏'));
+  if(hidden)who.append(make('small','',row.pending43?'待审核':row.archived?'已隐藏':'随原留言隐藏'));
   header.append(who,make('time','',when.format(row.created)));box.append(header);
   if(row.parent)box.append(make('p','context',parent?'回复 '+name(parent)+' · '+parent.message:'原留言在更早的记录中，请加载更多。'));
   box.append(make('p','note',row.message));
   const bar=make('div','actions');
   if(!hidden&&(!row.parent||parent))bar.append(btn(row.owner?'修改回复':'站主回复',()=>write(box,row,row.owner),'primary'));
-  bar.append(btn(row.archived?'恢复显示':'隐藏',()=>toggle(row)));
+  if(row.pending43)bar.append(btn('通过并公开',()=>toggle(row),'primary'),btn('拒绝',()=>toggle(row,true)));
+  else bar.append(btn(row.archived?'恢复显示':'隐藏',()=>toggle(row)));
   box.append(bar);rows.append(box)
  }
  $('#empty').hidden=!!rows.childElementCount
