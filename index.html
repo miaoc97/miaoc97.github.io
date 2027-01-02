@@ -2363,6 +2363,18 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .hero .aside45{margin:.4em 0;color:#386662}
 .hero .portrait{cursor:pointer;touch-action:manipulation;user-select:none}
 .q-campus .aside45{margin:.4rem 0 1rem}
+.actions61{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.65rem;margin:2rem 0 1rem}
+.actions61 button,.actions61 a,#m20 .actions61 a{border-radius:9px;padding:.7em .9em;font:500 .93rem/1.45 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.actions61 button{color:white;border:0;background:#137353}
+.actions61 button[data-level="2"]{background:#a25209}
+.actions61 button:hover{filter:brightness(1.09)}
+.actions61 a,#m20 .actions61 a{color:var(--sub);text-decoration:none}
+.actions61 a:hover{text-decoration:underline}
+#hint61{position:fixed;inset:auto 0 14vh;margin:auto;width:fit-content;max-width:90vw;border:none;padding:10px 16px;background:#16494b;color:white;border-radius:12px;z-index:100000;font:15px/1.6 system-ui;overflow-wrap:anywhere}
+#hint61 button{color:white;text-decoration:underline;margin-left:10px;background:none;border:none;cursor:pointer;font:inherit}
+@media(max-width:620px){.actions61{justify-content:center;gap:6px}.actions61 button,.actions61 a,#m20 .actions61 a{font-size:14px;padding:12px 7px}.actions61 button{flex:1}}
+@media print{.actions61,#hint61{display:none}}
+
 #say45{position:fixed;inset:auto 0 8vh;z-index:99999;width:fit-content;max-width:88vw;margin:auto;padding:10px 18px;background:#174f50;color:white;border:0;border-radius:16px;box-shadow:0 4px 20px #1232;font:15px/1.5 system-ui,sans-serif;text-align:center;pointer-events:none}
 .confetti45{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}
 .hero .confetti45{position:absolute;z-index:5}
@@ -8286,6 +8298,7 @@ const visitor27=(()=>{
  }
  }
  function switchTo(next,records,courses=[]){
+ document.getElementById('hint61')?.remove();
  document.querySelectorAll('dialog.sheet51[open]').forEach(d=>d.close());back53=null;review52=request52=null;epoch51++;selection51=courses||[];subject=course=unit=chosen=filter=mapPage="";
  resetRole();choice58='';
  clearTimeout(timer);hash='';flight=null;queue=[];rev=-1;account=next;data=blank();serial++;
@@ -8466,7 +8479,7 @@ const visitor27=(()=>{
  field.setAttribute('aria-label',names51[kind]);body.append(field);
  const save=act(feedback?'提交反馈':'保存复习笔记',async()=>{
  if(feedback&&!field.value.trim()){msg.textContent='请先填写内容';return}
- await api(feedback?'feedback51':'write51',{kind,url,title,body:(feedback?'【'+type.value+'】':'')+field.value});
+ await serial61(url,()=>api(feedback?'feedback51':'write51',{kind,url,title,body:(feedback?'【'+type.value+'】':'')+field.value}));
  if(kind==='journal'){(review52??=new Set()).add(url);update52()}d.close();fun45.say(feedback?'已发送给站主':'复习笔记已保存')
  });save.className='primary51';body.append(save);
  if(note)body.append(act('预览公式',()=>preview51(preview,field.value)));
@@ -8872,7 +8885,7 @@ const visitor27=(()=>{
  const b=button(label,()=>set(b.getAttribute('aria-pressed')==='true'?levels[0]:v));
  b.dataset.grade=v;box.append(b);select.add(new Option(label,v))
  });
- select.onchange=()=>set(select.value);box.append(select,state);line.append(box);paintGrade();tools51()
+ select.onchange=()=>set(select.value);box.append(select,state);line.append(box);paintGrade();tools51();queueMicrotask(()=>pager61(line,set))
  }
  async function celebrate45(id,who){
  try{
@@ -8882,11 +8895,81 @@ const visitor27=(()=>{
  if(rows.every(x=>x[8]!==unit||known.has(x[2])))fun45.stars()
  }catch{loadingMap=null}
  }
+ const tasks61=new Map();
+ function serial61(url,job){
+ const old=tasks61.get(url)||Promise.resolve(),next=old.catch(()=>{}).then(job);
+ tasks61.set(url,next);
+ const end=()=>{if(tasks61.get(url)===next)tasks61.delete(url)};
+ next.then(end,end);return next
+ }
+ function hint61(who,text,label,action){
+ if(account!==who)return;
+ document.getElementById('hint61')?.remove();
+ const n=element('div',text);n.id='hint61';n.setAttribute('role','status');
+ if(label)n.append(button(label,()=>{n.remove();if(account===who)action()}));
+ if(n.showPopover)n.setAttribute('popover','manual');
+ document.body.append(n);n.showPopover?.();setTimeout(()=>n.remove(),label?9500:2700)
+ }
+ function review61(row,v,old){
+ const who=account,[url,name]=row,title=(name||url).slice(0,240);
+ if(!who){if(v===levels[2])hint61(who,'已在本机标记，登录后可加入复习笔记');return}
+ const add=v===levels[2];
+ if(!add&&!(v===levels[1]&&old===levels[2]))return;
+ const current=()=>account===who&&displayGrade(data.marks.find(r=>r[0]===url)?.[4])===v;
+ const api=(op,extra={})=>learnerAPI(op,{token:who.token,kind:'journal',url,...extra});
+ const run=()=>serial61(url,async()=>{
+ if(!current())return;
+ if(request52)await request52;
+ if(!current())return;
+ const r=await api('items51');
+ if(!current())return;
+ const item=r.items.find(x=>x.url===url);
+ if(add){
+ if(!item)await api('write51',{title,body:''});
+ if(account!==who)return;
+ (review52??=new Set()).add(url);update52();
+ if(!item&&current())hint61(who,'已加入复习笔记 · '+title.slice(0,24))
+ }else if(item){
+ hint61(who,'已掌握 · '+title.slice(0,24),'移出复习笔记',async()=>{
+ if(!current()||!confirm('将「'+title+'」移出复习笔记？手写内容也会一并删除。'))return;
+ try{
+ await api('write51',{remove:true});if(account!==who)return;
+ review52?.delete(url);update52();
+ if(document.querySelector('.journal30[open]')){document.querySelector('.journal30[open]').close();list51('journal')}
+ hint61(who,'已移出复习笔记')
+ }catch{hint61(who,'未能移出，笔记仍保留')}
+ })
+ }
+ }).catch(()=>{if(current())hint61(who,add?'复习笔记未加入':'无法读取复习笔记','重试',run)});
+ run()
+ }
+ function pager61(line,set){
+ if(!line.isConnected)return;
+ const root=line.closest('.hs-single,.gp-page,.d-single-content')||line.parentElement;
+ const pager=root.querySelector('.gp-pager,.m-pager');
+ const next=pager?.querySelector('.gp-next,.m-pager > a:last-child');
+ root.querySelector('.actions61')?.remove();
+ const row=element('div');row.className='actions61';
+ for(const [i,label] of [[1,t('已掌握','Mastered')],[2,t('尚存疑','Unsure')]]){
+ const b=button(label+(next?t('，下一条',' · Next'):''),()=>{
+ if(!line.isConnected)return;
+ set(levels[i]);if(next)next.click()
+ });
+ b.dataset.level=i;row.append(b)
+ }
+ if(next){
+ const skip=element('a',t('直接跳过 →','Skip →'));skip.href=next.href;skip.title=next.title||next.innerText;next.style.display='none';
+ skip.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();next.click()}};
+ row.append(skip)
+ }
+ if(pager)pager.before(row);else root.append(row)
+ }
  function grade(row,grade){
+ const old=displayGrade(data.marks.find(x=>x[0]===row[0])?.[4]);
  if(grade===levels[1]&&!dialog.open&&!data.marks.some(x=>x[0]===row[0]&&x[4]===grade))queueMicrotask(()=>celebrate45(row[0],account));
  data.marks=data.marks.filter(v=>v[0]!==row[0]);
  if(grade)data.marks.unshift([...row.slice(0,3),Date.now(),grade===levels[2]?'有疑问':grade]);
- save();paintGrade()
+ save();paintGrade();review61(row,grade,old)
  }
  function open(which){
  serial++;dialog.dataset.mode=which;tab=which;tabs.replaceChildren();bar.replaceChildren();list.replaceChildren();list.scrollTop=0;
