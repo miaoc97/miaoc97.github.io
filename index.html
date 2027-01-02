@@ -773,7 +773,10 @@ body:has(.gr-viewer[open]){overflow:hidden}
 .hs-outline>.hs-title,.hs-outline>.hs-tabs,.hs-outline>.hs-info,.hs-outline>.hs-search{margin-right:var(--padding);flex:none}
 .hs-title,.hs-info,.hs-title h2,.hs-search,.hs-tabs,.hs-scroll summary,.hs-scroll .m-pre,.hs-strip,.hs-open,.hs-dismiss{display:flex;align-items:center}
 .hs-title{justify-content:space-between;gap:.4rem}
-.hs-title h2{font:700 1.4rem/1.5 var(--serif);color:var(--deep);gap:.65rem;letter-spacing:.03em}
+.hs-desk #m20 h1,.hs-title h2{font-family:inherit}
+.school-lab-title{display:flex;justify-content:space-between;align-items:center}
+.school-lab-title .small-link{font:500 .95rem/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.hs-title h2{font-weight:700;font-size:1.4rem;line-height:1.5;color:var(--deep);gap:.65rem;letter-spacing:.03em}
 .hs-title svg{color:var(--teal)}
 .hs-title .hs-fold,.hs-scroll [data-clear]{font-size:.85rem;color:var(--teal);line-height:1.5;padding:.4rem 0}
 .hs-title .hs-fold:hover,.hs-scroll [data-clear]:hover{text-decoration:underline}
@@ -3108,7 +3111,7 @@ function menuItems(){
  };
 }
 function sectionFor(name,id){
- if(name==='teaching'||name==='chemistry'||name==='schoolmath')return 'school';
+ if(name==='lab'||name==='teaching'||name==='chemistry'||name==='schoolmath')return 'school';
  if(name==='papers')return 'research';
  if(name==='notes')return id==='basis'?'math':'general';
  return name;
@@ -4111,7 +4114,7 @@ function schoolHome(){
   list.classList.remove('studio-many');
   list.setAttribute('aria-label',title);
   return '<section class="school-row"><h2>'+title+'</h2>'+list.outerHTML+'</section>';
- }).join('')+'<section class="school-row"><h2><a href="#teaching/downloads">'+t('资料下载','Downloads')+'</a></h2>'+downloadsPage()+'</section>','wide subject-home');
+ }).join('')+virtualLab.school()+'<section class="school-row"><h2><a href="#teaching/downloads">'+t('资料下载','Downloads')+'</a></h2>'+downloadsPage()+'</section>','wide subject-home');
 }
 function mathSubjects(){return {}}
 function math(){
@@ -4325,7 +4328,7 @@ function coreSubjects(){
 function header(section){
  const pages=menuItems();
  return `<div class="head wrap"><a class="brand" href="#home" aria-label="${t('苗乘的主页','Cheng Miao home')}"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTgiIGhlaWdodD0iNTAiIHZpZXdCb3g9IjAgMCA1OCA1MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBmaWxsPSJub25lIj4KIDxnIHN0cm9rZT0iIzBkNTU1OCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KIDxlbGxpcHNlIGN4PSIyOC42IiBjeT0iMjUiIHJ4PSIyMC4xIiByeT0iMTkuOSIgc3Ryb2tlLXdpZHRoPSIxLjciLz4KIDxwYXRoIGQ9Im0xMCAzNCAxMC40LTEyIDQuMiA0IDcuMy0xMC4yTDQ2IDMzTTE3IDMybDYtNU0yOSAyNWwzLTMgNCA1IiBzdHJva2Utd2lkdGg9IjEuODUiLz4KIDxwYXRoIGQ9Ik0xMSAyMEMtMTIgNDAgMTAgNDQgMzQgMzBTNjEgNSA0MyAxMCIgc3Ryb2tlLXdpZHRoPSIxLjY1Ii8+CiA8L2c+CiA8Y2lyY2xlIGN4PSIyMS4zIiBjeT0iMTUuNyIgcj0iMy42IiBmaWxsPSIjREM2RTNEIi8+CiA8Y2lyY2xlIGN4PSI1MCIgY3k9IjE5LjUiIHI9IjIuNiIgZmlsbD0iIzBkNTU1OCIvPgo8L3N2Zz4K" width="48" height="41" alt="">Cheng Miao</a>
- <nav id="links" aria-label="${t('主导航','Main menu')}">${Object.entries(pages).map(([key,title])=>`<a href="#${key}" ${key===section?'aria-current="page"':''}>${title}</a>`).join('')}</nav>
+ <nav id="links" aria-label="${t('主导航','Main menu')}">${Object.entries(pages).filter(([key])=>key!=='lab').map(([key,title])=>`<a href="#${key}" ${key===section?'aria-current="page"':''}>${title}</a>`).join('')}</nav>
  <button id="language" class="language" aria-label="${t('Switch to English','切换至中文')}">${icon('globe',18)}${t('EN','中文')}</button>
  <button class="hamburger" aria-controls="links" aria-expanded="false" aria-label="${t('菜单','Menu')}">${icon('menu',23)}</button></div>`;
 }
@@ -5479,7 +5482,7 @@ function homePreviews(){
   ['games',pad,t('更多游戏','All games'),()=>''],
   ['wishes',ripple,t('进入许愿池','Open board'),homeWishesHTML]
  ];
- const sections=rows.filter(([id])=>!nav||nav.querySelector('a[href="#'+id+'"]')).map(([id,mark,link,content])=>
+ const sections=rows.filter(([id])=>id==='lab'||!nav||nav.querySelector('a[href="#'+id+'"]')).map(([id,mark,link,content])=>
   `<section class="hp-part" data-preview="${id}" aria-labelledby="hp-${id}">
     <div class="section-title"><h2 id="hp-${id}">${mark}<span>${names[id]}</span></h2>
      <a class="small-link" href="#${id}">${link}</a></div>
@@ -7098,7 +7101,7 @@ const virtualLab=(()=>{
  function catalog(){
   const search=t('搜索编号、实验或章节','Search by number, title or chapter');
   return `<section class="wrap subpage vl-index">
-    <div class="vl-heading"><h1>${menuItems().lab}</h1>${en?'':'<span class="aside45">'+fun45.lab+'</span>'}</div>
+    <a class="subject-parent" href="#school">← ${t('中学','Secondary School')}</a><div class="vl-heading"><h1>${menuItems().lab}</h1>${en?'':'<span class="aside45">'+fun45.lab+'</span>'}</div>
     <div class="vl-groups" role="group" aria-label="${t('实验分类','Topics')}">${groups.map((g,i)=>`<button data-cat="${i}" aria-pressed="${filters.cat===i}">${t(g,english[i])}<span>${i?items.filter(r=>r.cat===i).length:items.length}</span></button>`).join('')}</div>
     <div class="vl-tools">
      <label><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="${search}" aria-label="${search}"></label>
@@ -7137,7 +7140,7 @@ const virtualLab=(()=>{
   book.onchange=()=>{filters.book=book.value;filters.chapter='';options()};
   chapter.onchange=()=>{filters.chapter=chapter.value;list()};
   only.onclick=()=>{filters.only=!filters.only;list()};
-  clear.onclick=()=>{filters=defaults();options();input.focus({preventScroll:true})};
+  clear.onclick=()=>{filters=defaults();history.replaceState(history.state,'','#lab');options();input.focus({preventScroll:true})};
   scope.onclick=e=>{
    const fav=e.target.closest('[data-save]'),button=e.target.closest('[data-cat]');
    if(fav){
@@ -7146,7 +7149,7 @@ const virtualLab=(()=>{
     else{fav.outerHTML=star(r);only.textContent='☆ '+t('我的收藏','Saved')+(saved.size?' '+saved.size:'')}
     (find('[data-save="'+r.i+'"]')||only).focus({preventScroll:true});
    }
-   if(button){filters.cat=+button.dataset.cat;filters.book=filters.chapter='';options()}
+   if(button){filters.cat=+button.dataset.cat;filters.book=filters.chapter='';history.replaceState(history.state,'',filters.cat?'#lab/topic'+filters.cat:'#lab');options()}
    if(e.target.closest('a[href^="#lab/"]')){pos=window.scrollY;fromList=true}
   };
   options();
@@ -7156,7 +7159,11 @@ const virtualLab=(()=>{
 
  function html(id){
   const row=items.find(r=>r.id===id);
-  if(!row)return catalog();
+  if(!row){
+   if(/^topic[1-6]$/.test(id)){filters={...defaults(),cat:Number(id.slice(5))};fromList=false}
+   else if(!fromList)filters=defaults();
+   return catalog()
+  }
   return `<section class="vl-stage"><iframe title="${row.title}" allowfullscreen sandbox="allow-scripts allow-downloads" referrerpolicy="no-referrer"></iframe></section>`;
  }
  function mount(id){
@@ -7190,7 +7197,14 @@ const virtualLab=(()=>{
   frame.src=file(row)+'?edition=light56&embed=1&pos='+i+'&total='+rows.length;
  }
  function stop(){if(current){current();current=null}}
- return {html,mount,stop,has:id=>items.some(r=>r.id===id)};
+ function school(){
+  const cards=groups.slice(1).map((name,i)=>{
+   const matches=items.filter(r=>r.cat===i+1),title=t(name,english[i]);
+   return `<a class="subject-entry" href="#lab/topic${i+1}"><div class="vl-cover artbox">${icon('flask',32)}<img loading="lazy" decoding="async" alt="" data-preview="${matches[0].i}"></div><div><h2>${title}</h2><p>${matches.length}${t(' 个实验',' simulations')}</p></div></a>`
+  }).join('');
+  return `<section class="school-row school-labs"><h2 class="school-lab-title"><a href="#lab">${menuItems().lab}</a><a class="small-link" href="#lab">${t('全部实验','All labs')} →</a></h2><div class="subject-index" aria-label="${menuItems().lab}">${cards}</div></section>`
+ }
+ return {html,mount,stop,school,loadCovers,has:id=>/^topic[1-6]$/.test(id)||items.some(r=>r.id===id)};
 })();
 
 const readingEditor=(()=>{
@@ -8209,6 +8223,7 @@ function render(mode='route'){
   if(!key.startsWith('custom-'))mountHomePreviews();
  }
  if(mode==='route'){main.focus({preventScroll:true});window.scrollTo(0,0)}
+ if(name==='school')virtualLab.loadCovers(main.querySelector('.school-labs'));
  if(name==='lab')virtualLab.mount(id);
  if(name==='games')mountCampus();
  if(modern)gpReader.mount('general/modern',part,at,ref);
