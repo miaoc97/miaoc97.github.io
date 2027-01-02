@@ -6358,13 +6358,23 @@ const schoolCourse=(()=>{
     const figures=parts.map(part=>{
      const payload=payloads.get(resourceFor(part));
      const data=group||part.dataset.resource?payload[lessonID]:payload;
-     const rows=data[part.dataset.sheet||part.dataset.part];
+     const sheet=part.dataset.sheet||part.dataset.part;
+     let rows=data[sheet];
      if(!Array.isArray(rows)||!rows.length)throw Error();
      const button=document.createElement('button');
      button.className='m-paper';button.type='button';
      button.setAttribute('aria-label','放大阅读 · '+part.dataset.desc);
      button.title='点击放大阅读';
      button.onclick=()=>enlarge(part);
+     // Two linked exercises include filled copies of earlier questions in their scans.
+     if(lessonID==='x3-1-2' && (sheet==='e2'||sheet==='e3') &&
+        rows.length===(sheet==='e2'?2:3) && rows.map(r=>r[0]).join(',')===(sheet==='e2'?'17,19':'17,19,21')){
+      const context=document.createElement('span');
+      context.style.cssText='display:block;text-align:left;color:var(--teal);font:inherit;line-height:1.7;margin-bottom:.65em';
+      context.textContent=sheet==='e2'?'已知条件：有机物 X 的实验式为 C₄H₁₀O。':'已知条件：有机物 X 的分子式为 C₄H₁₀O。';
+      button.append(context);
+      rows=rows.slice(-1);
+     }
      let offset=0;
      const [from,end]=(part.dataset.clip||'0,').split(',').map(Number);
      for(const [page,h,payload] of rows){
