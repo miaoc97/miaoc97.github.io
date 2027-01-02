@@ -1389,16 +1389,20 @@ body:has(.hj-dialog[open]){overflow:hidden}
 .q-save{color:var(--sub);font-size:.9rem;padding-top:.8rem}
 .q-save summary{color:var(--teal);width:fit-content;cursor:pointer}
 .q-save p{margin-top:.45rem;max-width:48rem}
-.q-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:1.65rem 0;gap:1.3rem}
-.q-games a{display:flex;gap:1rem;align-items:center;min-height:3.5rem;position:relative;color:var(--teal)}
+.q-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:1.3rem 0 1.8rem;gap:clamp(16px,2vw,28px)}
+.q-games.q-boards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.q-games a{display:flex;flex-direction:column;align-items:stretch;gap:.9rem;color:var(--teal);min-width:0}
 .q-group h2{font:600 1.4rem/1.6 var(--serif);color:var(--deep);padding:.8rem 0;border-bottom:1px solid var(--rule)}
-.q-number{font:italic 1.15rem Georgia,serif;color:var(--teal);background:color-mix(in srgb,currentColor 8%,transparent);padding:.5em;border-radius:50%}
-.q-games a:nth-child(even){border-inline-start:1px solid var(--rule);padding-inline-start:clamp(1rem,2.75vw,3.1rem)}
-@media(min-width:1180px){
- .q-games{grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
- .q-games a:not(:first-child){padding-inline-start:1rem;border-inline-start:1px solid var(--rule)}
- .q-games a{gap:.7rem}
-}
+.q-shot{display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:#123638}
+.q-shot img{width:100%;height:100%;min-height:0;object-fit:cover;transition:transform .22s}
+.q-boards .q-shot{aspect-ratio:1;position:relative;display:block;min-height:0;background:transparent;overflow:visible}
+.q-boards img{position:absolute;bottom:0;left:50%;translate:-50% 0;height:100%;width:auto;max-width:100%;object-fit:contain;border-radius:8px}
+.q-labelrow{display:flex;align-items:baseline;gap:.7rem}
+.q-boards .q-labelrow{justify-content:center}
+.q-number{font:italic 1.08rem Georgia,serif;color:var(--accent)}
+.q-games a:hover img{transform:scale(1.025)}
+.q-games a:focus-visible{outline:2px solid var(--teal);outline-offset:5px}
+@media(max-width:820px){.q-games.q-boards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .q-games strong{display:flex;gap:.6rem;align-items:center;font:600 1.22rem/1.5 var(--serif);color:var(--deep)}
 .q-games small{font-size:.9rem;color:var(--sub);display:block;margin-top:.22rem;line-height:1.55}
 .q-games a:hover strong{color:#138080;text-decoration:underline}
@@ -1427,7 +1431,7 @@ body:has(.q-player) #header,body:has(.q-player)>footer{display:none}
  .q-games{gap:1rem}
  .q-games a{gap:.65rem}
  .q-games .q-mark{width:30px;height:30px}
- .q-games a:nth-child(even){padding-inline-start:1.1rem}
+
  .q-games small{font-size:.85rem}
  .q-tips div{gap:.75rem}
 }
@@ -1442,9 +1446,14 @@ body:has(.q-player) #header,body:has(.q-player)>footer{display:none}
  .q-start{font-size:1rem;margin-top:1.1rem;padding:.85rem 1.3rem}
  .q-label span,.q-label{font-size:.8rem}
  .q-tips{padding:.8rem 0;gap:.3rem .8rem;font-size:.88rem}
- .q-games{grid-template-columns:1fr;gap:0;padding:.15rem 0}
- .q-games a,.q-games a:not(:first-child){border:0;border-bottom:1px solid var(--rule);padding:1rem 0;gap:1rem}
- .q-games .q-ahead{position:absolute;right:.2rem;top:calc(50% - 8px)}
+ .q-games{grid-template-columns:1fr;gap:1.5rem;padding:1rem 0}
+ .q-games.q-boards{gap:1.3rem .85rem}
+ .q-games a{gap:.6rem}
+ .q-games .q-labelrow{gap:.4rem}
+ .q-boards .q-labelrow{display:block;text-align:center}
+ .q-boards .q-ahead{display:none}
+ .q-boards .q-number{display:block;font-size:.88rem;margin-bottom:.2rem}
+ .q-boards strong{justify-content:center}
  .q-games strong{font-size:1.14rem}
  .q-games small{font-size:.9rem}
  .q-bar{min-height:44px;gap:1rem}
@@ -4338,7 +4347,7 @@ function campusGame(mode,searchOnly=false){
   back:'<path d="M20 12H4m6-6-6 6 6 6"/>'
  };
  const mark=(key,n=18,cls='')=>`<svg aria-hidden="true" class="${cls}" width="${n}" height="${n}" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${n>25?1.5:1.8}" fill="none">${marks[key]}</svg>`;
- const groups=[
+ const allGroups=[
  [t('热门对战','Popular battles'),[
   ['fight','放学擂台','After-school arena','联机 1v1、2v2 · 电脑补位','Online 1v1 or 2v2 with bots'],
   ['pool','中式八球','Chinese eight-ball','和苗老师打一局台球','Play against Teacher Miao'],
@@ -4358,8 +4367,11 @@ function campusGame(mode,searchOnly=false){
   ['story','借我一分钟','One Minute on Air','编排放学电台的最后一分钟','Plan the final broadcast']
  ]],
  ];
- const scenes=groups.flatMap(([,rows])=>rows);
- if(searchOnly)return scenes.map(([k,zh,eng,desc])=>['#games/'+k,zh,eng+' '+desc,'课间']).concat([['#games/qhfz','放学后的附中','校园故事 QHFZ','课间']]);
+ const scenes=allGroups.flatMap(([,rows])=>rows);
+ const featured=new Set(['fight','pool','defense','xiangqi','chess','reveal','five']);
+ const groups=allGroups.map(([name,rows])=>[name,rows.filter(([k])=>featured.has(k))]).filter(([,rows])=>rows.length);
+ const listed=groups.flatMap(([,rows])=>rows);
+ if(searchOnly)return listed.map(([k,zh,eng,desc])=>['#games/'+k,zh,eng+' '+desc,'课间']).concat([['#games/qhfz','放学后的附中','校园故事 QHFZ','课间']]);
  // Keep older campus links working without listing them in Break Time.
  const otherScenes=[
  ['disc','飞盘手与雪球','Frisbee & Snowball','结识操场上的新搭档','Meet a new partner'],
@@ -4425,8 +4437,8 @@ function campusGame(mode,searchOnly=false){
    <div class="q-tap">${t('点地点自动寻路，拖动地面行走。','Tap a destination or drag to walk.')}</div>
    ${external}
   </div>
-  ${groups.map(([heading,rows])=>`<section class="q-group"><h2>${heading}</h2>
-  <div class="q-games">${rows.map(([k,zh,eng,desc,hint])=>`<a href="#games/${k}"><span class="q-number">${String(1+scenes.findIndex(r=>r[0]===k)).padStart(2,'0')}</span><div><strong>${t(zh,eng)}${mark('arrow',16,'q-ahead')}</strong><small>${t(desc,hint)}</small></div></a>`).join('')}</div></section>`).join('')}
+  ${groups.map(([heading,rows],i)=>`<section class="q-group"><h2>${heading}</h2>
+  <div class="q-games${i?' q-boards':''}">${rows.map(([k,zh,eng,desc,hint])=>`<a href="#games/${k}"><span class="q-shot"><img src="game-shots/${k}.webp" alt="" decoding="async"></span><div class="q-labelrow"><span class="q-number">${String(1+scenes.findIndex(r=>r[0]===k)).padStart(2,'0')}</span><div><strong>${t(zh,eng)}${mark('arrow',16,'q-ahead')}</strong><small>${t(desc,hint)}</small></div></div></a>`).join('')}</div></section>`).join('')}
   <details class="q-save"><summary>${t('如何继续之前的存档？','How do I resume a saved game?')}</summary>
    <p>${t('在同一浏览器中，本站内嵌游戏与新窗口共用存档。想接着玩旧网址或其他设备上的进度，请先在原游戏的「放学手记」里选「导出漫游存档」，再到这里选「导入漫游存档」。导入会覆盖当前进度，请先备份。','The game and its new tab share saves in the same browser on this site. To transfer progress from an older address or another device, open the journal (放学手记) there and select 导出漫游存档. Back up your current progress here before replacing it with 导入漫游存档.')}</p>
   </details>
