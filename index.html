@@ -2415,7 +2415,34 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 #outline56 details a:hover{background:var(--soft);color:var(--teal)}
 #outline56 details a span{flex:none;color:var(--teal);font-size:13px;width:3.5em}
 #outline56 details[open]{padding-bottom:12px}
-</style></head>
+</style><style>.resume58,.read58,.filter58{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;justify-content:space-between;color:var(--teal)}
+.resume58{padding:16px 0;border-bottom:1px solid var(--rule)}
+.resume58 a{font-weight:600;overflow-wrap:anywhere}
+.resume58 button,.read58 button,.read58 a,.solve58 summary{cursor:pointer;padding:6px 10px;border:1px solid var(--rule);background:var(--soft);color:var(--teal);border-radius:7px;font:inherit}
+.filter58{margin:6px 0 10px;flex:none;font-size:14px;padding-right:6px}
+.filter58 select,.notes58 select,.notes58 input,.kind58{color:var(--ink);background:var(--paper);border:1px solid var(--rule);padding:5px 8px;border-radius:7px;font:inherit;min-width:0;max-width:100%;min-height:34px}
+.filter58 small{font-size:13px}
+#fstatus .kind58{margin-left:8px;font-size:13px}
+.hide58,.body51 section[hidden]{display:none!important}
+a[data-g58]{--dot58:#959f9f}
+a[data-g58="1"]{--dot58:#20896c}
+a[data-g58="2"]{--dot58:#e5a22a}
+a[data-g58]>span:first-child:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dot58);vertical-align:middle;margin-right:4px}
+.read58{justify-content:flex-start;font-size:14px;margin:0 0 .8rem}
+.read58 div{display:flex;gap:5px}
+.solve58 summary{margin:1rem 0;display:list-item}
+[data-size58="-1"]{--scale58:.92}[data-size58="1"]{--scale58:1.12}[data-size58="2"]{--scale58:1.25}[data-size58="3"]{--scale58:1.4}
+[data-size58]:not([data-size58="0"]) :is(.gp-body,.topic,.gp-body p,.topic p){font-size:calc(1.05rem * var(--scale58))!important;line-height:1.9;overflow-wrap:anywhere}
+.notes58,.stats58{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.notes58 input,.notes58 small{grid-column:1/-1}
+.stats58>div{padding:10px;background:var(--soft);border-radius:8px}.stats58 strong{font-size:1.4rem;color:var(--teal)}
+@media(max-width:700px){.filter58 select,.notes58 input,.notes58 select,.read58 button{font-size:16px;min-height:40px}.gp-body .gp-equation{overflow-x:auto;max-width:100%}.gp-pager a,.m-pager a{min-height:44px}.resume58{font-size:15px}.title33{min-width:0}}
+.m-body.wide58{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain}
+.m-body.wide58>.m-entry{width:150%!important;max-width:none!important}
+.filter58 small{font-variant-numeric:tabular-nums}
+@media(max-width:650px){.gp-tree .gp-link,.hs-scroll a.hs-point{min-height:38px}.find27 .kind58{max-width:48%;font-size:14px}.read58 button{min-width:43px}}
+</style>
+</head>
 <body>
  <header id="header"></header>
  <main id="main" tabindex="-1"></main>
@@ -2981,6 +3008,14 @@ const chapterData56={"#teaching/mechanics/math/tool1": [["#teaching/mechanics/ma
 function chapterURL56(hash,n=0){
  return chapterData56[hash]&&hash!=='#research/gr/related'?'#outline/'+hash.slice(1)+(n?'~'+n:''):hash
 }
+let cached58;
+function mapResponse58(){
+ if(!cached58)cached58=fetch('study-map.json?v=phy-cut5').then(async r=>{
+ if(!r.ok)throw Error('目录加载失败');
+ const rows=await r.json();return {ok:true,json:async()=>rows}
+ }).catch(e=>{cached58=null;throw e});
+ return cached58
+}
 let hierarchy56;
 function outline56(){
  const [raw,expanded]=location.hash.slice(9).split('~'),key='#'+raw;
@@ -3007,11 +3042,12 @@ function outline56(){
  }
  box.open=Number(expanded)===i+1;root.append(box);
  });
+ visitor27.directory58();
  const current=root.querySelector('details[open]');if(current)current.scrollIntoView({block:'nearest'})
  };
  const load=async()=>{
  try{
- if(!hierarchy56){const res=await fetch('study-map.json?v=phy-cut5');if(!res.ok)throw Error();const rows=await res.json();hierarchy56=rows.concat([["数学", "线性代数", "#math/linear-algebra/read", "线性代数", "线性代数概览", false, "线性代数", "概览", "数学|#math/linear-algebra/read", "数学|#math/linear-algebra/read|1"], ["数学", "常微分方程", "#math/ode/read", "常微分方程", "常微分方程概览", false, "常微分方程", "概览", "数学|#math/ode/read", "数学|#math/ode/read|1"], ["数学", "偏微分方程", "#math/pde/read", "偏微分方程", "偏微分方程概览", false, "偏微分方程", "概览", "数学|#math/pde/read", "数学|#math/pde/read|1"], ["数学", "复变函数", "#math/complex-analysis/read", "复变函数", "复变函数概览", false, "复变函数", "概览", "数学|#math/complex-analysis/read", "数学|#math/complex-analysis/read|1"], ["数学", "群论", "#math/group-theory/read", "群论", "群论概览", false, "群论", "概览", "数学|#math/group-theory/read", "数学|#math/group-theory/read|1"], ["数学", "微分几何", "#notes/basis", "微分几何", "为什么偏导数可以作为基矢量？", false, "微分几何", "概览", "数学|#notes/basis", "数学|#notes/basis|1"], ["数学", "概率论", "#math/probability/read", "概率论", "概率论概览", false, "概率论", "概览", "数学|#math/probability/read", "数学|#math/probability/read|1"]].filter(x=>!rows.some(r=>r[2]===x[2])))}
+ if(!hierarchy56){const res=await mapResponse58();if(!res.ok)throw Error();const rows=await res.json();hierarchy56=rows.concat([["数学", "线性代数", "#math/linear-algebra/read", "线性代数", "线性代数概览", false, "线性代数", "概览", "数学|#math/linear-algebra/read", "数学|#math/linear-algebra/read|1"], ["数学", "常微分方程", "#math/ode/read", "常微分方程", "常微分方程概览", false, "常微分方程", "概览", "数学|#math/ode/read", "数学|#math/ode/read|1"], ["数学", "偏微分方程", "#math/pde/read", "偏微分方程", "偏微分方程概览", false, "偏微分方程", "概览", "数学|#math/pde/read", "数学|#math/pde/read|1"], ["数学", "复变函数", "#math/complex-analysis/read", "复变函数", "复变函数概览", false, "复变函数", "概览", "数学|#math/complex-analysis/read", "数学|#math/complex-analysis/read|1"], ["数学", "群论", "#math/group-theory/read", "群论", "群论概览", false, "群论", "概览", "数学|#math/group-theory/read", "数学|#math/group-theory/read|1"], ["数学", "微分几何", "#notes/basis", "微分几何", "为什么偏导数可以作为基矢量？", false, "微分几何", "概览", "数学|#notes/basis", "数学|#notes/basis|1"], ["数学", "概率论", "#math/probability/read", "概率论", "概率论概览", false, "概率论", "概览", "数学|#math/probability/read", "数学|#math/probability/read|1"]].filter(x=>!rows.some(r=>r[2]===x[2])))}
  paint()
  }catch(e){const root=document.getElementById('outline56');if(root&&dest===location.hash){root.innerHTML='<button>重新加载目录</button>';root.firstChild.onclick=load}}
  };
@@ -3549,7 +3585,7 @@ const gpReader=(()=>{
    if(q){
     const words=q.split(/\s+/),results=d.all.filter(n=>words.every(w=>n.terms.includes(w)));
     tree.innerHTML=results.map(n=>`<div class="gp-match"><small>${[...n.parents,kind(n.kind)].map(txt).join(' / ')}</small>${leaf(n)}</div>`).join('')||`<p>${t('没有匹配的条目','No matching items')}</p>`;
-   }else tree.innerHTML=d.tree.map(c=>row(c)).join('');study.refreshMarks();
+   }else tree.innerHTML=d.tree.map(c=>row(c)).join('');study.refreshMarks();visitor27.directory58();
   }
   function all(){state.filter=input.value='';state.scroll=0}
   toggle.onclick=()=>{
@@ -3974,7 +4010,7 @@ function miniGames(){
  ];
 }
 const campusURL='./campus.html?v=squad7';
-function campusGame(mode){
+function campusGame(mode,searchOnly=false){
  if(mode==='classic')mode='story'; // Keep older bookmarks working.
  const game=t('放学后的附中','After School at QHFZ');
  const marks={
@@ -4007,6 +4043,7 @@ function campusGame(mode){
  ]],
  ];
  const scenes=groups.flatMap(([,rows])=>rows);
+ if(searchOnly)return scenes.map(([k,zh,eng,desc])=>['#games/'+k,zh,eng+' '+desc,'课间']).concat([['#games/qhfz','放学后的附中','校园故事 QHFZ','课间']]);
  // Keep older campus links working without listing them in Break Time.
  const otherScenes=[
  ['disc','飞盘手与雪球','Frisbee & Snowball','结识操场上的新搭档','Meet a new partner'],
@@ -5120,8 +5157,16 @@ function stopHomePreviews(){
 function mountHomePreviews(){
  const actions={lab:mountPreviewLab,teaching:mountHomeLesson,games:mountHomeGames,wishes:mountHomeWell};
  for(const block of main.querySelectorAll('.hp-part[data-preview]')){
-  const dispose=actions[block.dataset.preview](block.querySelector('.hp-body'));
-  if(typeof dispose==='function')homeCleanup.push(dispose);
+  const start=()=>{
+   if(!block.isConnected)return;
+   const dispose=actions[block.dataset.preview](block.querySelector('.hp-body'));
+   if(typeof dispose==='function')homeCleanup.push(dispose)
+  };
+  if(!('IntersectionObserver' in window)){start();continue}
+  const watcher=new IntersectionObserver(events=>{
+   if(events.some(e=>e.isIntersecting)){watcher.disconnect();start()}
+  },{rootMargin:'350px'});
+  watcher.observe(block);homeCleanup.push(()=>watcher.disconnect());
  }
 }
 
@@ -6050,11 +6095,11 @@ const schoolCourse=(()=>{
    if(term)scroller.scrollTop=0;
    else if(filterSaved){scroller.scrollTop=filterSaved.scroll;filterSaved=null;reveal(visibleLink())}
   }
-  find.oninput=filter;
+  find.oninput=()=>{filter();visitor27.directory58()};
   find.onkeydown=e=>{
    if(e.isComposing)return;
    if(e.key==='Enter'&&clean(find.value)){
-    const hit=firstResult;
+    const hit=firstResult?.closest('.hide58')?scroller.querySelector('.hs-point:not([hidden]):not(.hide58)'):firstResult;
     if(hit){
      e.preventDefault();
      if(units.has(hit)){
@@ -7473,9 +7518,9 @@ const study=(()=>{
  }
  async function enable(unlock,proof){
   const v=++epoch;
-  const [res]=await Promise.all([fetch('study-map.json?v=phy-cut5'),readingEditor.ready]);
+  const [res]=await Promise.all([mapResponse58(),readingEditor.ready]);
   if(!res.ok)throw Error('编辑目录加载失败');
-  const rows=await res.json();if(v!==epoch)return;
+  const rows=(await res.json()).map(r=>r.slice());if(v!==epoch)return;
   for(const r of rows)r[4]=readingEditor.name(r[2],r[4]);
   let fresh=false;try{fresh=!localStorage.getItem('mc.reader.wrap.v1')}catch{}
   await readingEditor.unlock(unlock,proof||(fresh?unlock:null),true);if(v!==epoch)return;
@@ -8022,11 +8067,16 @@ document.addEventListener('click',event=>{
  };
 })(JSON.parse(document.getElementById("cm-site-config").textContent));
 /* CM-STUDIO:END:1 */
+let cfg58;
+function config58(){
+ if(!cfg58)cfg58=fetch('./wishes.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(x=>{if(!x.inbox?.url||!x.inbox.key)throw Error();return x.inbox}).catch(e=>{cfg58=null;throw e});
+ return cfg58
+}
 async function learnerAPI(op,args,endpoint='learner28'){
  const problems={nickname:'请填写 1–20 个字符的公开昵称，不能使用站主专属名称、尖括号或隐藏字符。',badproof:'管理码不正确，请核对后重试',bound:'站主已绑定，请登录已绑定的账号',self:'不能对自己的站主账号执行此操作',large:'记录过多，请分批同步',data:'部分记录格式异常',expired:'登录已过期',denied:'需要站主登录',name:'用户名需为 2–24 位中文、字母、数字、短横线或下划线',password:'密码至少 10 个字符',taken:'用户名已被使用或保留',limit:'操作过于频繁，请 10 分钟后再试',invalid:'好像不太对哦 (・_・;) 请检查用户名和密码，或确认账号是否已被禁用。',badcode:'重置码无效或已过期',disabled:'账号已禁用',missing:'未找到用户'};
  let r;
  try{
- const cfg=(await (await fetch('./wishes.json')).json()).inbox;
+ const cfg=await config58();
  if(cfg.url!=='https://zufwebuufnufmmdcixyu.supabase.co')throw Error();
  const res=await fetch(cfg.url+'/rest/v1/rpc/'+endpoint,{method:'POST',redirect:'error',cache:'no-store',credentials:'omit',headers:{apikey:cfg.key,'Content-Type':'application/json'},body:JSON.stringify({op,args}),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(20000):undefined});
  if(!res.ok)throw Error();r=await res.json()
@@ -8162,7 +8212,7 @@ const visitor27=(()=>{
  function ownerPanel(box){
  if(role32==='owner'){
  const tag=element('small',ownerNote||'站主 · 阅读时可直接编辑正文');
- box.append(tag,button('学习进度',progress35),button('反馈管理',()=>list51('inbox')),button('用户管理',()=>manage28(()=>account?.token,account.name)),button('留言管理',()=>location.assign('./wishes-admin.html?v=account32')));
+ box.append(tag,button('教学统计',stats58),button('学习进度',progress35),button('反馈管理',()=>list51('inbox')),button('用户管理',()=>manage28(()=>account?.token,account.name)),button('留言管理',()=>location.assign('./wishes-admin.html?v=account32')));
  return
  }
  if(role32==='retry'){box.append(button('重新验证账号权限',()=>checkRole()));return}
@@ -8226,7 +8276,7 @@ const visitor27=(()=>{
  }
  function switchTo(next,records,courses=[]){
  document.querySelectorAll('dialog.sheet51[open]').forEach(d=>d.close());back53=null;review52=request52=null;epoch51++;selection51=courses||[];subject=course=unit=chosen=filter=mapPage="";
- resetRole();
+ resetRole();choice58='';
  clearTimeout(timer);hash='';flight=null;queue=[];rev=-1;account=next;data=blank();serial++;
  if(!next){read();syncText='仅保存在当前浏览器'}
  else if(records)data=rowState(records);
@@ -8338,7 +8388,7 @@ const visitor27=(()=>{
  let selection51=[],epoch51=0,review52=null,request52=null;
  const picked51=u=>!account||selection51.includes(courseKey(u));
  function receive51(items){
- selection51=items||[];subject=course=unit=chosen=filter=mapPage='';
+ selection51=items||[];subject=course=unit=chosen=filter=mapPage='';home58();
  if(dialog.open&&tab===5)open(tab)
  }
  function sheet51(title,render){
@@ -8483,25 +8533,27 @@ const visitor27=(()=>{
  sheet51(names51[kind],async({body,api,act,d})=>{
  const inbox=kind==='inbox',r=await api(inbox?'inbox51':'items51',{kind});
  if(!r.items.length)body.append(element('p',inbox?'暂无反馈':'阅读知识点或例题时，可在标题下方添加。'));
+ const cards=[];
  for(const item of r.items){
  const line=element('section'),a=element('a',item.title),text=element('div',item.body);
  a.href=item.url;a.onclick=e=>{
  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
- back53=kind==='journal'?{url:item.url,top:body.scrollTop,offset:a.getBoundingClientRect().top-body.getBoundingClientRect().top}:null;
+ back53=kind==='journal'?{filters:body.filters58,url:item.url,top:body.scrollTop,offset:a.getBoundingClientRect().top-body.getBoundingClientRect().top}:null;
  d.close();dialog.close();
  if(location.hash===item.url){e.preventDefault();tools51();main.querySelector('.title33')?.scrollIntoView({block:'center'})}
  };
  line.append(a);if(inbox)line.append(element('small',item.author+' · '+new Date(item.created).toLocaleString()));
  line.append(text);
- if(kind==='journal')reviewCard(line,a,item,d);
+ if(kind==='journal'){cards.push({line,item});reviewCard(line,a,item,d)}
  if(inbox)line.append(act(item.done?'已处理 · 重新打开':'标为已处理',async()=>{await api('resolve51',{fid:item.fid});d.close();list51(kind)}));
  else{
  line.append(button('编辑笔记',()=>{d.close();edit51(kind,item.url,item.title)}));
  if(kind==='journal'&&item.body.includes('$'))line.append(act('预览公式',()=>preview51(text,item.body)));
- line.append(act('删除笔记',async()=>{if(!confirm('确定从'+names51[kind]+'中移除？'))return;await api('write51',{kind,url:item.url,remove:true});if(kind==='journal'){review52?.delete(item.url);update52()}line.remove()}))
+ line.append(act('删除笔记',async()=>{if(!confirm('确定从'+names51[kind]+'中移除？'))return;await api('write51',{kind,url:item.url,remove:true});if(kind==='journal'){review52?.delete(item.url);update52()}line.remove();body.filter58?.()}))
  }
  body.append(line)
  }
+ if(cards.length)journal58(body,cards,restore);
  if(restore)requestAnimationFrame(()=>{
  if(!d.open)return;
  const link=[...body.querySelectorAll('section a')].find(a=>a.hash===restore.url);
@@ -8627,7 +8679,7 @@ const visitor27=(()=>{
  const seq=++version;current=name;reset();info.textContent='正在读取学习进度…';
  try{
  const r=await learnerAPI(name?'detail35':'progress35',{token:who.token,name});
- if(name&&!mapRows){const res=await fetch('study-map.json?v=phy-cut5');if(!res.ok)throw Error('目录加载失败');const raw=await res.json();mapRows=raw.concat([["数学", "线性代数", "#math/linear-algebra/read", "线性代数", "线性代数概览", false, "线性代数", "概览", "数学|#math/linear-algebra/read", "数学|#math/linear-algebra/read|1"], ["数学", "常微分方程", "#math/ode/read", "常微分方程", "常微分方程概览", false, "常微分方程", "概览", "数学|#math/ode/read", "数学|#math/ode/read|1"], ["数学", "偏微分方程", "#math/pde/read", "偏微分方程", "偏微分方程概览", false, "偏微分方程", "概览", "数学|#math/pde/read", "数学|#math/pde/read|1"], ["数学", "复变函数", "#math/complex-analysis/read", "复变函数", "复变函数概览", false, "复变函数", "概览", "数学|#math/complex-analysis/read", "数学|#math/complex-analysis/read|1"], ["数学", "群论", "#math/group-theory/read", "群论", "群论概览", false, "群论", "概览", "数学|#math/group-theory/read", "数学|#math/group-theory/read|1"], ["数学", "微分几何", "#notes/basis", "微分几何", "为什么偏导数可以作为基矢量？", false, "微分几何", "概览", "数学|#notes/basis", "数学|#notes/basis|1"], ["数学", "概率论", "#math/probability/read", "概率论", "概率论概览", false, "概率论", "概览", "数学|#math/probability/read", "数学|#math/probability/read|1"]].filter(x=>!raw.some(r=>r[2]===x[2])))}
+ if(name&&!mapRows){const res=await mapResponse58();if(!res.ok)throw Error('目录加载失败');const raw=await res.json();mapRows=raw.concat([["数学", "线性代数", "#math/linear-algebra/read", "线性代数", "线性代数概览", false, "线性代数", "概览", "数学|#math/linear-algebra/read", "数学|#math/linear-algebra/read|1"], ["数学", "常微分方程", "#math/ode/read", "常微分方程", "常微分方程概览", false, "常微分方程", "概览", "数学|#math/ode/read", "数学|#math/ode/read|1"], ["数学", "偏微分方程", "#math/pde/read", "偏微分方程", "偏微分方程概览", false, "偏微分方程", "概览", "数学|#math/pde/read", "数学|#math/pde/read|1"], ["数学", "复变函数", "#math/complex-analysis/read", "复变函数", "复变函数概览", false, "复变函数", "概览", "数学|#math/complex-analysis/read", "数学|#math/complex-analysis/read|1"], ["数学", "群论", "#math/group-theory/read", "群论", "群论概览", false, "群论", "概览", "数学|#math/group-theory/read", "数学|#math/group-theory/read|1"], ["数学", "微分几何", "#notes/basis", "微分几何", "为什么偏导数可以作为基矢量？", false, "微分几何", "概览", "数学|#notes/basis", "数学|#notes/basis|1"], ["数学", "概率论", "#math/probability/read", "概率论", "概率论概览", false, "概率论", "概览", "数学|#math/probability/read", "数学|#math/probability/read|1"]].filter(x=>!raw.some(r=>r[2]===x[2])))}
  if(seq!==version||!d.open||account!==who)return;
  if(name){marks=r.marks;rows=mapRows.filter(x=>(r.courses||[]).includes(courseKey(x[2])));path=[];detail();if(!rows.length)info.textContent='该用户尚未选课'}else{users=r.users;overview()}
  }catch(e){if(seq===version){info.textContent=e.message;nav.append(button('返回用户列表',()=>load35('')))}}
@@ -8638,7 +8690,7 @@ const visitor27=(()=>{
  const task=++serial;
  if(!mapRows){
  status.textContent='正在载入知识目录…';
- if(!loadingMap)loadingMap=fetch('study-map.json?v=phy-cut5').then(r=>{if(!r.ok)throw Error();return r.json()});
+ loadingMap=mapResponse58().then(r=>r.json());
  loadingMap.then(rows=>{mapRows=rows.concat([["数学", "线性代数", "#math/linear-algebra/read", "线性代数", "线性代数概览", false, "线性代数", "概览", "数学|#math/linear-algebra/read", "数学|#math/linear-algebra/read|1"], ["数学", "常微分方程", "#math/ode/read", "常微分方程", "常微分方程概览", false, "常微分方程", "概览", "数学|#math/ode/read", "数学|#math/ode/read|1"], ["数学", "偏微分方程", "#math/pde/read", "偏微分方程", "偏微分方程概览", false, "偏微分方程", "概览", "数学|#math/pde/read", "数学|#math/pde/read|1"], ["数学", "复变函数", "#math/complex-analysis/read", "复变函数", "复变函数概览", false, "复变函数", "概览", "数学|#math/complex-analysis/read", "数学|#math/complex-analysis/read|1"], ["数学", "群论", "#math/group-theory/read", "群论", "群论概览", false, "群论", "概览", "数学|#math/group-theory/read", "数学|#math/group-theory/read|1"], ["数学", "微分几何", "#notes/basis", "微分几何", "为什么偏导数可以作为基矢量？", false, "微分几何", "概览", "数学|#notes/basis", "数学|#notes/basis|1"], ["数学", "概率论", "#math/probability/read", "概率论", "概率论概览", false, "概率论", "概览", "数学|#math/probability/read", "数学|#math/probability/read|1"]].filter(x=>!rows.some(r=>r[2]===x[2])));if(task===serial&&tab===5)mapView()}).catch(()=>{loadingMap=null;if(task===serial){status.textContent='目录加载失败';list.replaceChildren(button('重试',mapView))}});return
  }
  bar.replaceChildren();list.replaceChildren();status.replaceChildren();
@@ -8695,7 +8747,7 @@ const visitor27=(()=>{
 
  function save(){if(account){changed();return}snapshot();try{localStorage.setItem(key,JSON.stringify(data))}catch{memory=true}}
  function entry(){
- const u=location.hash==='#general/optics/read'?'#general/optics':location.hash;
+ const u=main.querySelector('.title33 .grade31')?.dataset.point||(location.hash==='#general/optics/read'?'#general/optics':location.hash);
  const text=document.title.split(' · ').slice(0,-2);
  const active=main.querySelector('.d-single .hs-point[aria-current] span:last-child,.gp-link[aria-current] span:last-child');
  if(active?.textContent.trim()&&active.textContent.trim().length<100&&text[0]!==active.textContent.trim())text.unshift(active.textContent.trim());
@@ -8715,7 +8767,7 @@ const visitor27=(()=>{
  x.id=['search27','library27'][i];x.title=i?t('个人中心 · 登录与知识漏洞地图','My library'):t('全站搜索 (⌘/Ctrl K)','Search (⌘/Ctrl K)');x.setAttribute('aria-label',x.title);box.append(x)
  }
  head.querySelector('#language')?.before(box);identity40();refresh();
- if(hash!==u||main.querySelector('.hs-desk,.gp-side')){hash=u;clearTimeout(timer);if(track)timer=setTimeout(()=>{if(location.hash===u&&!main.querySelector('[role=status]:only-child'))add('recent',entry())},900)}
+ if(hash!==u||main.querySelector('.hs-desk,.gp-side')){hash=u;clearTimeout(timer);if(track)timer=setTimeout(()=>{if(location.hash===u&&(main.querySelector('.title33 .grade31')||/^#(lab|games)\//.test(u)))add('recent',entry())},700)}
  }
  function chapters(){
  const rows=[...main.querySelectorAll('.chapter-row')];if(rows.length<2||main.querySelector('.jump27'))return;
@@ -8730,15 +8782,17 @@ const visitor27=(()=>{
  })},{passive:true});
  function normalize(s){return s.normalize('NFKC').toLowerCase().replace(/[-–—·\s，、。]/g,'')}
  function load(){
- if(!loading)loading=fetch('topics-27.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>index=rows.map(([u,title,path,kind])=>{if(u==='#teaching/downloads')path='中学物理 中学化学 课程目录 PDF 横版 竖版';return [u,title,path,kind,normalize(title),normalize(path+' '+title+' '+kind)]}));
+ if(!loading)loading=fetch('topics-27.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>index=rows.filter(x=>x[3]!=='课间').concat(campusGame('',true)).map(([u,title,path,kind])=>{
+ if(kind==='例题'||kind==='知识点')title=readingEditor.name(u,title);if(u==='#teaching/downloads')path='中学物理 中学化学 课程目录 PDF 横版 竖版';return [u,title,path,kind,normalize(title),normalize(path+' '+title+' '+kind)]}));
  loading.then(()=>{if(tab===0&&dialog.open)open(0)}).catch(()=>{loading=null;if(tab===0){status.textContent='索引加载失败，请重试';list.replaceChildren(button('重试',()=>{list.replaceChildren();load()}))}})
  }
  function results(){
  if(tab!==0)return;
  list.replaceChildren();list.scrollTop=0;
  if(!index){status.textContent='正在加载搜索索引…';return}
- const parts=query.trim().replace(/\bqft\b/ig,'量子场论').replace(/\bgr\b/ig,'广义相对论').split(/\s+/).map(normalize).filter(Boolean),term=parts.join('');
- if(!term&&!chapter36){status.textContent='输入关键词开始搜索，可用空格组合多个关键词。';return}
+ const aliases58={'高中物理':'中学物理','高中化学':'中学化学','普物':'普通物理','四大':'四大力学','校园格斗':'放学擂台','格斗':'放学擂台','台球':'中式八球','牛二':'牛顿第二定律','牛一':'牛顿第一定律','牛三':'牛顿第三定律','qm':'量子力学','qed':'量子电动力学','sr':'狭义相对论','v-t':'v–t'};
+ const parts=query.trim().split(/\s+/).map(w=>Object.hasOwn(aliases58,w.toLowerCase())?aliases58[w.toLowerCase()]:w).join(' ').replace(/\bqft\b/ig,'量子场论').replace(/\bgr\b/ig,'广义相对论').split(/\s+/).map(normalize).filter(Boolean),term=parts.join('');
+ if(!term&&!chapter36&&area34!=='#games'&&area34!=='#lab'){status.textContent='输入关键词开始搜索，可用空格组合多个关键词。';return}
  const hits=[];
  for(const r of index){
  if(chapter36&&by36.get(r[0])!==chapter36)continue;
@@ -8748,7 +8802,16 @@ const visitor27=(()=>{
  if(parts.every(p=>r[5].includes(p)))hits.push([r,term?(r[4]===term?0:r[4].startsWith(term)?1:r[4].includes(term)?2:parts.every(p=>r[4].includes(p))?3:4):0])
  }
  hits.sort((a,b)=>a[1]-b[1]);status.textContent=hits.length?'找到 '+hits.length+' 条结果':'什么都没有找到，可能发生了量子隧穿 (´･ω･`)';
- show(hits.map(x=>x[0]))
+ const found=hits.map(x=>x[0]);
+ if(found.length>1){
+ const kinds=[...new Set(found.map(x=>x[3]))];
+ if(kinds.length>1){
+ const type=element('select');type.className='kind58';type.ariaLabel='结果类型';
+ type.add(new Option('全部类型 · '+found.length,''));
+ for(const k of kinds)type.add(new Option(k+' · '+found.filter(x=>x[3]===k).length,k));
+ type.onchange=()=>{list.replaceChildren();list.scrollTop=0;show(found.filter(x=>!type.value||x[3]===type.value))};status.append(type)
+ }}
+ show(found)
  }
  function picker(row){
  const select=element('select');select.setAttribute('aria-label','学习标记 · '+row[1]);select.add(new Option('未学习',''));
@@ -8762,7 +8825,7 @@ const visitor27=(()=>{
  function more(){
  list.querySelector('.fmore')?.remove();
  for(const row of rows.slice(n,n+35)){
- const [u,title,path,k]=row,line=element('div'),a=element('a',title);line.className='frow';a.href=u;
+ const [u,title,path,k]=row,line=element('div'),a=element('a',title);line.className='frow';a.href=k==='章节'?chapterURL56(u):k==='栏目'?u:link58(u);
  const desc=tab?new Date(k).toLocaleDateString()+' · '+path:path?k+' · '+path:k;
  a.append(element('small',desc));line.append(a);
  if(tab===2)line.append(button('移除',()=>{data.recent=data.recent.filter(v=>v[0]!==u);save();refresh();open(2)}));
@@ -8773,6 +8836,7 @@ const visitor27=(()=>{
  more()
  }
  function paintGrade(){
+ home58();directory58();document.querySelectorAll('.body51').forEach(box=>box.filter58?.());
  for(const box of document.querySelectorAll('main .grade31,.journal30 article .grade31')){
  const value=displayGrade(data.marks.find(r=>r[0]===box.dataset.point)?.[4])||levels[0];
  for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(value===b.dataset.grade));
@@ -8785,7 +8849,7 @@ const visitor27=(()=>{
  if(!title||!id)return;
  let line=title.closest('.title33');
  if(!line){line=element('div');line.className='title33';title.before(line);line.append(title)}
- if(inlineReview30)return;line.querySelector('.grade31')?.remove();
+ queueMicrotask(()=>reading58(title,id));if(inlineReview30)return;line.querySelector('.grade31')?.remove();
  const box=element('div');box.className='grade31';box.dataset.point=id;box.setAttribute('role','group');box.setAttribute('aria-label','掌握程度');
  const state=element('small'),select=element('select');state.setAttribute('role','status');select.setAttribute('aria-label','掌握程度');
  function set(v){
@@ -8801,7 +8865,7 @@ const visitor27=(()=>{
  }
  async function celebrate45(id,who){
  try{
- if(!loadingMap)loadingMap=fetch('study-map.json?v=phy-cut5').then(r=>{if(!r.ok)throw Error();return r.json()});
+ loadingMap=mapResponse58().then(r=>r.json());
  const rows=mapRows||await loadingMap,unit=rows.find(x=>x[2]===id)?.[8];if(!unit||account!==who||dialog.open)return;
  const known=new Set(data.marks.filter(x=>x[4]===levels[1]).map(x=>x[0]));
  if(rows.every(x=>x[8]!==unit||known.has(x[2])))fun45.stars()
@@ -8838,7 +8902,7 @@ const visitor27=(()=>{
  select.disabled=select.length<2;select.value=chapter36;results();return
  }
  select.options[0].text='加载章节…';results();
- if(!loadingMap)loadingMap=fetch('study-map.json?v=phy-cut5').then(r=>{if(!r.ok)throw Error();return r.json()});
+ loadingMap=mapResponse58().then(r=>r.json());
  loadingMap.then(rows=>{
  const group=new Map(),start=prefix+'/';
  for(const r of rows)if(r[2].startsWith(start)){group.set(r[8],r[6]);by36.set(r[2],r[8])}
@@ -8869,8 +8933,8 @@ const visitor27=(()=>{
  bar.append(heading,area,topic,select,input);narrow();input.focus();input.select();
  if(!index)load()
  }else{
- const rows=data.recent;
- if(which===2&&rows.length){const resume=element('a','继续上次阅读 →');resume.href=rows[0][0];bar.append(resume)}
+ const rows=data.recent.filter(readable58);
+ if(which===2&&rows.length){const resume=element('a','继续上次阅读 →');resume.href=link58(rows[0][0]);bar.append(resume)}
  status.textContent=(account?syncText+' · ':memory?'浏览器存储不可用，仅本次有效。':'仅保存在当前浏览器。')+(rows.length?rows.length+' 条，最多保留 100 条。':'你的学习轨迹尚未开始。');
  if(which===2&&rows.length)bar.append(button('清空阅读记录',()=>{if(confirm('清空当前阅读记录？')){data.recent=[];save();open(2)}}));
  show(rows);tabs.querySelector('[aria-pressed=true]')?.focus()
@@ -8879,10 +8943,169 @@ const visitor27=(()=>{
  dialog.addEventListener('click',e=>{if(e.target.closest('a'))dialog.close();else if(e.target===dialog&&(e.clientX<dialog.offsetLeft||e.clientX>dialog.offsetLeft+dialog.offsetWidth||e.clientY<dialog.getBoundingClientRect().top||e.clientY>dialog.getBoundingClientRect().bottom))dialog.close()});
  window.addEventListener('storage',e=>{if(e.key===key&&!account){read();snapshot();refresh();if(dialog.open)open(tab)}});
  document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!e.altKey&&!document.querySelector('dialog[open]:not(.find27)')){e.preventDefault();open(0)}});
- function welcome37(){
- if(!account&&window===window.top&&!document.querySelector('dialog[open]'))open(4)
+ const link58=u=>u==='#general/optics'?'#general/optics/read':u;
+ const readable58=([u])=>/^#(?:lab|games)\//.test(u)||u==='#notes/basis'||u==='#general/optics'||(/^#(?:teaching|chemistry|general|math|research|core|frontier)\/[^/]+\/.+/.test(u)&&!Object.hasOwn(chapterData56,u+'/read'));
+ const state58=()=>new Map(data.marks.map(x=>[x[0],displayGrade(x[4])]));
+ const course58=u=>{
+ const key=courseKey(u);
+ for(const [group,items] of Object.entries(courses51))if(items[key])return group+' · '+items[key];
+ return '其他'
+ };
+ function home58(){
+ const hero=main.querySelector('.hero');if(!hero)return;
+ const last=data.recent.find(x=>readable58(x)&&!/^#(lab|games)\//.test(x[0])&&(!selection51.length||picked51(x[0])));
+ let box=main.querySelector('.resume58');
+ if(!account){box?.remove();return}
+ if(!box){box=element('section');box.className='resume58 wrap';hero.after(box)}
+ const marked=data.marks.filter(x=>picked51(x[0])),ok=marked.filter(x=>x[4]==='已掌握').length;
+ const link=element('a',last?'继续学习 · '+last[1]+' →':'浏览课程 →');link.href=last?link58(last[0]):'#school';
+ box.replaceChildren(link,button('已掌握 '+ok+'　尚存疑 '+(marked.length-ok),()=>open(5)))
  }
- if(!inlineReview30)init28();return {welcome37,mount,chapters,open,readingGrade,fillNick}
+ let scope58='',choice58='';
+ function directory58(){
+ const tree=document.querySelector('main .gp-tree,main .hs-scroll,main #outline56,main .d-single aside');
+ if(!tree)return;
+ const scope=courseKey(location.hash.replace('#outline/','#'));
+ if(scope58!==scope){scope58=scope;choice58=''}
+ let bar=tree.parentNode.querySelector(':scope > .filter58');
+ if(!bar){
+ bar=element('div');bar.className='filter58';
+ const pick=element('select');pick.setAttribute('aria-label','按掌握程度筛选');
+ pick.onchange=()=>{choice58=pick.value;directory58();tree.scrollTop=0;
+ if(choice58)for(const b of tree.querySelectorAll('.gp-folder:not(.hide58)>button[aria-expanded=false],.hs-unit:not(.hide58)>.hs-branch[aria-expanded=false]'))b.click()
+ };
+ bar.append(pick,element('small'));tree.before(bar)
+ }
+ const pick=bar.firstChild,marks=state58(),count=[0,0,0],entries=tree.querySelectorAll('a.gp-link,a.hs-point,#outline56 a');
+ for(const a of entries){
+ const key=a.hash==='#general/optics/read'?'#general/optics':a.hash;
+ const n=Math.max(0,levels.indexOf(marks.get(key)));
+ count[n]++;a.dataset.g58=n;a.classList.toggle('hide58',!!choice58&&levels[n]!==choice58);
+ if(!a.dataset.origin58)a.dataset.origin58=a.getAttribute('aria-label')||a.textContent;
+ a.setAttribute('aria-label',a.dataset.origin58+'，'+levels[n]);
+ }
+ const opts=['',...levels];opts.forEach((v,i)=>{
+ if(!pick.options[i])pick.add(new Option('',v));
+ pick.options[i].text=(v||'全部')+' · '+(i?count[i-1]:entries.length)
+ });pick.value=choice58;
+ let matches=0;
+ for(const a of entries)if(!a.hidden&&!a.classList.contains('hide58'))matches++;
+ bar.lastChild.textContent=choice58&&!matches?'暂无匹配':'已掌握 '+count[1]+'/'+entries.length;
+ for(const group of tree.querySelectorAll('.gp-folder,.gp-match,.hs-unit,.hs-kind,.m-chapter,.chem-parts,#outline56 details')){
+ const has=group.querySelector('a[data-g58]:not(.hide58):not([hidden])');
+ group.classList.toggle('hide58',!!choice58&&!has);
+ if(choice58&&has&&group.tagName==='DETAILS'&&!group.dataset.was58){group.dataset.was58=String(group.open);group.open=true}
+ if(!choice58&&group.dataset.was58){group.open=group.dataset.was58==='true'||!!group.querySelector('[aria-current]');delete group.dataset.was58}
+ }
+ }
+ const labs58=['平行四边形|力的合成|合力与分力','速度时间|速度图像|速度.时间|匀变速','微元法|位移图像|图像.*面积','牛顿第二定律|牛顿运动定律','斜抛','平抛','圆周运动|向心力','万有引力常量|卡文迪许','机械能守恒|动能定理','点电荷|电场强度','电场.*偏转|带电粒子.*电场','等势|电场线','库仑定律','磁通量','磁感线','奥斯特|电流的磁效应','地磁','碰撞|动量守恒','单摆.*能','弹簧振子|简谐运动','单摆','水波干涉','波的传播|机械波','波的反射|水波折射','绳波|横波','波的干涉','叠加原理|波的叠加','惠更斯','多普勒','测.*波长','全反射|光纤','测.*折射率','折射定律','三棱镜','薄膜干涉','偏振','光的衍射|单缝衍射','牛顿环','劈尖','双缝','光的折射|折射率','质谱仪','回旋加速器','洛伦兹力','带电粒子.*磁场|磁场.*圆周','安培力','电磁波','变压器','伽尔顿','理想气体|气体定律|气体状态','二项分布','布朗运动','速率分布|麦克斯韦分布','微元求和','电子云|原子轨道','散射实验|卢瑟福'].map(x=>new RegExp(x,'i'));
+ const labTitles58=["平行四边形定则", "v–t 图像", "v–t 图像的微元累积", "运动和力的关系", "斜抛运动", "平抛运动", "匀速圆周运动", "卡文迪许扭秤", "能量滑板竞技场", "电荷和电场", "带电粒子在电场中的偏转", "电场线与等势面", "库仑扭秤", "磁通量", "磁感线", "奥斯特实验", "地磁场", "碰撞实验室", "单摆机械能", "弹簧振子", "单摆测周期", "水波干涉", "波的产生与传播-运动学方法", "水波的反射和折射", "绳波", "波的干涉衍射", "波的叠加", "水波衍射——惠更斯原理", "多普勒效应", "双缝干涉测波长实验", "光纤全反射传导", "测量玻璃的折射率", "探究折射规律实验", "光的折射三棱镜", "薄膜干涉", "光的偏振", "光的衍射", "牛顿环", "劈尖干涉", "双缝干涉", "光的折射介质界面", "质谱仪", "回旋加速器", "洛伦兹力演示仪", "带电粒子在磁场中的圆周运动", "安培力的方向与大小", "电磁波的传播", "变压器", "伽尔顿板单球路径", "气体性质", "伽尔顿板落点统计", "布朗运动", "麦克斯韦速率分布", "麦克斯韦速率分布-微元求和", "电子云", "α 粒子散射实验"];
+ function reading58(title,id){
+ if(!title.isConnected)return;
+ const parent=title.closest('.title33').parentElement,body=parent.querySelector('.gp-body');
+ if(body&&title.querySelector('span')?.textContent.includes('例')&&!body.querySelector('.solve58')){
+ const parts=[...body.children],at=parts.findIndex((el,i)=>i>0&&/^(?:解答|解法|解|解析|答案|证明)(?:[：:\s　]|$)/.test(el.textContent.trim()));
+ if(at>0){
+ const d=element('details');d.className='solve58';d.append(element('summary','查看答案与解析'));d.ontoggle=()=>{d.firstChild.textContent=d.open?'收起答案与解析':'查看答案与解析'};body.append(d);d.append(...parts.slice(at));
+ if(history.state?.readingSpot||history.state?.localId||parts.slice(at).some(el=>el.id&&location.hash.endsWith('/'+el.id)||[...el.querySelectorAll('[id]')].some(n=>location.hash.endsWith('/'+n.id))))d.open=true
+ }}
+ if(inlineReview30)return;
+ const content=body||parent.querySelector('.m-body,.topic');if(!content)return;
+ let size=0;try{size=Number(localStorage.getItem('type58'))||0}catch{}
+ const row=element('div');row.className='read58';
+ const apply=()=>{parent.dataset.size58=size};
+ const keys=element('div');
+ for(const v of ['−','+']){const b=button('A'+v,()=>{size=Math.max(-1,Math.min(3,size+(v==='+'?1:-1)));apply();try{localStorage.setItem('type58',size)}catch{}});b.ariaLabel=v==='+'?'增大字号':'减小字号';keys.append(b)}
+ if(body||content.matches('.topic')){apply();row.append(keys)}
+ else if(content.matches('.m-body')){
+ const zoom=button('放大讲义',()=>{const on=content.classList.toggle('wide58');zoom.textContent=on?'恢复宽度':'放大讲义';zoom.setAttribute('aria-pressed',on)});row.append(zoom)
+ }
+ if(/^#(teaching|general|core|chemistry)\//.test(id)){
+ const label=title.textContent+' '+(parent.querySelector('.gp-path,.m-crumb')?.innerText||'');
+ let hits=0;
+ labs58.forEach((re,i)=>{if(hits>=2||!re.test(label))return;
+ const link=element('a','实验 · '+labTitles58[i]+' ↗');link.href='#lab/'+String(i).padStart(2,'0');row.append(link);hits++})
+ }
+ if(row.childElementCount){parent.querySelector('.read58')?.remove();content.before(row)}
+ }
+ function journal58(body,cards,restore){
+ const panel=element('div'),q=element('input'),course=element('select'),chapter=element('select'),grade=element('select'),order=element('select'),total=element('small');
+ panel.className='notes58';q.type='search';q.placeholder='搜索标题和笔记正文';q.ariaLabel=q.placeholder;
+ const fields=[course,chapter,grade,order],saved=restore?.filters||{};
+ function options(el,first,values){el.replaceChildren(new Option(first,''));el.ariaLabel=first;for(const v of new Set(values))if(v)el.add(new Option(v,v))}
+ options(course,'全部课程',cards.map(c=>course58(c.item.url)));options(grade,'全部状态',levels);options(order,'最近添加',['最早添加','按课程排序']);
+ panel.append(q,...fields,total);body.prepend(panel);
+ let byURL=new Map();
+ function chapters(){
+ const old=chapter.value||saved.chapter;
+ options(chapter,'全部章节',cards.filter(c=>!course.value||course58(c.item.url)===course.value).map(c=>byURL.get(c.item.url)?.[6]));
+ chapter.disabled=chapter.length===1;if(old&&[...chapter.options].some(o=>o.value===old))chapter.value=old
+ }
+ function apply(sort=false){
+ const marks=state58();let n=0;
+ for(const c of cards){
+ if(!c.line.isConnected)continue;
+ const {url,title,body:text}=c.item,r=byURL.get(url),v=marks.get(url)||levels[0];
+ c.line.hidden=!!((course.value&&course58(url)!==course.value)||(grade.value&&grade.value!==v)||(chapter.value&&r?.[6]!==chapter.value)||!normalize(title+' '+text+' '+(r?.[6]||'')).includes(normalize(q.value)));
+ if(!c.line.hidden)n++;
+ }
+ total.textContent=n?'共 '+n+' 条笔记':'没有符合条件的笔记';
+ body.filters58={q:q.value,course:course.value,chapter:chapter.value,grade:grade.value,order:order.value};
+ if(sort){
+ const time=c=>Date.parse(c.item.created||c.item.created_at||c.item.updated||c.item.updated_at||'')||-cards.indexOf(c);
+ const arranged=cards.filter(c=>c.line.isConnected).sort((a,b)=>order.selectedIndex===2?course58(a.item.url).localeCompare(course58(b.item.url),'zh'):(time(b)-time(a))*(order.selectedIndex===1?-1:1));
+ for(const c of arranged){if(body.moveBefore)body.moveBefore(c.line,null);else{if(c.line.querySelector('iframe'))c.line.querySelector('.toggle30')?.click();body.append(c.line)}}
+ }}
+ q.value=saved.q||'';course.value=saved.course||'';grade.value=saved.grade||'';order.value=saved.order||'';
+ body.filter58=()=>apply();q.oninput=body.filter58;for(const el of fields)el.onchange=()=>{if(el===course)chapters();apply(el===order)};
+ chapters();apply(!!saved.order);
+ mapResponse58().then(r=>r.json()).then(rows=>{if(!body.isConnected)return;byURL=new Map(rows.map(r=>[r[2],r]));chapters();apply()}).catch(()=>{chapter.options[0].text='章节暂不可用'})
+ }
+ function stats58(){
+ if(role32!=='owner')return;
+ sheet51('教学统计',async({body,api,d,msg})=>{
+ const {users}=await api('progress35');
+ const sum=i=>users.reduce((n,u)=>n+Number(u[i]||0),0),marked=sum(2),ok=sum(3);
+ const box=element('div');box.className='stats58';
+ for(const [label,v] of [['账号',users.length],['有标记的账号',users.filter(x=>+x[2]>0).length],['已掌握人次',ok],['尚存疑人次',marked-ok]]){const tile=element('div');tile.append(element('strong',v),element('small',label));box.append(tile)}
+ body.append(box,element('small','范围为已同步的学习标记，每人每条计一次。'));
+ const pending=element('p');body.append(pending);
+ api('inbox51').then(r=>{pending.textContent='待处理反馈 '+r.items.filter(x=>!x.done).length+' 条'}).catch(()=>pending.textContent='反馈统计暂不可用');
+ const out=element('div');
+ const launch=button('统计课程与存疑排行',async()=>{
+ launch.disabled=true;out.replaceChildren();
+ try{
+ const rows=await (await mapResponse58()).json(),lookup=new Map(rows.map(r=>[r[2],r])),freq=new Map(),courses=new Map();
+ let i=0,failed=0;
+ async function worker(){
+ while(i<users.length&&d.open&&role32==='owner'){
+ const name=users[i++][0];
+ try{
+ const result=await api('detail35',{name});
+ for(const key of new Set(result.courses||[]))courses.set(key,1+(courses.get(key)||0));
+ for(const [u,v] of Object.entries(result.marks||{}))if(displayGrade(v)==='尚存疑'&&lookup.has(u))freq.set(u,1+(freq.get(u)||0));
+ }catch{failed++}
+ msg.textContent='正在统计 '+i+' / '+users.length
+ }}
+ await Promise.all([worker(),worker()]);if(!d.open)return;
+ msg.textContent=failed?'未能读取 '+failed+' 个账号，以下为部分统计':'已完成 · '+users.length+' 个账号';
+ for(const [label,source] of [['选课人数',courses],['尚存疑人数 · 前十项',freq]]){
+ out.append(element('h3',label));
+ if(!source.size)out.append(element('p','暂无记录'));
+ for(const [k,n] of [...source].sort((a,b)=>b[1]-a[1]).slice(0,source===freq?10:source.size)){
+ const row=lookup.get(k),line=element('p',course58(k)+(row?' · '+row[6]+' · '+row[4]:'')+'　'+n+' 人');out.append(line)
+ }}
+ }catch(e){msg.textContent=e.message}finally{launch.disabled=false}
+ });
+ body.append(launch,out)
+ })
+ }
+ function welcome37(){
+ if(account||window!==window.top||document.querySelector('dialog[open]')||!['','#','#home'].includes(location.hash))return;
+ try{if(Number(localStorage.getItem('guest58'))>Date.now())return}catch{}
+ dialog.addEventListener('close',()=>{if(!account)try{localStorage.setItem('guest58',Date.now()+604800000)}catch{}},{once:true});open(4)
+ }
+ if(!inlineReview30)init28();return {welcome37,mount,chapters,open,readingGrade,fillNick,directory58}
 })();
 
 render('init');
