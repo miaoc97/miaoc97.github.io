@@ -9153,7 +9153,7 @@ const visitor27=(()=>{
  }
  const info=element('div');info.className='forecast62';
  if(dest){
- const link=element('a',(boundary?'进入下一节 · ':'下一条 · ')+title+' →');link.href=dest;info.append(link);
+ info.append(element('small',(boundary?t('下一节 · ','Next section · '):t('下一条 · ','Next · '))+title));
  after?.hash===dest&&after.warm62?.()
  }else info.append(element('span',choice58?'已到筛选结果末尾':'本部分已读到最后一条'));
  if(!dest||boundary){const a=element('a','返回章节目录');a.href=back;info.append(a)}
