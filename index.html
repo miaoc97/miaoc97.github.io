@@ -3357,6 +3357,12 @@ function outline56(){
  queueMicrotask(load);
  return '<article class="wrap subpage outline56"><a class="subject-parent" href="'+dEscape(parent)+'">← '+t('全部章节','Chapters')+'</a><div id="outline56">正在加载目录…</div></article>'
 }
+function chapterPlate(box,id){
+ if(drawings[id]){
+ const [line,accent,label]=drawings[id];
+ box.innerHTML='<svg viewBox="0 0 148 100" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path stroke="#207274" d="'+line+'"/><path stroke="#cf6437" d="'+accent+'"/>'+(label?'<text x="74" y="55" fill="#165c60" font-family="Georgia,serif" font-size="15" text-anchor="middle" style="white-space:pre">'+label+'</text>':'')+'</svg>';
+ }
+}
 function chapterRows(){
  const chapters=chapterData56;
  for(const card of main.querySelectorAll('a.subject-entry')){
@@ -3365,10 +3371,7 @@ function chapterRows(){
  card.parentElement.classList.add('chapter-list');row.className='chapter-row';links.className='chapter-links';
  card.href=chapterURL56(id);card.before(row);row.append(card,links);
  const box=card.querySelector('.artbox');
- if(drawings[id]){
- const [line,accent,label]=drawings[id];
- box.innerHTML='<svg viewBox="0 0 148 100" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path stroke="#207274" d="'+line+'"/><path stroke="#cf6437" d="'+accent+'"/>'+(label?'<text x="74" y="55" fill="#165c60" font-family="Georgia,serif" font-size="15" text-anchor="middle" style="white-space:pre">'+label+'</text>':'')+'</svg>';
- }
+ chapterPlate(box,id);
  const num=card.querySelector('.q-no')?.textContent.match(/\d+|[A-Z]$/)?.[0];
  items.forEach(([href,title,code],i)=>{
  const link=document.createElement('a'),b=document.createElement('b'),span=document.createElement('span');
@@ -6331,10 +6334,41 @@ const schoolCourse=(()=>{
    return {num,title:heading.textContent.trim(),links:[...c.querySelectorAll('[data-match]')]};
   };
   if(!location.hash.split('/')[2]){
-   root.innerHTML=dHome('school',labels[subject],chapterNodes.map((ch,i)=>{
+   root.innerHTML=dHome('school',labels[subject],'');
+   const list=root.querySelector('.subject-index');
+   list.classList.add('chapter-list');
+   const tpl=document.createElement('template');
+   chapterNodes.forEach((ch,i)=>{
     const {num,title,links}=info(ch);
-    return dCard(links[0].hash+'/directory',title,num,links.length+' 节',dArt(title,scope+'/'+subject,i))
-   }).join(''));return null
+    if(!links.length)return;
+    const section=document.createElement('section'),nav=document.createElement('div');
+    section.className='chapter-row';nav.className='chapter-links';
+    let count=0;
+    links.forEach((a,j)=>{
+     const lesson=pages[a.hash.split('/').pop()];
+     tpl.innerHTML=lesson.html;
+     const entries=tpl.content.querySelectorAll('#m-concepts .m-entry,#m-examples .m-entry');
+     let first='';
+     for(const item of entries){
+      const sheet=item.querySelector('[data-part]');
+      if(!sheet)continue;
+      const parts=sheet.dataset.pieces?JSON.parse(sheet.dataset.pieces):null;
+      count+=parts?.length||1;
+      if(!first)first=parts?.[0]?.[2]||sheet.dataset.part;
+     }
+     const link=document.createElement('a'),number=document.createElement('b'),label=document.createElement('span');
+     link.href=a.hash+(first?'/'+first:'/all');
+     number.textContent=scope!=='schoolmath'?Number(num)+'.'+(j+1):a.querySelector('.m-n')?.textContent.trim()||Number(num)+'.'+(j+1);
+     label.textContent=a.querySelector('span:not(.m-n):not(.m-arrow)')?.textContent.trim()||lesson.title||title;
+     link.append(number,label);nav.append(link);
+    });
+    section.innerHTML=dCard(links[0].hash+'/directory',title,num,t(links.length+' 节 · '+count+' 条',links.length+' sections · '+count+' items'),dArt(title,scope+'/'+subject,i));
+    const prefix=links[0].hash+'/';
+    const artKey=drawings[nav.firstChild.hash]?nav.firstChild.hash:Object.keys(drawings).find(k=>k.startsWith(prefix));
+    if(artKey)chapterPlate(section.querySelector('.artbox'),artKey);
+    section.append(nav);list.append(section);
+   });
+   return null
   }
   const chapter=info(current),heading=chapter.title;
   chapterNodes.forEach(ch=>{if(ch!==current)ch.remove()});
