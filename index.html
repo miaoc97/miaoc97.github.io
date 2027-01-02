@@ -2305,7 +2305,7 @@ main .title33 .grade31{display:flex;align-items:center;gap:5px;flex:none;margin:
 main .grade31 button{--shade:#197355;display:inline-flex;align-items:center;justify-content:center;color:var(--body);border:1px solid var(--rule);background:transparent;border-radius:8px;padding:5px 8px;gap:5px;min-height:34px;font:inherit;cursor:pointer;white-space:nowrap}
 main .grade31 button[data-grade="未学习"],main .grade31[data-level="0"]{--shade:#687e80}
 main .grade31[data-level="1"]{--shade:#197355}
-main .grade31 button[data-grade="尚存疑"],main .grade31[data-level="2"]{--shade:#976100}
+main .grade31 button[data-grade="存疑"],main .grade31[data-level="2"]{--shade:#976100}
 main .grade31 button:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--shade)}
 main .grade31 button:hover{border-color:var(--shade)}
 main .grade31 button[aria-pressed=true]{color:white;background:var(--shade);border-color:var(--shade)}
@@ -5437,7 +5437,7 @@ function homeWishesHTML(){
  const form=block.querySelector('.wp-form');
  form.querySelector('textarea').rows=2;
  form.querySelector('input[name=nickname]').placeholder=t('选填，留空即匿名，不能冒充苗老师','Optional. Do not impersonate Mr. Miao.');
- form.querySelector('.wp-send p').textContent=t('免登录，留言和回复直接公开。请勿填写隐私信息。','Posts and replies are public. Omit personal details.');
+ form.querySelector('.wp-send p').textContent=t('免登录，留言和回复审核通过后公开。请勿填写隐私信息。','Posts and replies appear after approval. Omit personal details.');
  const take=s=>block.querySelector(s).outerHTML;
  return `<div class="wp hp-well">
    <div class="hp-well-head"><h3 id="hp-featured">${t('最新留言','Latest messages')}</h3>${take('.wp-refresh')}</div>
@@ -6082,7 +6082,7 @@ function poolHTML(english=false){
    <div class="wp-caption"><label for="wp-note">${l('留言','Message')}</label><span class="wp-counter">0 / 500</span></div>
    <textarea id="wp-note" rows="4" maxlength="500" required name="message" placeholder="${l('悄悄告诉苗老师你的愿望吧～','Write your wish…')}"></textarea>
    <input type="text" name="website" tabindex="-1" autocomplete="off" hidden>
-   <div class="wp-send"><p>${l('无需登录，昵称可留空。留言和回复将直接公开，请勿填写联系方式等隐私信息。','No sign-in needed. Leave your name blank to post anonymously. Messages and replies are public. Do not share personal details.')}</p>
+   <div class="wp-send"><p>${l('无需登录，昵称可留空。留言和回复审核通过后公开，请勿填写联系方式等隐私信息。','No sign-in needed. Leave your name blank to post anonymously. Messages and replies appear after approval. Do not share personal details.')}</p>
     <button type="submit" disabled>${l('投入许愿池','Make a wish')}</button>
    </div>
    <div role="status" aria-live="polite" class="wp-result"></div>
@@ -6091,7 +6091,7 @@ function poolHTML(english=false){
   <div class="wp-entries"></div>
   <div class="wp-status" role="status">${l('正在读取留言…','Loading messages…')}</div>
   <button type="button" class="wp-more" hidden>${l('更多留言','Show more')}</button>
-  <div class="wp-foot"><a href="./wishes-admin.html?v=account32" rel="noopener noreferrer" target="_blank">${l('留言管理','Moderation')}</a></div>
+  <div class="wp-foot"><a href="./wishes-admin.html?v=review43" rel="noopener noreferrer" target="_blank">${l('留言管理','Moderation')}</a></div>
  </section>`;
 }
 function mountPool(root,english=false,topic=null){
@@ -6247,19 +6247,9 @@ function mountPool(root,english=false,topic=null){
    const data=await rpc('wish_submit',{p_nickname:nickname,p_message:content,p_website:website,p_parent:thread});
    if(data.received!==true||!(topic?/^[0-9]+$/.test(data.id):uid(data.id)))throw Error('unavailable');
    sending=false;
-   if(topic){msg.value='';address(null);feedback(L('已发表','Posted'));await show();return}
-   if(thread){
-    const article=list.querySelector('[data-note="'+thread+'"]');
-    if(article){
-     const block=replyNode({id:data.id,nickname,message:content,created:Date.now()},thread);
-     article.append(block);
-     if(container)container.scrollTop+=block.getBoundingClientRect().bottom-container.getBoundingClientRect().bottom+12
-    }
-    address(null);feedback(L('你的声音已经传达到啦！','Your reply is public.'));
-    if(!article)await show();
-   }else{
-    msg.value='';update();feedback(L('愿望已投入许愿池，正在排队实现中 ✧','Your message is public.'));await show();
-   }
+   msg.value='';address(null);
+   feedback(data.pending43?L('已提交，站主审核通过后公开。','Submitted for review.'):L('已发表','Posted'));
+   if(!data.pending43)await show();
   }catch(err){feedback(messageError(err.message),true)}
   finally{sending=false;lock()}
  };
@@ -9100,7 +9090,7 @@ const visitor27=(()=>{
  let version=0,next,criteria={},dirty=false;
  const drafts=new Map();
  const refresh=act('查询 / 刷新',()=>load()),more=act('加载更多',()=>load(true));
- more.hidden=true;toolbar.append(filter,search,label,refresh);body.append(toolbar,total,results,more);
+ more.hidden=true;const review=element('input'),reviewLabel=element('label');review.type='checkbox';reviewLabel.append(review,'待审核');review.onchange=()=>refresh.click();toolbar.append(filter,search,reviewLabel,label,refresh);body.append(toolbar,total,results,more);
  toolbar.onsubmit=e=>{e.preventDefault();refresh.click()};filter.onchange=pending.onchange=()=>refresh.click();
  async function call(op,args){
  if(!d.open||account!==who||role32!=='owner')throw Error('请重新验证站主身份');
@@ -9116,7 +9106,9 @@ const visitor27=(()=>{
  for(const row of [root,...root.replies]){
  const sub=row!==root,part=element('article'),header=element('header'),text=element('p',row.message);
  if(sub)part.className='reply41';
- const reply=button('回复',()=>{
+ const reply=row.pending43?act('通过并公开',async()=>{
+ await call('approve',{topic:root.topic,id:row.id});dirty=true;msg.textContent='已审核通过并公开';await load()
+ }):button('回复',()=>{
  if(part.querySelector('textarea'))return;
  const box=element('aside'),input=element('textarea');
  input.rows=3;input.maxLength=500;input.placeholder='以站主身份公开回复 '+author(row);
@@ -9135,14 +9127,14 @@ const visitor27=(()=>{
  if(!confirm(sub?'确定删除这条回复？':'确定删除这条主评论及其全部回复？当前有 '+root.replies.length+' 条回复。'))return;
  await call('remove',{topic:root.topic,id:row.id});dirty=true;drafts.delete(row.id);msg.textContent='已删除';await load()
  });
- del.className='delete41';header.append(element('b',author(row)),element('time',new Date(row.created).toLocaleString('zh-CN')),reply,del);
+ del.className='delete41';header.append(element('b',(row.pending43?'待审核 · ':'')+author(row)),element('time',new Date(row.created).toLocaleString('zh-CN')),reply,del);
  part.append(header,text);card.append(part);
  }
  return card
  }
  async function load(append=false){
  const request=++version;
- if(!append)criteria={filter:filter.value,pending:pending.checked,query:search.value.trim()};
+ if(!append)criteria={review:review.checked,filter:filter.value,pending:pending.checked,query:search.value.trim()};
  const data=await call('manage',{topic:'all',...criteria,before:append?next:undefined});
  if(request!==version||account!==who||!d.open)return;
  if(!append){
@@ -9160,7 +9152,7 @@ const visitor27=(()=>{
  function ownerPanel(box){
  if(role32==='owner'){
  const tag=element('small',ownerNote||'站主 · 阅读时可直接编辑正文');
- box.append(tag,button('教学统计',stats58),button('学习进度',progress35),button('评论管理',comments41),button('反馈管理',()=>list51('inbox')),button('用户管理',()=>manage28(()=>account?.token,account.name)),button('留言管理',()=>location.assign('./wishes-admin.html?v=account32')));
+ box.append(tag,button('教学统计',stats58),button('学习进度',progress35),button('评论管理',comments41),button('反馈管理',()=>list51('inbox')),button('用户管理',()=>manage28(()=>account?.token,account.name)),button('留言管理',()=>location.assign('./wishes-admin.html?v=review43')));
  return
  }
  if(role32==='retry'){box.append(button('重新验证账号权限',()=>checkRole()));return}
@@ -9566,12 +9558,12 @@ const visitor27=(()=>{
  }
  return (heading,key)=>{
  const [done,total]=totals.get(key);heading.classList.add('heading49');
- const badge=element('span','已掌握 '+done+'/'+total);badge.className='progress49';heading.append(badge)
+ const badge=element('span','掌握 '+done+'/'+total);badge.className='progress49';heading.append(badge)
  }
  }
- let mapPage='';const levels=['未学习','已掌握','尚存疑'];
+ let mapPage='';const levels=['未学习','掌握','存疑'];
  // Preserve the server's accepted wire format and all prior records.
- const displayGrade=v=>['不熟练','未掌握','有疑问'].includes(v)?levels[2]:v;
+ const displayGrade=v=>v==='已掌握'?levels[1]:['尚存疑','不熟练','未掌握','有疑问'].includes(v)?levels[2]:v;
  function progress35(){
  const who=account,d=element('dialog');d.className='find27 progress35';d.setAttribute('aria-label','学习进度');
  d.innerHTML='<div class="ftabs"><strong>学习进度</strong></div><div class="fhead"></div><div id="fstatus" role="status"></div><div id="flist"></div>';
@@ -9590,7 +9582,7 @@ const visitor27=(()=>{
  info.textContent=hits.length+' 人 · 按本人同步的标记统计';
  for(const [name,nick,num,ok] of hits){
  const b=button('',()=>{path=[];filter35='';load35(name)});b.className='person35';
- b.append(element('strong',nick?nick+'（'+name+'）':name),element('span','已标记 '+num+' · 已掌握 '+ok+' ›'));body.append(b)
+ b.append(element('strong',nick?nick+'（'+name+'）':name),element('span','已标记 '+num+' · 掌握 '+ok+' ›'));body.append(b)
  }}
  input.oninput=()=>{q=input.value;draw()};draw()
  }
@@ -9607,7 +9599,7 @@ const visitor27=(()=>{
  }
  const grade=r=>displayGrade(marks[r[2]])||levels[0],count=(a,l)=>a.filter(r=>grade(r)===l).length;
  const ok=count(subset,levels[1]),total=subset.length;
- info.append(element('strong','已掌握 '+ok+' / '+total+' · '+(total?Math.round(ok*100/total):0)+'%'));
+ info.append(element('strong','掌握 '+ok+' / '+total+' · '+(total?Math.round(ok*100/total):0)+'%'));
  const legend=element('div');legend.className='legend28';
  ['',...levels].forEach((l,i)=>{const b=button((l||'全部')+' '+(l?count(subset,l):total),()=>{filter35=l;detail()});b.dataset.level=i-1;b.setAttribute('aria-pressed',l===filter35);legend.append(b)});info.append(legend);
  if(path.length<2){
@@ -9617,7 +9609,7 @@ const visitor27=(()=>{
  const n=count(a,filter35||levels[1]);if(filter35&&!n)continue;
  const b=button('',()=>{path.push(v);detail()});b.className='person35';
  const meter=element('progress');meter.max=a.length;meter.value=n;
- b.append(element('strong',a[0][col===8?6:col]),element('span',(filter35||'已掌握')+' '+n+' / '+a.length+' ›'),meter);body.append(b)
+ b.append(element('strong',a[0][col===8?6:col]),element('span',(filter35||'掌握')+' '+n+' / '+a.length+' ›'),meter);body.append(b)
  }
  }else{
  const detail48=element('div','点选方格查看掌握程度。带「例」的是例题。');detail48.className='detail28';info.append(detail48);
@@ -9833,7 +9825,7 @@ const visitor27=(()=>{
  try{
  loadingMap=mapResponse58().then(r=>r.json());
  const rows=mapRows||await loadingMap,unit=rows.find(x=>x[2]===id)?.[8];if(!unit||account!==who||dialog.open)return;
- const known=new Set(data.marks.filter(x=>x[4]===levels[1]).map(x=>x[0]));
+ const known=new Set(data.marks.filter(x=>displayGrade(x[4])===levels[1]).map(x=>x[0]));
  if(rows.every(x=>x[8]!==unit||known.has(x[2])))fun45.stars()
  }catch{loadingMap=null}
  }
@@ -9912,7 +9904,7 @@ const visitor27=(()=>{
  if(current()){clear62(who,url);if(!waiting62.size&&!queue.length&&syncText.includes('笔记待保存'))notify('已同步')}
  if(!item&&current())hint61(who,'已加入复习笔记 · '+title.slice(0,24))
  }else if(item){
- hint61(who,'已掌握 · '+title.slice(0,24),'移出复习笔记',async()=>{
+ hint61(who,'掌握 · '+title.slice(0,24),'移出复习笔记',async()=>{
  if(!current()||!confirm('将「'+title+'」移出复习笔记？手写内容也会一并删除。'))return;
  try{
  await api('write51',{remove:true});if(account!==who)return;
@@ -9965,7 +9957,7 @@ const visitor27=(()=>{
  a.title=navIndex62?.get(prior)?.title||before?.title||prev?.title||'上一条';
  row.append(a)
  }
- const grades=[[1,t('已掌握','Mastered')],[2,t('尚存疑','Unsure')]];
+ const grades=[[1,t('掌握','Mastered')],[2,t('存疑','Unsure')]];
  if(line.closest('.hs-single'))grades.reverse();
  for(const [i,label] of grades){
  const b=button(label+(dest?t(boundary?'，下一节':'，下一条',' · Next'):''),()=>{
@@ -10009,9 +10001,9 @@ const visitor27=(()=>{
  }
  function grade(row,grade){
  const old=displayGrade(data.marks.find(x=>x[0]===row[0])?.[4]);
- if(grade===levels[1]&&!dialog.open&&!data.marks.some(x=>x[0]===row[0]&&x[4]===grade))queueMicrotask(()=>celebrate45(row[0],account));
+ if(grade===levels[1]&&!dialog.open&&!data.marks.some(x=>x[0]===row[0]&&displayGrade(x[4])===grade))queueMicrotask(()=>celebrate45(row[0],account));
  data.marks=data.marks.filter(v=>v[0]!==row[0]);
- if(grade)data.marks.unshift([...row.slice(0,3),Date.now(),grade===levels[2]?'有疑问':grade]);
+ if(grade)data.marks.unshift([...row.slice(0,3),Date.now(),grade===levels[2]?'有疑问':'已掌握']);
  save();paintGrade();
  defer62(row,grade,old)
  }
@@ -10095,9 +10087,9 @@ const visitor27=(()=>{
  let box=main.querySelector('.resume58');
  if(!account){box?.remove();return}
  if(!box){box=element('section');box.className='resume58 wrap';hero.after(box)}
- const marked=data.marks.filter(x=>picked51(x[0])),ok=marked.filter(x=>x[4]==='已掌握').length;
+ const marked=data.marks.filter(x=>picked51(x[0])),ok=marked.filter(x=>displayGrade(x[4])==='掌握').length;
  const link=element('a',last?'继续学习 · '+last[1]+' →':'浏览课程 →');link.href=last?link58(last[0]):'#school';
- box.replaceChildren(link,button('已掌握 '+ok+'　尚存疑 '+(marked.length-ok),()=>open(5)))
+ box.replaceChildren(link,button('掌握 '+ok+'　存疑 '+(marked.length-ok),()=>open(5)))
  }
  let scope58='',choice58='';
  function directory58(){
@@ -10128,7 +10120,7 @@ const visitor27=(()=>{
  });pick.value=choice58;
  let matches=0;
  for(const a of entries)if(!a.hidden&&!a.classList.contains('hide58'))matches++;
- bar.lastChild.textContent=choice58&&!matches?'暂无匹配':'已掌握 '+count[1]+'/'+entries.length;
+ bar.lastChild.textContent=choice58&&!matches?'暂无匹配':'掌握 '+count[1]+'/'+entries.length;
  for(const group of tree.querySelectorAll('.gp-folder,.gp-match,.hs-unit,.hs-kind,.m-chapter,.chem-parts,#outline56 details')){
  const has=group.querySelector('a[data-g58]:not(.hide58):not([hidden])');
  group.classList.toggle('hide58',!!choice58&&!has);
@@ -10215,7 +10207,7 @@ const visitor27=(()=>{
  const {users}=await api('progress35');
  const sum=i=>users.reduce((n,u)=>n+Number(u[i]||0),0),marked=sum(2),ok=sum(3);
  const box=element('div');box.className='stats58';
- for(const [label,v] of [['账号',users.length],['有标记的账号',users.filter(x=>+x[2]>0).length],['已掌握人次',ok],['尚存疑人次',marked-ok]]){const tile=element('div');tile.append(element('strong',v),element('small',label));box.append(tile)}
+ for(const [label,v] of [['账号',users.length],['有标记的账号',users.filter(x=>+x[2]>0).length],['掌握人次',ok],['存疑人次',marked-ok]]){const tile=element('div');tile.append(element('strong',v),element('small',label));box.append(tile)}
  body.append(box,element('small','范围为已同步的学习标记，每人每条计一次。'));
  const pending=element('p');body.append(pending);
  api('inbox51').then(r=>{pending.textContent='待处理反馈 '+r.items.filter(x=>!x.done).length+' 条'}).catch(()=>pending.textContent='反馈统计暂不可用');
@@ -10231,13 +10223,13 @@ const visitor27=(()=>{
  try{
  const result=await api('detail35',{name});
  for(const key of new Set(result.courses||[]))courses.set(key,1+(courses.get(key)||0));
- for(const [u,v] of Object.entries(result.marks||{}))if(displayGrade(v)==='尚存疑'&&lookup.has(u))freq.set(u,1+(freq.get(u)||0));
+ for(const [u,v] of Object.entries(result.marks||{}))if(displayGrade(v)==='存疑'&&lookup.has(u))freq.set(u,1+(freq.get(u)||0));
  }catch{failed++}
  msg.textContent='正在统计 '+i+' / '+users.length
  }}
  await Promise.all([worker(),worker()]);if(!d.open)return;
  msg.textContent=failed?'未能读取 '+failed+' 个账号，以下为部分统计':'已完成 · '+users.length+' 个账号';
- for(const [label,source] of [['选课人数',courses],['尚存疑人数 · 前十项',freq]]){
+ for(const [label,source] of [['选课人数',courses],['存疑人数 · 前十项',freq]]){
  out.append(element('h3',label));
  if(!source.size)out.append(element('p','暂无记录'));
  for(const [k,n] of [...source].sort((a,b)=>b[1]-a[1]).slice(0,source===freq?10:source.size)){
