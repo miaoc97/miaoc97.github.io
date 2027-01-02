@@ -2557,6 +2557,22 @@ a[data-g58]>span:first-child:before{content:"";display:inline-block;width:7px;he
 .drawer38 .comments38{margin:0 auto;padding:1rem 0}
 @media print{.comments38,.drawer38{display:none}}
 </style>
+<style>
+.find27.sheet51.comments41{width:min(760px,96vw)}
+.comments41 .body51>form,.comments41 article header{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+.comments41 .body51>form{position:sticky;top:-12px;background:#fff;padding:.65rem 0;z-index:1}
+.comments41 .body51>form select,.comments41 .body51>form input[type=search]{font:inherit;color:var(--ink);border:1px solid var(--rule);border-radius:7px;padding:.55rem;max-width:100%;min-width:0;flex:1 1 165px}
+.comments41 .body51 section{padding:1rem 0}
+.comments41 section>a,.comments41 .body51 button{color:var(--teal);font-weight:600}
+.comments41 .body51 button{padding:.4rem;font-size:.9rem}
+.comments41 .body51 button.delete41{color:#ac4727}
+.comments41 article{margin-top:.65rem}
+.comments41 article time{font-size:.8rem;color:var(--sub);margin-right:auto}
+.comments41 article p{white-space:pre-wrap;line-height:1.7;margin:.2rem 0}
+.comments41 article.reply41{padding-left:1rem;border-left:2px solid var(--rule)}
+.comments41 aside button:first-of-type{background:var(--teal);color:white;border-radius:7px;padding:.55rem 1rem}
+.comments41 button[hidden]{display:none}
+</style>
 </head>
 <body>
  <header id="header"></header>
@@ -9069,10 +9085,82 @@ const visitor27=(()=>{
  }catch(e){if(who===account){role32='retry';renderRole()}}
  finally{if(who===checking32)checking32=null}
  }
+ function comments41(){
+ if(role32!=='owner'||!account)return;
+ const who=account;
+ sheet51('评论管理',async({body,act,d,msg})=>{
+ d.classList.add('comments41');
+ const names={...menuItems(),schoolmath:'中学数学',teaching:'中学物理',chemistry:'中学化学',lab:'虚拟实验','games/qhfz':'放学后的附中','games/fight':'放学擂台','games/pool':'台球','games/defense':'温室防守','games/xiangqi':'中国象棋','games/chess':'国际象棋','games/reveal':'揭棋','games/five':'五子棋'};
+ for(const [group,items] of Object.entries(courses51))for(const [url,title] of Object.entries(items))names[url.slice(1)]=group+' · '+title;
+ function name(k){return Object.hasOwn(names,k)?names[k]:k}
+ const toolbar=element('form'),filter=element('select'),search=element('input'),pending=element('input'),label=element('label'),results=element('div'),total=element('small');
+ filter.add(new Option('全部栏目',''));filter.setAttribute('aria-label','筛选栏目');
+ search.type='search';search.maxLength=100;search.placeholder='搜索昵称、条目或评论';search.setAttribute('aria-label',search.placeholder);
+ pending.type='checkbox';label.append(pending,'待回复');label.title='最后一条发言不是站主的讨论';
+ let version=0,next,criteria={},dirty=false;
+ const drafts=new Map();
+ const refresh=act('查询 / 刷新',()=>load()),more=act('加载更多',()=>load(true));
+ more.hidden=true;toolbar.append(filter,search,label,refresh);body.append(toolbar,total,results,more);
+ toolbar.onsubmit=e=>{e.preventDefault();refresh.click()};filter.onchange=pending.onchange=()=>refresh.click();
+ async function call(op,args){
+ if(!d.open||account!==who||role32!=='owner')throw Error('请重新验证站主身份');
+ try{return await learnerAPI(op,{...args,token:who.token},'discuss38')}
+ catch(e){throw Error(({denied:'无管理权限，请重新登录',slow_down:'请间隔 10 秒再发言',not_found:'评论已删除，请刷新',thread_full:'回复已满'})[e.reason]||e.message)}
+ }
+ d.addEventListener('close',()=>{if(dirty)discussion38?.querySelector('.wp-refresh')?.click()});
+ const author=x=>x.owner?'苗乘 · 站主':x.nickname||'匿名访客';
+ function thread(root){
+ const card=element('section'),link=element('a',name(root.topic)+' › '+(root.label||'栏目首页'));
+ if(/^#[a-zA-Z0-9_./-]+$/.test(root.link)){link.href=root.link;link.onclick=()=>{d.close();dialog.close()}}
+ card.append(link);
+ for(const row of [root,...root.replies]){
+ const sub=row!==root,part=element('article'),header=element('header'),text=element('p',row.message);
+ if(sub)part.className='reply41';
+ const reply=button('回复',()=>{
+ if(part.querySelector('textarea'))return;
+ const box=element('aside'),input=element('textarea');
+ input.rows=3;input.maxLength=500;input.placeholder='以站主身份公开回复 '+author(row);
+ input.setAttribute('aria-label',input.placeholder);
+ input.value=drafts.get(row.id)??(sub?'@'+author(row)+' ':'');
+ input.oninput=()=>drafts.set(row.id,input.value);
+ const send=act('公开回复',async()=>{
+ const value=input.value.trim();
+ if(!value||value==='@'+author(row))throw Error('请输入回复内容');
+ await call('post',{topic:root.topic,parent:root.id,nick:'苗乘',body:value});
+ dirty=true;drafts.delete(row.id);box.remove();msg.textContent='已回复';await load()
+ });
+ box.append(input,send,button('取消',()=>{drafts.delete(row.id);box.remove()}));part.append(box);input.focus()
+ });
+ const del=act('删除',async()=>{
+ if(!confirm(sub?'确定删除这条回复？':'确定删除这条主评论及其全部回复？当前有 '+root.replies.length+' 条回复。'))return;
+ await call('remove',{topic:root.topic,id:row.id});dirty=true;drafts.delete(row.id);msg.textContent='已删除';await load()
+ });
+ del.className='delete41';header.append(element('b',author(row)),element('time',new Date(row.created).toLocaleString('zh-CN')),reply,del);
+ part.append(header,text);card.append(part);
+ }
+ return card
+ }
+ async function load(append=false){
+ const request=++version;
+ if(!append)criteria={filter:filter.value,pending:pending.checked,query:search.value.trim()};
+ const data=await call('manage',{topic:'all',...criteria,before:append?next:undefined});
+ if(request!==version||account!==who||!d.open)return;
+ if(!append){
+ const keys=new Set(data.topics);if(criteria.filter)keys.add(criteria.filter);
+ filter.replaceChildren(new Option('全部栏目',''),...[...keys].sort((a,b)=>name(a).localeCompare(name(b),'zh-CN')).map(k=>new Option(name(k),k)));
+ filter.value=criteria.filter;results.replaceChildren();body.scrollTop=0
+ }
+ total.textContent=data.total?'共 '+data.total+' 组讨论 · 按最近发言排序':'暂无符合条件的评论';
+ for(const root of data.items){results.append(thread(root));next=root.recent}
+ more.hidden=!data.more;
+ }
+ await load()
+ })
+ }
  function ownerPanel(box){
  if(role32==='owner'){
  const tag=element('small',ownerNote||'站主 · 阅读时可直接编辑正文');
- box.append(tag,button('教学统计',stats58),button('学习进度',progress35),button('反馈管理',()=>list51('inbox')),button('用户管理',()=>manage28(()=>account?.token,account.name)),button('留言管理',()=>location.assign('./wishes-admin.html?v=account32')));
+ box.append(tag,button('教学统计',stats58),button('学习进度',progress35),button('评论管理',comments41),button('反馈管理',()=>list51('inbox')),button('用户管理',()=>manage28(()=>account?.token,account.name)),button('留言管理',()=>location.assign('./wishes-admin.html?v=account32')));
  return
  }
  if(role32==='retry'){box.append(button('重新验证账号权限',()=>checkRole()));return}
