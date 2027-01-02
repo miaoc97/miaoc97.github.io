@@ -2418,6 +2418,18 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .tools51{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 12px}
 .tools51 button{color:var(--teal);font:14px/1.5 system-ui;cursor:pointer;background:none;border:0;padding:5px 0}
 .tools51 button:hover{text-decoration:underline}
+.tools51{align-items:center}
+.tools51 button[data-review52]{display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:9px;background:var(--soft);color:var(--teal);border:1px solid currentColor;font-weight:600}
+.tools51 button[data-review52]:hover{background:color-mix(in srgb,var(--teal) 14%,var(--soft));text-decoration:none}
+.steps62+.gp-pager{display:none}
+.actions61 a.prev64,#m20 .actions61 a.prev64{margin-right:auto;color:var(--teal);border:1px solid var(--rule);background:var(--soft)}
+@media(max-width:660px){
+.steps62 .actions61{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.steps62 .actions61 button{grid-row:1}
+.steps62 .actions61 a{grid-row:2;text-align:center}
+.steps62 .actions61 a.prev64,#m20 .steps62 .actions61 a.prev64{grid-column:1;margin:0}
+.steps62 .actions61 a:not(.prev64){grid-column:2}
+}
 </style><style>.tools51 button.return53{font-weight:600;padding-inline:9px;background:var(--soft);border-radius:7px}.tools51:has(.return53){gap:4px 10px;align-items:center}@media(max-width:560px){.tools51 .return53{margin-right:55%}}</style><style>.account28 .intro38{row-gap:9px}.account28 .intro38>span{padding-bottom:0;text-wrap:balance}.account28 .intro38>div{gap:3px}</style><style>
 .find27[data-mode] .ftabs{display:grid;grid-template-columns:repeat(6,auto) 26px;gap:1px}
 .find27[data-mode] .ftabs button{padding:4px 1px;font-size:13px;white-space:nowrap}
@@ -8695,8 +8707,8 @@ const visitor27=(()=>{
  function update52(){
  for(const b of main.querySelectorAll('[data-review52]')){
  const added=review52?.has(b.dataset.review52);
- b.textContent=added?'✓ 编辑复习笔记':'＋ 添加至复习笔记';
- b.title=added?'编辑或删除复习笔记':'打开复习笔记输入框'
+ b.lastElementChild.textContent=added?'编辑笔记':'写笔记';
+ b.title=added?'已收录到复习笔记，点击编辑':'写下自己的复习笔记，不改变掌握程度'
  }
  }
  function fetch52(){
@@ -8714,9 +8726,10 @@ const visitor27=(()=>{
  if(!id)continue;
  const row=element('div');row.className='tools51';
  const title=(line.querySelector('h1')?.innerText||entry()[1]).trim().slice(0,240);
- const add=button('＋ 添加至复习笔记',()=>edit51('journal',id,title));
+ const add=button('',()=>account?edit51('journal',id,title):open(4));
+ add.innerHTML='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-8M16 5l3 3M9 15l1-4L19 2l3 3-9 9z"/></svg><span>写笔记</span>';
  add.dataset.review52=id;
- if(!account){row.append(button('＋ 添加至复习笔记',()=>open(4)));line.after(row);continue}
+ if(!account){add.title='登录后可写复习笔记';row.append(add);line.after(row);continue}
  if(back53?.url===id||back53?.url===location.hash){
  const ret=button('‹ 返回复习笔记',()=>list51('journal',back53));ret.className='return53';row.append(ret)
  }
@@ -9117,19 +9130,22 @@ const visitor27=(()=>{
  const title=navIndex62?.get(dest)?.title||next?.title||next?.querySelector('span:last-child')?.textContent||next?.textContent||'';
  const boundary=!!dest&&(meta&&navIndex62.has(dest)?meta.section!==navIndex62.get(dest).section:!original||!!(after&&here>=0&&after.closest('.hs-unit,.gp-folder')!==links[here].closest('.hs-unit,.gp-folder')));
  const back=meta?.back||main.querySelector('.d-school-back,.gp-back')?.hash||courseKey(id);
- const key=JSON.stringify([choice58,dest,title,back,boundary,before?.hash]);
+ const prior=choice58?before?.hash:prev?.dataset.url62||before?.hash||meta?.prev;
+ const key=JSON.stringify([choice58,dest,title,back,boundary,prior]);
  if(stamp===key)return;stamp=key;
- if(prev){
- prev.style.display=choice58&&!before?'none':'';
- prev.href=choice58&&before?before.hash:prev.dataset.url62;
- const caption=prev.querySelector('span');if(caption){caption.dataset.orig62??=caption.textContent;caption.textContent=choice58&&before?before.lastElementChild?.textContent||before.textContent:caption.dataset.orig62}
- }
+ if(prev)prev.style.display='none';
  const row=element('div');row.className='actions61';
+ if(prior&&prior!==link58(id)){
+ const a=element('a',t('← 上一条','← Previous'));a.href=prior;a.className='prev64';
+ a.title=navIndex62?.get(prior)?.title||before?.title||prev?.title||'上一条';
+ row.append(a)
+ }
  for(const [i,label] of [[1,t('已掌握','Mastered')],[2,t('尚存疑','Unsure')]]){
  const b=button(label+(dest?t(boundary?'，下一节':'，下一条',' · Next'):''),()=>{
  if(!line.isConnected)return;
  set(levels[i]);if(dest)location.hash=dest
  });
+ if(i===2)b.title=account?'标记后自动收录到复习笔记，无需另行添加':'登录后标记可自动收录到复习笔记';
  b.dataset.level=i;row.append(b)
  }
  if(dest){
@@ -9151,8 +9167,8 @@ const visitor27=(()=>{
  const index=new Map(),backs=new Map();
  for(const [key,parts] of Object.entries(chapterData56))for(const [u] of parts)backs.set(u,chapterURL56(key));
  for(const [i,r] of rows.entries()){
- const n=rows[i+1],key=r[2];
- index.set(key,{section:r[9],title:r[4],next:n&&n[0]===r[0]&&n[1]===r[1]?link58(n[2]):'',back:backs.get(key)||backs.get(link58(key))})
+ const n=rows[i+1],p=rows[i-1],key=r[2];
+ index.set(key,{prev:p&&p[0]===r[0]&&p[1]===r[1]?link58(p[2]):'',section:r[9],title:r[4],next:n&&n[0]===r[0]&&n[1]===r[1]?link58(n[2]):'',back:backs.get(key)||backs.get(link58(key))})
  }
  const byChapter=new Map();
  for(const r of rows)if(index.get(r[2]).back)byChapter.set(r[8],index.get(r[2]).back);
