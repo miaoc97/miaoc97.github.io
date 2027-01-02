@@ -2373,9 +2373,9 @@ main .title33 .grade31:focus-within{outline:2px solid var(--shade);border-radius
 .forecast62{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.55rem 1.3rem;color:var(--sub);font-size:.91rem;overflow-wrap:anywhere}
 .forecast62 button,.retry62{background:var(--soft);color:var(--teal);border:1px solid var(--rule);border-radius:8px;padding:.5em .85em;cursor:pointer}
 .steps62+.gp-pager,.hs-desk #m20 .hs-single .steps62+.m-pager{margin-top:1rem}
-@media print{.steps62,#undo62{display:none}}
-#undo62,#hint61{position:fixed;inset:auto 0 14vh;margin:auto;width:fit-content;max-width:90vw;border:none;padding:10px 16px;background:#16494b;color:white;border-radius:12px;z-index:100000;font:15px/1.6 system-ui;overflow-wrap:anywhere}
-#undo62{inset:auto 0 6vh}#undo62 button,#hint61 button{color:white;text-decoration:underline;margin-left:10px;background:none;border:none;cursor:pointer;font:inherit}
+@media print{.steps62{display:none}}
+#hint61{position:fixed;inset:auto 0 14vh;margin:auto;width:fit-content;max-width:90vw;border:none;padding:10px 16px;background:#16494b;color:white;border-radius:12px;z-index:100000;font:15px/1.6 system-ui;overflow-wrap:anywhere}
+#hint61 button{color:white;text-decoration:underline;margin-left:10px;background:none;border:none;cursor:pointer;font:inherit}
 @media(max-width:620px){.actions61{justify-content:center;gap:6px}.actions61 button,.actions61 a,#m20 .actions61 a{font-size:14px;padding:12px 7px}.actions61 button{flex:1}}
 @media print{.actions61,#hint61{display:none}}
 
@@ -8399,7 +8399,7 @@ const visitor27=(()=>{
  }
  }
  function switchTo(next,records,courses=[]){
- document.getElementById('hint61')?.remove();document.getElementById('undo62')?.remove();waiting62.clear();
+ document.getElementById('hint61')?.remove();waiting62.clear();
  document.querySelectorAll('dialog.sheet51[open]').forEach(d=>d.close());back53=null;review52=request52=null;epoch51++;selection51=courses||[];subject=course=unit=chosen=filter=mapPage="";
  resetRole();choice58='';
  clearTimeout(timer);hash='';flight=null;queue=[];rev=-1;account=next;data=blank();serial++;
@@ -8982,9 +8982,9 @@ const visitor27=(()=>{
  queueMicrotask(()=>reading58(title,id));if(inlineReview30)return;line.querySelector('.grade31')?.remove();
  const box=element('div');box.className='grade31';box.dataset.point=id;box.setAttribute('role','group');box.setAttribute('aria-label','掌握程度');
  const state=element('small'),select=element('select');state.setAttribute('role','status');select.setAttribute('aria-label','掌握程度');
- function set(v,turn=false){
+ function set(v){
  const record=entry();record[0]=id;record[1]=title.textContent.trim().replace(/^\d+\s+/,'')||record[1];
- grade(record,v===levels[0]?'':v,turn)
+ grade(record,v===levels[0]?'':v)
  }
  levels.forEach((v,i)=>{
  const label=t(v,['Not studied','Mastered','Unsure'][i]);
@@ -9032,43 +9032,23 @@ const visitor27=(()=>{
  }catch{}
  for(const [url,j] of waiting62){
  if(j.busy)continue;
- if(j.until>Date.now()){
- if(!j.scheduled){j.scheduled=true;setTimeout(()=>{j.scheduled=false;if(account===who&&waiting62.get(url)===j)resume62()},j.until-Date.now()+20)}
- continue
- }
  if(displayGrade(data.marks.find(r=>r[0]===url)?.[4])!==levels[2]){clear62(who,url);continue}
  j.busy=true;
  review61(j.row,levels[2],'').finally(()=>{j.busy=false})
  }
  }
- function defer62(row,v,old,delay){
+ function defer62(row,v,old){
  const who=account,url=row[0];
- if(!who){if(!delay)review61(row,v,old);return}
+ if(!who){review61(row,v,old);return}
  clear62(who,url);
  if(v!==levels[2]){
- if(old===levels[2]&&v===levels[1])setTimeout(()=>{if(account===who)review61(row,v,old)},delay);
+ if(old===levels[2]&&v===levels[1])review61(row,v,old);
  return
  }
- const job={row,until:Date.now()+delay};
+ const job={row};
  waiting62.set(url,job);
- try{localStorage.setItem(journalKey62(who,url),JSON.stringify(job))}catch{job.until=0;hint61(who,'本机存储不可用，请保持页面打开至同步完成')}
- setTimeout(()=>{if(account===who&&waiting62.get(url)===job)resume62()},Math.max(0,job.until-Date.now())+10)
- }
- function undo62(row,v,prior){
- const who=account;
- document.getElementById('undo62')?.remove();
- const box=element('div',v+(!who?' · 本机':'')+'　');box.id='undo62';box.setAttribute('role','status');
- if(box.showPopover)box.setAttribute('popover','manual');
- box.append(button('撤销',()=>{
- box.remove();
- if(account!==who||displayGrade(data.marks.find(r=>r[0]===row[0])?.[4])!==v)return;
- data.marks=data.marks.filter(r=>r[0]!==row[0]);if(prior)data.marks.unshift(prior);
- if(who)clear62(who,row[0]);
- save();paintGrade();
- if(displayGrade(prior?.[4])===levels[2])defer62(prior,levels[2],'',0);
- location.hash=link58(row[0])
- }));
- document.body.append(box);box.showPopover?.();setTimeout(()=>box.remove(),6000)
+ try{localStorage.setItem(journalKey62(who,url),JSON.stringify(job))}catch{hint61(who,'本机存储不可用，请保持页面打开至同步完成')}
+ resume62()
  }
  function review61(row,v,old){
  const who=account,[url,name]=row,title=(name||url).slice(0,240);
@@ -9148,7 +9128,7 @@ const visitor27=(()=>{
  for(const [i,label] of [[1,t('已掌握','Mastered')],[2,t('尚存疑','Unsure')]]){
  const b=button(label+(dest?t(boundary?'，下一节':'，下一条',' · Next'):''),()=>{
  if(!line.isConnected)return;
- set(levels[i],true);if(dest)location.hash=dest
+ set(levels[i]);if(dest)location.hash=dest
  });
  b.dataset.level=i;row.append(b)
  }
@@ -9182,15 +9162,13 @@ const visitor27=(()=>{
  render62()
  }).catch(()=>{})
  }
- function grade(row,grade,turn=false){
- const prior=data.marks.find(x=>x[0]===row[0]);
+ function grade(row,grade){
  const old=displayGrade(data.marks.find(x=>x[0]===row[0])?.[4]);
  if(grade===levels[1]&&!dialog.open&&!data.marks.some(x=>x[0]===row[0]&&x[4]===grade))queueMicrotask(()=>celebrate45(row[0],account));
  data.marks=data.marks.filter(v=>v[0]!==row[0]);
  if(grade)data.marks.unshift([...row.slice(0,3),Date.now(),grade===levels[2]?'有疑问':grade]);
  save();paintGrade();
- if(turn&&grade!==old)undo62(row,grade,prior);
- defer62(row,grade,old,turn&&grade!==old?6100:0)
+ defer62(row,grade,old)
  }
  function open(which){
  serial++;dialog.dataset.mode=which;tab=which;tabs.replaceChildren();bar.replaceChildren();list.replaceChildren();list.scrollTop=0;
